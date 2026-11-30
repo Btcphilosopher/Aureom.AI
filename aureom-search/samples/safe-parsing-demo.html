@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Inert HTML Import Demonstration</title>
+<meta name="keywords" content="html, safety, import">
+<meta name="date" content="2025-01-20">
+<link rel="canonical" href="https://pages.example.net/inert-import">
+<style>body { color: red; }</style>
+<script>window.__aureomImportedScriptRan = true; alert('this must never run');</script>
+</head>
+<body>
+<h1>Inert HTML Import Demonstration</h1>
+<p>This sample page contains a script, an inline event handler, an image and an iframe. When AUREOM SEARCH imports it, none of them run or load: only this readable text is kept.</p>
+<img src="https://images.example.net/tracker.png" alt="Lighthouse at dusk" onerror="window.__aureomImportedScriptRan = true">
+<iframe src="https://frames.example.net/embed"></iframe>
+<ul><li>Lighthouses use Fresnel lenses to concentrate light.</li><li>Each light has a characteristic flash pattern.</li></ul>
+</body>
+</html>
