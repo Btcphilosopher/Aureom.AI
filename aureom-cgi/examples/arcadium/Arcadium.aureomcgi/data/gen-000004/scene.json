@@ -1,0 +1,2049 @@
+{
+ "schema": "aureom.scene/2",
+ "project_id": "pr_e3e6c4ce312b8096",
+ "name": "Arcadium Product Film",
+ "revision": 119,
+ "objects": {
+  "ob_05482fc2114d9832": {
+   "id": "ob_05482fc2114d9832",
+   "name": "Rim Light",
+   "type": "light",
+   "parent_id": null,
+   "collection_ids": [
+    "co_1ab6c3df87ac7cce"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.321192,
+     1.198706,
+     1.081316
+    ],
+    "rotation": [
+     50.0,
+     -0.0,
+     165.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": null,
+   "light": {
+    "kind": "spot",
+    "color": [
+     1.0,
+     0.86,
+     0.72
+    ],
+    "power": 131.22,
+    "strength": 3.0,
+    "radius": 0.0675,
+    "spot_size_deg": 40.0,
+    "spot_blend": 0.4,
+    "area_shape": "rectangle",
+    "size_x": 1.0,
+    "size_y": 1.0,
+    "sun_angle_deg": 0.526,
+    "cast_shadows": true
+   },
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {}
+  },
+  "ob_105c0e628325b1d8": {
+   "id": "ob_105c0e628325b1d8",
+   "name": "Body",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.0,
+     0.0,
+     0.041
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "cube",
+     "params": {
+      "size": 1.0,
+      "size_x": 0.36,
+      "size_y": 0.25,
+      "size_z": 0.062
+     }
+    },
+    "modifiers": [
+     {
+      "id": "md_f65bf4b7fbd30ec4",
+      "type": "bevel",
+      "name": "Bevel",
+      "enabled": true,
+      "show_in_viewport": true,
+      "params": {
+       "width": 0.01,
+       "segments": 4,
+       "limit_method": "angle",
+       "angle_deg": 30.0,
+       "affect": "edges",
+       "harden_normals": true
+      }
+     },
+     {
+      "id": "md_18b0d380902fb6df",
+      "type": "boolean",
+      "name": "Boolean",
+      "enabled": true,
+      "show_in_viewport": true,
+      "params": {
+       "operation": "difference",
+       "operand_id": "ob_c3a17889283e3d3e",
+       "solver": "exact",
+       "hide_operand": true
+      }
+     }
+    ],
+    "shading": "smooth",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_f703be4d84083931"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {}
+  },
+  "ob_1946e03bb1ef3b21": {
+   "id": "ob_1946e03bb1ef3b21",
+   "name": "Foot BR",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.14,
+     0.09,
+     0.005
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "mesh",
+     "mesh_id": "me_fdf60d11fe061338"
+    },
+    "modifiers": [],
+    "shading": "auto",
+    "auto_smooth_angle_deg": 35.0,
+    "material_slots": [
+     "ma_236cb17b4991975e"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {}
+  },
+  "ob_1c13bf561cb3bc94": {
+   "id": "ob_1c13bf561cb3bc94",
+   "name": "Studio Floor",
+   "type": "mesh",
+   "parent_id": null,
+   "collection_ids": [
+    "co_1ab6c3df87ac7cce"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "plane",
+     "params": {
+      "size": 20.0
+     }
+    },
+    "modifiers": [],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_ee3159bc3c5571f1"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {}
+  },
+  "ob_229a8e8c1bb60964": {
+   "id": "ob_229a8e8c1bb60964",
+   "name": "Vent Fin 02",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     -0.056,
+     0.078,
+     0.063
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "cube",
+     "params": {
+      "size": 1.0,
+      "size_x": 0.004,
+      "size_y": 0.036,
+      "size_z": 0.011
+     }
+    },
+    "modifiers": [],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_d4e6321886e89e9c"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {
+    "generator_id": "pg_045ca8a5c6b2543f"
+   }
+  },
+  "ob_272e0c551f00296c": {
+   "id": "ob_272e0c551f00296c",
+   "name": "Arcadium Console",
+   "type": "empty",
+   "parent_id": "ob_ea36d5daccc931d6",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": null,
+   "light": null,
+   "camera": null,
+   "empty_size": 0.12,
+   "metadata": {}
+  },
+  "ob_27c6609d29089ffa": {
+   "id": "ob_27c6609d29089ffa",
+   "name": "Front Light Strip",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.075,
+     -0.1262,
+     0.041
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "cube",
+     "params": {
+      "size": 1.0,
+      "size_x": 0.15,
+      "size_y": 0.003,
+      "size_z": 0.004
+     }
+    },
+    "modifiers": [
+     {
+      "id": "md_89a3191f4cb311bb",
+      "type": "bevel",
+      "name": "Bevel",
+      "enabled": true,
+      "show_in_viewport": true,
+      "params": {
+       "width": 0.0008,
+       "segments": 2,
+       "limit_method": "angle",
+       "angle_deg": 30.0,
+       "affect": "edges",
+       "harden_normals": false
+      }
+     }
+    ],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_fb427c0f259edf3b"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {}
+  },
+  "ob_2eb5b82cded48f33": {
+   "id": "ob_2eb5b82cded48f33",
+   "name": "Foot FL",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     -0.14,
+     -0.09,
+     0.005
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "mesh",
+     "mesh_id": "me_fdf60d11fe061338"
+    },
+    "modifiers": [],
+    "shading": "auto",
+    "auto_smooth_angle_deg": 35.0,
+    "material_slots": [
+     "ma_236cb17b4991975e"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {}
+  },
+  "ob_37b17ddfaca94323": {
+   "id": "ob_37b17ddfaca94323",
+   "name": "Fill Light",
+   "type": "light",
+   "parent_id": null,
+   "collection_ids": [
+    "co_1ab6c3df87ac7cce"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     -1.174992,
+     -0.822738,
+     0.424346
+    ],
+    "rotation": [
+     75.0,
+     -0.0,
+     -55.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": null,
+   "light": {
+    "kind": "area",
+    "color": [
+     0.88,
+     0.93,
+     1.0
+    ],
+    "power": 16.4,
+    "strength": 3.0,
+    "radius": 0.1,
+    "spot_size_deg": 45.0,
+    "spot_blend": 0.15,
+    "area_shape": "rectangle",
+    "size_x": 1.215,
+    "size_y": 1.215,
+    "sun_angle_deg": 0.526,
+    "cast_shadows": true
+   },
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {}
+  },
+  "ob_39e4248a9adbfeae": {
+   "id": "ob_39e4248a9adbfeae",
+   "name": "Glass Panel",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.0,
+     -0.035,
+     0.0765
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     0.3,
+     0.1,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "plane",
+     "params": {
+      "size": 1.0
+     }
+    },
+    "modifiers": [
+     {
+      "id": "md_72bac94d4b2a5895",
+      "type": "solidify",
+      "name": "Solidify",
+      "enabled": true,
+      "show_in_viewport": true,
+      "params": {
+       "thickness": 0.004,
+       "offset": -1.0,
+       "even_thickness": true,
+       "fill_rim": true
+      }
+     },
+     {
+      "id": "md_6da31f581a0ddc23",
+      "type": "bevel",
+      "name": "Bevel",
+      "enabled": true,
+      "show_in_viewport": true,
+      "params": {
+       "width": 0.0012,
+       "segments": 2,
+       "limit_method": "angle",
+       "angle_deg": 30.0,
+       "affect": "edges",
+       "harden_normals": false
+      }
+     }
+    ],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_95bd96e330a4409c"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {}
+  },
+  "ob_3d31615d008560cd": {
+   "id": "ob_3d31615d008560cd",
+   "name": "Vent Fin 09",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.056,
+     0.078,
+     0.063
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "cube",
+     "params": {
+      "size": 1.0,
+      "size_x": 0.004,
+      "size_y": 0.036,
+      "size_z": 0.011
+     }
+    },
+    "modifiers": [],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_d4e6321886e89e9c"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {
+    "generator_id": "pg_045ca8a5c6b2543f"
+   }
+  },
+  "ob_4f29918b76995f68": {
+   "id": "ob_4f29918b76995f68",
+   "name": "Vent Fin 07",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.024,
+     0.078,
+     0.063
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "cube",
+     "params": {
+      "size": 1.0,
+      "size_x": 0.004,
+      "size_y": 0.036,
+      "size_z": 0.011
+     }
+    },
+    "modifiers": [],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_d4e6321886e89e9c"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {
+    "generator_id": "pg_045ca8a5c6b2543f"
+   }
+  },
+  "ob_4f4ef481f25cca8c": {
+   "id": "ob_4f4ef481f25cca8c",
+   "name": "Foot BL",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     -0.14,
+     0.09,
+     0.005
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "mesh",
+     "mesh_id": "me_fdf60d11fe061338"
+    },
+    "modifiers": [],
+    "shading": "auto",
+    "auto_smooth_angle_deg": 35.0,
+    "material_slots": [
+     "ma_236cb17b4991975e"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {}
+  },
+  "ob_5b25beef99d0c758": {
+   "id": "ob_5b25beef99d0c758",
+   "name": "Vent Fin 11",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.088,
+     0.078,
+     0.063
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "cube",
+     "params": {
+      "size": 1.0,
+      "size_x": 0.004,
+      "size_y": 0.036,
+      "size_z": 0.011
+     }
+    },
+    "modifiers": [],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_d4e6321886e89e9c"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {
+    "generator_id": "pg_045ca8a5c6b2543f"
+   }
+  },
+  "ob_65380abec83b3d65": {
+   "id": "ob_65380abec83b3d65",
+   "name": "Hero Camera",
+   "type": "camera",
+   "parent_id": null,
+   "collection_ids": [
+    "co_1ab6c3df87ac7cce"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.481426097029514,
+     -0.7704428062577984,
+     0.3137531194865999
+    ],
+    "rotation": [
+     73.0,
+     0.0,
+     32.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": null,
+   "light": null,
+   "camera": {
+    "projection": "perspective",
+    "focal_length_mm": 50.0,
+    "sensor_width_mm": 36.0,
+    "sensor_height_mm": 24.0,
+    "sensor_fit": "auto",
+    "ortho_scale": 6.0,
+    "clip_start": 0.1,
+    "clip_end": 1000.0,
+    "shift_x": 0.0,
+    "shift_y": 0.0,
+    "dof": {
+     "enabled": true,
+     "focus_object_id": "ob_272e0c551f00296c",
+     "focus_distance": 2.0,
+     "fstop": 5.6
+    },
+    "guides": {
+     "thirds": true,
+     "title_safe": true,
+     "action_safe": false,
+     "center": false
+    }
+   },
+   "empty_size": 0.5,
+   "metadata": {}
+  },
+  "ob_66019928821130b1": {
+   "id": "ob_66019928821130b1",
+   "name": "Vent Fin 03",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     -0.04,
+     0.078,
+     0.063
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "cube",
+     "params": {
+      "size": 1.0,
+      "size_x": 0.004,
+      "size_y": 0.036,
+      "size_z": 0.011
+     }
+    },
+    "modifiers": [],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_d4e6321886e89e9c"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {
+    "generator_id": "pg_045ca8a5c6b2543f"
+   }
+  },
+  "ob_699859a5746de961": {
+   "id": "ob_699859a5746de961",
+   "name": "Power Ring",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.15,
+     -0.08,
+     0.073
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     15.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "torus",
+     "params": {
+      "major_radius": 0.01,
+      "minor_radius": 0.0022,
+      "major_segments": 32,
+      "minor_segments": 10
+     }
+    },
+    "modifiers": [
+     {
+      "id": "md_802839d9d124a9ed",
+      "type": "subdivision",
+      "name": "Subdivision",
+      "enabled": true,
+      "show_in_viewport": true,
+      "params": {
+       "levels": 1,
+       "render_levels": 2,
+       "algorithm": "catmull_clark"
+      }
+     }
+    ],
+    "shading": "smooth",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_584558d2008a0b70"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {}
+  },
+  "ob_7a772560f91acf7e": {
+   "id": "ob_7a772560f91acf7e",
+   "name": "Vent Fin 01",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     -0.072,
+     0.078,
+     0.063
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "cube",
+     "params": {
+      "size": 1.0,
+      "size_x": 0.004,
+      "size_y": 0.036,
+      "size_z": 0.011
+     }
+    },
+    "modifiers": [],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_d4e6321886e89e9c"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {
+    "generator_id": "pg_045ca8a5c6b2543f"
+   }
+  },
+  "ob_86c4c123db3431c2": {
+   "id": "ob_86c4c123db3431c2",
+   "name": "Vent Fin 04",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     -0.024,
+     0.078,
+     0.063
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "cube",
+     "params": {
+      "size": 1.0,
+      "size_x": 0.004,
+      "size_y": 0.036,
+      "size_z": 0.011
+     }
+    },
+    "modifiers": [],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_d4e6321886e89e9c"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {
+    "generator_id": "pg_045ca8a5c6b2543f"
+   }
+  },
+  "ob_9552a40cbf32c148": {
+   "id": "ob_9552a40cbf32c148",
+   "name": "Light Bar",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.0,
+     -0.055,
+     0.0723
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "cube",
+     "params": {
+      "size": 1.0,
+      "size_x": 0.24,
+      "size_y": 0.006,
+      "size_z": 0.0004
+     }
+    },
+    "modifiers": [],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_c9568d99c3a13b61"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {}
+  },
+  "ob_9bdc37ea7ea75b3a": {
+   "id": "ob_9bdc37ea7ea75b3a",
+   "name": "Logo Decal",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     -0.105,
+     -0.1256,
+     0.043
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "cube",
+     "params": {
+      "size": 1.0,
+      "size_x": 0.1,
+      "size_y": 0.001,
+      "size_z": 0.02
+     }
+    },
+    "modifiers": [],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_8c9391fa90cb452d"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {}
+  },
+  "ob_b1e54637bee8aad3": {
+   "id": "ob_b1e54637bee8aad3",
+   "name": "Vent Fin 08",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.04,
+     0.078,
+     0.063
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "cube",
+     "params": {
+      "size": 1.0,
+      "size_x": 0.004,
+      "size_y": 0.036,
+      "size_z": 0.011
+     }
+    },
+    "modifiers": [],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_d4e6321886e89e9c"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {
+    "generator_id": "pg_045ca8a5c6b2543f"
+   }
+  },
+  "ob_b7d48802a35d4de8": {
+   "id": "ob_b7d48802a35d4de8",
+   "name": "Foot FR",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.14,
+     -0.09,
+     0.005
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "mesh",
+     "mesh_id": "me_fdf60d11fe061338"
+    },
+    "modifiers": [],
+    "shading": "auto",
+    "auto_smooth_angle_deg": 35.0,
+    "material_slots": [
+     "ma_236cb17b4991975e"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {}
+  },
+  "ob_c3a17889283e3d3e": {
+   "id": "ob_c3a17889283e3d3e",
+   "name": "Vent Cutter",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": false,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.0,
+     0.078,
+     0.072
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "cube",
+     "params": {
+      "size": 1.0,
+      "size_x": 0.2,
+      "size_y": 0.042,
+      "size_z": 0.03
+     }
+    },
+    "modifiers": [],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     null
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {}
+  },
+  "ob_c9922590e9a60db3": {
+   "id": "ob_c9922590e9a60db3",
+   "name": "Vent Fin",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     -0.088,
+     0.078,
+     0.063
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "cube",
+     "params": {
+      "size": 1.0,
+      "size_x": 0.004,
+      "size_y": 0.036,
+      "size_z": 0.011
+     }
+    },
+    "modifiers": [],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_d4e6321886e89e9c"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {}
+  },
+  "ob_d0b9e2b7788dae54": {
+   "id": "ob_d0b9e2b7788dae54",
+   "name": "Vent Fin 10",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.072,
+     0.078,
+     0.063
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "cube",
+     "params": {
+      "size": 1.0,
+      "size_x": 0.004,
+      "size_y": 0.036,
+      "size_z": 0.011
+     }
+    },
+    "modifiers": [],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_d4e6321886e89e9c"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {
+    "generator_id": "pg_045ca8a5c6b2543f"
+   }
+  },
+  "ob_d6b0ff177df16de5": {
+   "id": "ob_d6b0ff177df16de5",
+   "name": "Vent Fin 05",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     -0.008,
+     0.078,
+     0.063
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "cube",
+     "params": {
+      "size": 1.0,
+      "size_x": 0.004,
+      "size_y": 0.036,
+      "size_z": 0.011
+     }
+    },
+    "modifiers": [],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_d4e6321886e89e9c"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {
+    "generator_id": "pg_045ca8a5c6b2543f"
+   }
+  },
+  "ob_ddfb7a0f7874f9ab": {
+   "id": "ob_ddfb7a0f7874f9ab",
+   "name": "Vent Fin 06",
+   "type": "mesh",
+   "parent_id": "ob_272e0c551f00296c",
+   "collection_ids": [
+    "co_59790574ce0150de"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.008,
+     0.078,
+     0.063
+    ],
+    "rotation": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": {
+    "source": {
+     "kind": "primitive",
+     "primitive": "cube",
+     "params": {
+      "size": 1.0,
+      "size_x": 0.004,
+      "size_y": 0.036,
+      "size_z": 0.011
+     }
+    },
+    "modifiers": [],
+    "shading": "flat",
+    "auto_smooth_angle_deg": 30.0,
+    "material_slots": [
+     "ma_d4e6321886e89e9c"
+    ]
+   },
+   "light": null,
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {
+    "generator_id": "pg_045ca8a5c6b2543f"
+   }
+  },
+  "ob_e36ea1aceed485a1": {
+   "id": "ob_e36ea1aceed485a1",
+   "name": "Key Light",
+   "type": "light",
+   "parent_id": null,
+   "collection_ids": [
+    "co_1ab6c3df87ac7cce"
+   ],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.71083,
+     -0.847134,
+     0.814328
+    ],
+    "rotation": [
+     55.0,
+     0.0,
+     40.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": null,
+   "light": {
+    "kind": "area",
+    "color": [
+     1.0,
+     0.95,
+     0.88
+    ],
+    "power": 55.6813,
+    "strength": 3.0,
+    "radius": 0.1,
+    "spot_size_deg": 45.0,
+    "spot_blend": 0.15,
+    "area_shape": "rectangle",
+    "size_x": 0.81,
+    "size_y": 0.81,
+    "sun_angle_deg": 0.526,
+    "cast_shadows": true
+   },
+   "camera": null,
+   "empty_size": 0.5,
+   "metadata": {}
+  },
+  "ob_ea36d5daccc931d6": {
+   "id": "ob_ea36d5daccc931d6",
+   "name": "Turntable Pivot",
+   "type": "empty",
+   "parent_id": null,
+   "collection_ids": [],
+   "visible": true,
+   "render_visible": true,
+   "locked": false,
+   "transform": {
+    "location": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "mesh": null,
+   "light": null,
+   "camera": null,
+   "empty_size": 0.3,
+   "metadata": {
+    "generator_id": "pg_e6bde70059418c0e"
+   }
+  }
+ },
+ "collections": {
+  "co_1ab6c3df87ac7cce": {
+   "id": "co_1ab6c3df87ac7cce",
+   "name": "Studio",
+   "visible": true,
+   "render_visible": true
+  },
+  "co_59790574ce0150de": {
+   "id": "co_59790574ce0150de",
+   "name": "Arcadium Console",
+   "visible": true,
+   "render_visible": true
+  }
+ },
+ "materials": {
+  "ma_236cb17b4991975e": {
+   "id": "ma_236cb17b4991975e",
+   "name": "Foot Rubber",
+   "base_color": [
+    0.018,
+    0.018,
+    0.02
+   ],
+   "base_color_texture": null,
+   "metallic": 0.0,
+   "metallic_texture": null,
+   "roughness": 0.85,
+   "roughness_texture": null,
+   "transmission": 0.0,
+   "ior": 1.52,
+   "emission_color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emission_strength": 0.0,
+   "emission_texture": null,
+   "normal_texture": null,
+   "normal_strength": 1.0,
+   "alpha": 1.0,
+   "coat": 0.0,
+   "uv_scale": [
+    1.0,
+    1.0
+   ],
+   "uv_offset": [
+    0.0,
+    0.0
+   ],
+   "uv_rotation_deg": 0.0,
+   "preset": "rubber"
+  },
+  "ma_584558d2008a0b70": {
+   "id": "ma_584558d2008a0b70",
+   "name": "Copper Power Glow",
+   "base_color": [
+    0.4,
+    0.15,
+    0.05
+   ],
+   "base_color_texture": null,
+   "metallic": 0.0,
+   "metallic_texture": null,
+   "roughness": 0.4,
+   "roughness_texture": null,
+   "transmission": 0.0,
+   "ior": 1.45,
+   "emission_color": [
+    1.0,
+    0.45,
+    0.16
+   ],
+   "emission_strength": 10.0,
+   "emission_texture": null,
+   "normal_texture": null,
+   "normal_strength": 1.0,
+   "alpha": 1.0,
+   "coat": 0.0,
+   "uv_scale": [
+    1.0,
+    1.0
+   ],
+   "uv_offset": [
+    0.0,
+    0.0
+   ],
+   "uv_rotation_deg": 0.0,
+   "preset": "emissive"
+  },
+  "ma_8c9391fa90cb452d": {
+   "id": "ma_8c9391fa90cb452d",
+   "name": "Logo Decal",
+   "base_color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "base_color_texture": "as_c02af5da722dbb7b",
+   "metallic": 0.0,
+   "metallic_texture": null,
+   "roughness": 0.35,
+   "roughness_texture": null,
+   "transmission": 0.0,
+   "ior": 1.45,
+   "emission_color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emission_strength": 0.0,
+   "emission_texture": null,
+   "normal_texture": null,
+   "normal_strength": 1.0,
+   "alpha": 1.0,
+   "coat": 0.6,
+   "uv_scale": [
+    1.0,
+    1.0
+   ],
+   "uv_offset": [
+    0.0,
+    0.0
+   ],
+   "uv_rotation_deg": 0.0,
+   "preset": null
+  },
+  "ma_95bd96e330a4409c": {
+   "id": "ma_95bd96e330a4409c",
+   "name": "Smoked Glass",
+   "base_color": [
+    0.8,
+    0.84,
+    0.9
+   ],
+   "base_color_texture": null,
+   "metallic": 0.0,
+   "metallic_texture": null,
+   "roughness": 0.03,
+   "roughness_texture": null,
+   "transmission": 1.0,
+   "ior": 1.5,
+   "emission_color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emission_strength": 0.0,
+   "emission_texture": null,
+   "normal_texture": null,
+   "normal_strength": 1.0,
+   "alpha": 1.0,
+   "coat": 0.0,
+   "uv_scale": [
+    1.0,
+    1.0
+   ],
+   "uv_offset": [
+    0.0,
+    0.0
+   ],
+   "uv_rotation_deg": 0.0,
+   "preset": "glass"
+  },
+  "ma_c9568d99c3a13b61": {
+   "id": "ma_c9568d99c3a13b61",
+   "name": "Under-glass Glow",
+   "base_color": [
+    0.02,
+    0.02,
+    0.02
+   ],
+   "base_color_texture": null,
+   "metallic": 0.0,
+   "metallic_texture": null,
+   "roughness": 0.4,
+   "roughness_texture": null,
+   "transmission": 0.0,
+   "ior": 1.45,
+   "emission_color": [
+    0.12,
+    0.35,
+    1.0
+   ],
+   "emission_strength": 3.0,
+   "emission_texture": null,
+   "normal_texture": null,
+   "normal_strength": 1.0,
+   "alpha": 1.0,
+   "coat": 0.0,
+   "uv_scale": [
+    1.0,
+    1.0
+   ],
+   "uv_offset": [
+    0.0,
+    0.0
+   ],
+   "uv_rotation_deg": 0.0,
+   "preset": "emissive"
+  },
+  "ma_d4e6321886e89e9c": {
+   "id": "ma_d4e6321886e89e9c",
+   "name": "Brushed Graphite",
+   "base_color": [
+    0.22,
+    0.23,
+    0.25
+   ],
+   "base_color_texture": null,
+   "metallic": 1.0,
+   "metallic_texture": null,
+   "roughness": 0.35,
+   "roughness_texture": "as_d52edfa5db2dba92",
+   "transmission": 0.0,
+   "ior": 1.45,
+   "emission_color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emission_strength": 0.0,
+   "emission_texture": null,
+   "normal_texture": null,
+   "normal_strength": 1.0,
+   "alpha": 1.0,
+   "coat": 0.0,
+   "uv_scale": [
+    1.0,
+    1.0
+   ],
+   "uv_offset": [
+    0.0,
+    0.0
+   ],
+   "uv_rotation_deg": 0.0,
+   "preset": "brushed_metal"
+  },
+  "ma_ee3159bc3c5571f1": {
+   "id": "ma_ee3159bc3c5571f1",
+   "name": "Studio Floor",
+   "base_color": [
+    0.045,
+    0.045,
+    0.05
+   ],
+   "base_color_texture": null,
+   "metallic": 0.0,
+   "metallic_texture": null,
+   "roughness": 0.5,
+   "roughness_texture": null,
+   "transmission": 0.0,
+   "ior": 1.45,
+   "emission_color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emission_strength": 0.0,
+   "emission_texture": null,
+   "normal_texture": null,
+   "normal_strength": 1.0,
+   "alpha": 1.0,
+   "coat": 0.0,
+   "uv_scale": [
+    1.0,
+    1.0
+   ],
+   "uv_offset": [
+    0.0,
+    0.0
+   ],
+   "uv_rotation_deg": 0.0,
+   "preset": "studio_floor"
+  },
+  "ma_f703be4d84083931": {
+   "id": "ma_f703be4d84083931",
+   "name": "Arcadium Midnight Paint",
+   "base_color": [
+    0.018,
+    0.024,
+    0.045
+   ],
+   "base_color_texture": null,
+   "metallic": 0.0,
+   "metallic_texture": null,
+   "roughness": 0.33,
+   "roughness_texture": null,
+   "transmission": 0.0,
+   "ior": 1.5,
+   "emission_color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emission_strength": 0.0,
+   "emission_texture": null,
+   "normal_texture": null,
+   "normal_strength": 1.0,
+   "alpha": 1.0,
+   "coat": 0.6,
+   "uv_scale": [
+    1.0,
+    1.0
+   ],
+   "uv_offset": [
+    0.0,
+    0.0
+   ],
+   "uv_rotation_deg": 0.0,
+   "preset": "painted_metal"
+  },
+  "ma_fb427c0f259edf3b": {
+   "id": "ma_fb427c0f259edf3b",
+   "name": "Cobalt Glow",
+   "base_color": [
+    0.02,
+    0.02,
+    0.02
+   ],
+   "base_color_texture": null,
+   "metallic": 0.0,
+   "metallic_texture": null,
+   "roughness": 0.4,
+   "roughness_texture": null,
+   "transmission": 0.0,
+   "ior": 1.45,
+   "emission_color": [
+    0.1,
+    0.3,
+    1.0
+   ],
+   "emission_strength": 6.0,
+   "emission_texture": null,
+   "normal_texture": null,
+   "normal_strength": 1.0,
+   "alpha": 1.0,
+   "coat": 0.0,
+   "uv_scale": [
+    1.0,
+    1.0
+   ],
+   "uv_offset": [
+    0.0,
+    0.0
+   ],
+   "uv_rotation_deg": 0.0,
+   "preset": "emissive"
+  }
+ },
+ "viewpoints": {
+  "vp_5bdcd26b549805e3": {
+   "id": "vp_5bdcd26b549805e3",
+   "name": "Hero 3/4",
+   "camera_id": "ob_65380abec83b3d65",
+   "transform": {
+    "location": [
+     0.481426097029514,
+     -0.7704428062577984,
+     0.3137531194865999
+    ],
+    "rotation": [
+     73.0,
+     0.0,
+     32.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "focal_length_mm": 50.0
+  },
+  "vp_a3402a404995f0a4": {
+   "id": "vp_a3402a404995f0a4",
+   "name": "Front low",
+   "camera_id": "ob_65380abec83b3d65",
+   "transform": {
+    "location": [
+     0.0,
+     -0.7956175162946186,
+     0.11962277061412277
+    ],
+    "rotation": [
+     84.0,
+     -0.0,
+     -0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "focal_length_mm": 50.0
+  }
+ },
+ "generators": {
+  "pg_045ca8a5c6b2543f": {
+   "id": "pg_045ca8a5c6b2543f",
+   "tool": "linear_array",
+   "name": "Vent Fins",
+   "params": {
+    "source_id": "ob_c9922590e9a60db3",
+    "count": 12,
+    "offset": [
+     0.016,
+     0.0,
+     0.0
+    ]
+   },
+   "seed": 0,
+   "object_ids": [
+    "ob_7a772560f91acf7e",
+    "ob_229a8e8c1bb60964",
+    "ob_66019928821130b1",
+    "ob_86c4c123db3431c2",
+    "ob_d6b0ff177df16de5",
+    "ob_ddfb7a0f7874f9ab",
+    "ob_4f29918b76995f68",
+    "ob_b1e54637bee8aad3",
+    "ob_3d31615d008560cd",
+    "ob_d0b9e2b7788dae54",
+    "ob_5b25beef99d0c758"
+   ]
+  },
+  "pg_e6bde70059418c0e": {
+   "id": "pg_e6bde70059418c0e",
+   "tool": "turntable",
+   "name": "Turntable",
+   "params": {
+    "target_id": "ob_272e0c551f00296c",
+    "frame_start": 1,
+    "frame_end": 48,
+    "revolutions": 1.0,
+    "easing": "linear"
+   },
+   "seed": 0,
+   "object_ids": [
+    "ob_ea36d5daccc931d6"
+   ]
+  }
+ },
+ "settings": {
+  "scene": {
+   "active_camera_id": "ob_65380abec83b3d65"
+  },
+  "world": {
+   "mode": "environment",
+   "color": [
+    0.05,
+    0.05,
+    0.055
+   ],
+   "strength": 0.3,
+   "environment_asset_id": "as_b8669765b63fc322",
+   "rotation_deg": 20.0,
+   "visible_to_camera": true
+  }
+ }
+}

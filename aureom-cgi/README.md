@@ -106,7 +106,15 @@ and **recovery after an application crash** (a real child process killed with
 SIGKILL). Every step is verified and written to `demo_output/DEMO_REPORT.md`.
 The committed results are in [examples/arcadium/](examples/arcadium/).
 
-Screenshots of the real interface for each workspace:
+### Interface (captured from the demo project with `scripts/capture_screenshots.py`)
+
+| | |
+|---|---|
+| ![Model](docs/screenshots/02_model_workspace_modifiers.png) **Model** — modifier stack (bevel + boolean), primitive dimensions, engine-evaluated geometry | ![Materials](docs/screenshots/03_materials_workspace.png) **Materials** — PBR values, colour vs data texture slots |
+| ![Lighting](docs/screenshots/04_lighting_workspace.png) **Lighting** — three-point rig, Blender light units | ![Animate](docs/screenshots/05_animate_workspace_camera_view.png) **Animate** — keyframes, camera view with framing guides |
+| ![Render](docs/screenshots/06_render_workspace_jobs.png) **Render** — validated jobs, final still, revision labelling | ![Preview](docs/screenshots/07_rendered_preview_tab.png) **Rendered preview** — engine output, explicitly not interactive |
+
+Regenerate them with:
 
 ```bash
 xvfb-run -a -s "-screen 0 1920x1080x24" python scripts/capture_screenshots.py --project demo_output/Arcadium.aureomcgi --engine /path/to/blender

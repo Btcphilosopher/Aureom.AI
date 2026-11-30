@@ -1,0 +1,79 @@
+{
+ "schema": "aureom.animation/1",
+ "timeline": {
+  "frame_start": 1,
+  "frame_end": 48,
+  "fps_num": 24,
+  "fps_den": 1,
+  "loop": true
+ },
+ "tracks": {
+  "tr_18510b1f3e25afb0": {
+   "id": "tr_18510b1f3e25afb0",
+   "target_id": "ma_fb427c0f259edf3b",
+   "property": "material.emission_strength",
+   "keys": [
+    {
+     "frame": 1,
+     "value": 4.0,
+     "interpolation": "ease_in_out"
+    },
+    {
+     "frame": 24,
+     "value": 14.0,
+     "interpolation": "ease_in_out"
+    },
+    {
+     "frame": 48,
+     "value": 4.0,
+     "interpolation": "ease_in_out"
+    }
+   ],
+   "enabled": true
+  },
+  "tr_663f1f12b594d7b6": {
+   "id": "tr_663f1f12b594d7b6",
+   "target_id": "ob_65380abec83b3d65",
+   "property": "camera.focal_length_mm",
+   "keys": [
+    {
+     "frame": 1,
+     "value": 50.0,
+     "interpolation": "ease_in_out"
+    },
+    {
+     "frame": 48,
+     "value": 56.0,
+     "interpolation": "ease_in_out"
+    }
+   ],
+   "enabled": true
+  },
+  "tr_e94e13ee18535666": {
+   "id": "tr_e94e13ee18535666",
+   "target_id": "ob_ea36d5daccc931d6",
+   "property": "transform.rotation",
+   "keys": [
+    {
+     "frame": 1,
+     "value": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "interpolation": "linear"
+    },
+    {
+     "frame": 49,
+     "value": [
+      0.0,
+      0.0,
+      360.0
+     ],
+     "interpolation": "linear"
+    }
+   ],
+   "enabled": true
+  }
+ }
+}
