@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aureom.assets/1",
+  "title": "AUREOM CGI asset references",
+  "type": "object",
+  "required": [
+    "schema",
+    "assets"
+  ],
+  "properties": {
+    "schema": {
+      "const": "aureom.assets/1"
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "path"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^as_[0-9a-f]{16}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "image",
+              "environment",
+              "model",
+              "heightmap"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "original_path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "info": {
+            "type": "object"
+          },
+          "licence": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

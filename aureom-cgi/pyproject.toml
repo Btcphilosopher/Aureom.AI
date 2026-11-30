@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aureom-cgi"
+version = "0.9.0"
+description = "AUREOM CGI — 3D Creation Studio: desktop modelling, materials, lighting, animation and rendering on a separately managed Blender engine."
+readme = "README.md"
+requires-python = ">=3.11"
+# Licence of the application (GUI, document model, tooling) is chosen by the
+# project owner; see LICENSING.md. The Blender worker scripts under
+# src/aureom_cgi/engine/blender_worker/ are GPL-3.0-or-later because they
+# call Blender's Python API.
+dependencies = [
+    "PySide6>=6.8,<6.13",
+    "numpy>=1.26",
+    "jsonschema>=4.20",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+package = ["pyinstaller>=6.10"]
+
+[project.scripts]
+aureom-cgi = "aureom_cgi.ui.app:main"
+aureom-cgi-headless = "aureom_cgi.app.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"aureom_cgi" = ["project/schemas/*.json", "ui/icons/*.svg"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "engine: requires a configured Blender engine (AUREOM_ENGINE)",
+    "gui: requires PySide6 (offscreen platform)",
+    "slow: long-running integration test",
+]
+addopts = "-ra"

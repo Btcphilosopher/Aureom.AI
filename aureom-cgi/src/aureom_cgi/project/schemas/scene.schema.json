@@ -1,0 +1,723 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aureom.scene/2",
+  "title": "AUREOM CGI scene description",
+  "type": "object",
+  "required": [
+    "schema",
+    "project_id",
+    "name",
+    "objects",
+    "collections",
+    "materials",
+    "settings"
+  ],
+  "properties": {
+    "schema": {
+      "const": "aureom.scene/2"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^pr_[0-9a-f]{16}$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "objects": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "transform"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ob_[0-9a-f]{16}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "type": {
+            "enum": [
+              "mesh",
+              "light",
+              "camera",
+              "empty"
+            ]
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^ob_[0-9a-f]{16}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "collection_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^co_[0-9a-f]{16}$"
+            }
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "render_visible": {
+            "type": "boolean"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "transform": {
+            "type": "object",
+            "required": [
+              "location",
+              "rotation",
+              "scale"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "location": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "rotation": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "scale": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            }
+          },
+          "mesh": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "source",
+                  "modifiers",
+                  "shading",
+                  "material_slots"
+                ],
+                "properties": {
+                  "source": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "kind",
+                          "primitive",
+                          "params"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "const": "primitive"
+                          },
+                          "primitive": {
+                            "enum": [
+                              "cube",
+                              "plane",
+                              "sphere",
+                              "cylinder",
+                              "cone",
+                              "torus"
+                            ]
+                          },
+                          "params": {
+                            "type": "object"
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "kind",
+                          "mesh_id"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "const": "mesh"
+                          },
+                          "mesh_id": {
+                            "type": "string",
+                            "pattern": "^me_[0-9a-f]{16}$"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "modifiers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "type",
+                        "params"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^md_[0-9a-f]{16}$"
+                        },
+                        "type": {
+                          "enum": [
+                            "bevel",
+                            "subdivision",
+                            "solidify",
+                            "boolean"
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "show_in_viewport": {
+                          "type": "boolean"
+                        },
+                        "params": {
+                          "type": "object"
+                        }
+                      }
+                    }
+                  },
+                  "shading": {
+                    "enum": [
+                      "flat",
+                      "smooth",
+                      "auto"
+                    ]
+                  },
+                  "auto_smooth_angle_deg": {
+                    "type": "number"
+                  },
+                  "material_slots": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^ma_[0-9a-f]{16}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "light": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "camera": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "empty_size": {
+            "type": "number"
+          },
+          "metadata": {
+            "type": "object"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "mesh"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "mesh": {
+                  "type": "object",
+                  "required": [
+                    "source",
+                    "modifiers",
+                    "shading",
+                    "material_slots"
+                  ],
+                  "properties": {
+                    "source": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "kind",
+                            "primitive",
+                            "params"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "const": "primitive"
+                            },
+                            "primitive": {
+                              "enum": [
+                                "cube",
+                                "plane",
+                                "sphere",
+                                "cylinder",
+                                "cone",
+                                "torus"
+                              ]
+                            },
+                            "params": {
+                              "type": "object"
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "kind",
+                            "mesh_id"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "const": "mesh"
+                            },
+                            "mesh_id": {
+                              "type": "string",
+                              "pattern": "^me_[0-9a-f]{16}$"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "modifiers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "type",
+                          "params"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^md_[0-9a-f]{16}$"
+                          },
+                          "type": {
+                            "enum": [
+                              "bevel",
+                              "subdivision",
+                              "solidify",
+                              "boolean"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "show_in_viewport": {
+                            "type": "boolean"
+                          },
+                          "params": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    },
+                    "shading": {
+                      "enum": [
+                        "flat",
+                        "smooth",
+                        "auto"
+                      ]
+                    },
+                    "auto_smooth_angle_deg": {
+                      "type": "number"
+                    },
+                    "material_slots": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^ma_[0-9a-f]{16}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "required": [
+                "mesh"
+              ]
+            }
+          }
+        ]
+      },
+      "propertyNames": {
+        "pattern": "^ob_[0-9a-f]{16}$"
+      }
+    },
+    "collections": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^co_[0-9a-f]{16}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "render_visible": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "materials": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "base_color",
+          "metallic",
+          "roughness"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ma_[0-9a-f]{16}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "base_color": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "metallic": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "roughness": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "transmission": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "emission_color": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "emission_strength": {
+            "type": "number",
+            "minimum": 0
+          },
+          "base_color_texture": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^as_[0-9a-f]{16}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "metallic_texture": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^as_[0-9a-f]{16}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "roughness_texture": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^as_[0-9a-f]{16}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "emission_texture": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^as_[0-9a-f]{16}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "normal_texture": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^as_[0-9a-f]{16}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "uv_scale": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "uv_offset": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      }
+    },
+    "viewpoints": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "camera_id",
+          "transform"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^vp_[0-9a-f]{16}$"
+          },
+          "camera_id": {
+            "type": "string",
+            "pattern": "^ob_[0-9a-f]{16}$"
+          },
+          "transform": {
+            "type": "object",
+            "required": [
+              "location",
+              "rotation",
+              "scale"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "location": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "rotation": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "scale": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            }
+          }
+        }
+      }
+    },
+    "generators": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "id",
+          "tool",
+          "params",
+          "seed",
+          "object_ids"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^pg_[0-9a-f]{16}$"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "object_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^ob_[0-9a-f]{16}$"
+            }
+          }
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "required": [
+        "scene",
+        "world"
+      ],
+      "properties": {
+        "scene": {
+          "type": "object",
+          "properties": {
+            "active_camera_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^ob_[0-9a-f]{16}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "world": {
+          "type": "object",
+          "required": [
+            "mode",
+            "color",
+            "strength"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "color",
+                "environment"
+              ]
+            },
+            "color": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "strength": {
+              "type": "number",
+              "minimum": 0
+            },
+            "environment_asset_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^as_[0-9a-f]{16}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

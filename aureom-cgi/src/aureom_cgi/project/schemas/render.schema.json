@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aureom.render/1",
+  "title": "AUREOM CGI render configuration",
+  "type": "object",
+  "required": [
+    "schema",
+    "render"
+  ],
+  "properties": {
+    "schema": {
+      "const": "aureom.render/1"
+    },
+    "render": {
+      "type": "object",
+      "required": [
+        "resolution_x",
+        "resolution_y",
+        "final_samples",
+        "still_format"
+      ],
+      "properties": {
+        "resolution_x": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 16384
+        },
+        "resolution_y": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 16384
+        },
+        "final_samples": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "preview_samples": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "still_format": {
+          "enum": [
+            "PNG",
+            "OPEN_EXR"
+          ]
+        },
+        "sequence_format": {
+          "enum": [
+            "PNG",
+            "OPEN_EXR"
+          ]
+        },
+        "transparent_background": {
+          "type": "boolean"
+        },
+        "denoise": {
+          "type": "boolean"
+        },
+        "view_transform": {
+          "type": "string"
+        },
+        "output_dir": {
+          "type": "string"
+        },
+        "video_background": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

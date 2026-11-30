@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aureom.mesh/1",
+  "title": "AUREOM CGI mesh data",
+  "type": "object",
+  "required": [
+    "schema",
+    "vertex_count",
+    "face_count",
+    "positions",
+    "face_sizes",
+    "indices"
+  ],
+  "properties": {
+    "schema": {
+      "const": "aureom.mesh/1"
+    },
+    "vertex_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "face_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "positions": {
+      "type": "string"
+    },
+    "face_sizes": {
+      "type": "string"
+    },
+    "indices": {
+      "type": "string"
+    },
+    "uvs": {
+      "type": "string"
+    },
+    "material_indices": {
+      "type": "string"
+    }
+  }
+}

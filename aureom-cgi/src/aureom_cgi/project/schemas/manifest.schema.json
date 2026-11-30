@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aureom.cgi.project/2",
+  "title": "AUREOM CGI project manifest",
+  "type": "object",
+  "required": [
+    "format",
+    "format_version",
+    "project_id",
+    "name",
+    "generation",
+    "data_dir",
+    "files",
+    "checksums"
+  ],
+  "properties": {
+    "format": {
+      "const": "aureom.cgi.project"
+    },
+    "format_version": {
+      "const": 2
+    },
+    "app": {
+      "type": "object"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^pr_[0-9a-f]{16}$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "created_utc": {
+      "type": "string"
+    },
+    "modified_utc": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "data_dir": {
+      "type": "string",
+      "pattern": "^data/gen-[0-9]{6}$"
+    },
+    "files": {
+      "type": "object",
+      "required": [
+        "scene",
+        "animation",
+        "render",
+        "assets"
+      ]
+    },
+    "checksums": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "geometry": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^me_[0-9a-f]{16}$"
+      }
+    },
+    "thumbnail": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "engine_snapshot": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

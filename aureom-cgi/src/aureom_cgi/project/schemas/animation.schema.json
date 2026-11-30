@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aureom.animation/1",
+  "title": "AUREOM CGI animation data",
+  "type": "object",
+  "required": [
+    "schema",
+    "timeline",
+    "tracks"
+  ],
+  "properties": {
+    "schema": {
+      "const": "aureom.animation/1"
+    },
+    "timeline": {
+      "type": "object",
+      "required": [
+        "frame_start",
+        "frame_end",
+        "fps_num",
+        "fps_den"
+      ],
+      "properties": {
+        "frame_start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "frame_end": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fps_num": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fps_den": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "loop": {
+          "type": "boolean"
+        }
+      }
+    },
+    "tracks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "id",
+          "target_id",
+          "property",
+          "keys"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^tr_[0-9a-f]{16}$"
+          },
+          "target_id": {
+            "type": "string"
+          },
+          "property": {
+            "type": "string"
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "frame",
+                "value",
+                "interpolation"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "frame": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "value": {
+                  "oneOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 3,
+                      "maxItems": 3
+                    }
+                  ]
+                },
+                "interpolation": {
+                  "enum": [
+                    "constant",
+                    "linear",
+                    "ease_in",
+                    "ease_out",
+                    "ease_in_out"
+                  ]
+                }
+              }
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}
