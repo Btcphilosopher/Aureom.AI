@@ -143,7 +143,7 @@ class MainWindow(QMainWindow):
 
     def _default_sizes(self):
         self.resizeDocks([self.d_create], [292], Qt.Horizontal)
-        self.resizeDocks([self.d_outliner, self.d_props], [420, 420], Qt.Horizontal)
+        self.resizeDocks([self.d_outliner, self.d_props], [440, 440], Qt.Horizontal)
         self.resizeDocks([self.d_outliner, self.d_props], [250, 600], Qt.Vertical)
         self.resizeDocks([self.d_timeline], [220], Qt.Vertical)
 
@@ -920,9 +920,12 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage("Engine not running — see the Engine indicator", 5000)
             return
         h = self.act(s.request_preview, None, lambda h: self.bridge.preview_finished.emit(h))
-        self.preview.show_busy(f"Rendering preview of frame {s.current_frame} (revision {s.doc.revision}) with "
-                               f"{s.preview_engine()} · {s.doc.render['preview_samples']} samples…"
-                               if h is not None else "Preview queued behind the one rendering (latest change wins)…")
+        if h is False:
+            return
+        # act() returns True when request_preview returned None, i.e. the request was queued
+        self.preview.show_busy("Preview queued behind the one rendering (latest change wins)…" if h is True else
+                               f"Rendering preview of frame {s.current_frame} (revision {s.doc.revision}) with "
+                               f"{s.preview_engine()} · {s.doc.render['preview_samples']} samples…")
         if self.current_workspace not in ("Layout", "Model", "Animate"):
             self.center.setCurrentIndex(1)
 

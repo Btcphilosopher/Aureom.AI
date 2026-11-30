@@ -88,6 +88,8 @@ QPushButton#primary:hover {{ background: {c['cobalt_hi']}; }}
 QPushButton#accent {{ background: {c['copper_dim']}; border-color: {c['copper']}; color: {c['text']}; font-weight: 600; }}
 QPushButton#accent:hover {{ background: {c['copper']}; }}
 QPushButton#danger:enabled {{ border-color: {c['error']}; color: {c['error']}; }}
+QPushButton#accent:disabled, QPushButton#primary:disabled {{ background: {c['bg2']}; border-color: {c['bg3']};
+    color: {c['text_muted']}; font-weight: 400; }}
 QToolButton#tile {{ background: {c['bg2']}; border: 1px solid {c['bg3']}; border-radius: 6px; padding: 6px 2px 4px 2px; }}
 QToolButton#tile:hover {{ background: {c['bg3']}; border-color: {c['cobalt_dim']}; }}
 QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QTextEdit {{

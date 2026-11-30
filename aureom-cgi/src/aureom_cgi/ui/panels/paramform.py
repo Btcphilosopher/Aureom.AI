@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Callable
 
-from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QLabel, QWidget
+from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QLabel, QLineEdit, QWidget
 
 from ...core.params import Param
 from ..widgets import ColorButton, IntField, NumField, form
@@ -48,8 +48,15 @@ class ParamForm(QWidget):
             elif p.kind == "color":
                 w = ColorButton(label)
                 w.edited.connect(lambda v, n=name: self.on_change(n, v))
+            elif p.kind == "str":
+                w = QLineEdit()
+                w.editingFinished.connect(lambda n=name, w=w: self.on_change(n, w.text().strip()) if w.isModified() else None)
             else:
                 w = QLabel("—")
+            if isinstance(w, QComboBox):
+                w.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+                w.setMinimumContentsLength(6)
+            w.setMinimumWidth(40)
             self.widgets[name] = w
             lay.addRow(label, w)
 
@@ -72,4 +79,7 @@ class ParamForm(QWidget):
                 w.setCurrentIndex(max(0, idx))
             elif isinstance(w, ColorButton) and v is not None:
                 w.set_linear(v)
+            elif isinstance(w, QLineEdit):
+                w.setText("" if v is None else str(v))
+                w.setModified(False)
             w.blockSignals(False)

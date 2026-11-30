@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
                                QListWidget, QListWidgetItem, QMenu, QPushButton, QScrollArea, QTabWidget, QToolButton,
                                QVBoxLayout, QWidget)
 
@@ -26,7 +26,16 @@ def scroll(widget: QWidget) -> QScrollArea:
     sa.setWidgetResizable(True)
     sa.setWidget(widget)
     sa.setFrameShape(QScrollArea.NoFrame)
+    sa.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)     # pages reflow to the dock width
     return sa
+
+
+def grid(buttons, cols=2) -> QGridLayout:
+    g = QGridLayout()
+    g.setSpacing(4)
+    for i, b in enumerate(buttons):
+        g.addWidget(b, i // cols, i % cols)
+    return g
 
 
 def key_button(tip: str, cb) -> QToolButton:
@@ -289,13 +298,13 @@ class ModifiersPage(Page):
         b.addLayout(f)
         b.addWidget(hline())
         b.addWidget(section("Modifier stack (applied top to bottom)"))
-        add = QHBoxLayout()
+        adds = []
         for t in MODIFIER_SPECS:
             btn = QPushButton(icon(MOD_ICONS[t]), t.title())
             btn.setToolTip(f"Add a {t} modifier to the active object")
             btn.clicked.connect(lambda _=False, t=t: self._add(t))
-            add.addWidget(btn)
-        b.addLayout(add)
+            adds.append(btn)
+        b.addLayout(grid(adds))
         self.stack = QListWidget()
         self.stack.setMaximumHeight(110)
         self.stack.currentRowChanged.connect(lambda _: self._show_params())
@@ -319,9 +328,11 @@ class ModifiersPage(Page):
         for w in (self.up, self.down, self.enabled, self.inview):
             ctl.addWidget(w)
         ctl.addStretch(1)
-        ctl.addWidget(self.apply_btn)
-        ctl.addWidget(self.remove_btn)
         b.addLayout(ctl)
+        ctl2 = QHBoxLayout()
+        ctl2.addWidget(self.apply_btn)
+        ctl2.addWidget(self.remove_btn)
+        b.addLayout(ctl2)
         self.params_holder = QVBoxLayout()
         b.addLayout(self.params_holder)
         self.param_form = None
@@ -941,15 +952,15 @@ class CameraPage(Page):
             g.addWidget(cb)
         b.addLayout(g)
         b.addWidget(section("Placement"))
-        row = QHBoxLayout()
+        place = []
         for text, ic, cb, tip in (("Look at selected", "look_at", self._look_at, "Aim at another selected object"),
                                   ("Align to view", "frame", self._align, "Move the camera to the current navigation view"),
                                   ("Reset", "reset", self._reset, "Default position, lens and settings")):
             btn = QPushButton(icon(ic), text)
             btn.setToolTip(tip)
             btn.clicked.connect(cb)
-            row.addWidget(btn)
-        b.addLayout(row)
+            place.append(btn)
+        b.addLayout(grid(place))
         b.addWidget(section("Saved viewpoints"))
         self.vps = QListWidget()
         self.vps.setMaximumHeight(90)
@@ -1196,12 +1207,13 @@ class RenderPage(Page):
         super().__init__(host)
         b = self.body_lay
         b.addWidget(section("Output"))
-        pres = QHBoxLayout()
-        for text, (w, h) in (("HD", (1280, 720)), ("Full HD", (1920, 1080)), ("4K UHD", (3840, 2160)), ("Square", (1080, 1080))):
+        pres = []
+        for text, (w, h) in (("HD 1280×720", (1280, 720)), ("Full HD", (1920, 1080)), ("4K UHD", (3840, 2160)),
+                             ("Square 1080", (1080, 1080))):
             btn = QPushButton(text)
             btn.clicked.connect(lambda _=False, w=w, h=h: self.host.act(self.ed.set_render, resolution_x=w, resolution_y=h))
-            pres.addWidget(btn)
-        b.addLayout(pres)
+            pres.append(btn)
+        b.addLayout(grid(pres))
         spec = {k: RENDER_SPEC[k] for k in ("resolution_x", "resolution_y", "percentage", "final_engine", "final_samples",
                                             "denoise", "transparent_background", "still_format", "sequence_format",
                                             "png_color_depth", "exr_codec", "exr_color_depth", "output_dir")}
@@ -1209,7 +1221,6 @@ class RenderPage(Page):
                                                            "exr_color_depth": "EXR bits (half/float)",
                                                            "still_format": "Still format", "sequence_format": "Sequence format",
                                                            "output_dir": "Output folder (in project)"})
-        self.out_form.widgets["output_dir"] = QLabel()
         b.addWidget(self.out_form)
         b.addWidget(section("Fast preview"))
         self.prev_form = ParamForm({k: RENDER_SPEC[k] for k in ("preview_engine", "preview_samples", "preview_percentage")},
@@ -1248,7 +1259,9 @@ class RenderPage(Page):
         f = form()
         self.crf = IntField(0, 51)
         self.crf.edited.connect(lambda v: self._set("video_crf", v))
-        self.use_bg = QCheckBox("Composite transparent frames over a background colour")
+        self.use_bg = QCheckBox("Background for alpha")
+        self.use_bg.setToolTip("MP4 cannot store alpha: frames rendered with a transparent background are composited "
+                               "over this colour when assembling the video. Required for transparent renders.")
         self.use_bg.toggled.connect(lambda v: self._set("video_background", self.bg.linear() if v else None))
         self.bg = ColorButton("Video background")
         self.bg.edited.connect(lambda v: self._set("video_background", v))
@@ -1262,7 +1275,6 @@ class RenderPage(Page):
         self.show_body(True)
         r = self.doc.render
         self.out_form.set_values(r)
-        self.out_form.widgets["output_dir"].setText(r["output_dir"])
         self.prev_form.set_values(r)
         self.cm_form.set_values(r)
         caps = self.s.engine.capabilities if self.s.engine else {}
@@ -1314,6 +1326,9 @@ class PropertiesPanel(QTabWidget):
             self.pages[name] = page
             self.addTab(scroll(page), icon(ic), name)
         self.currentChanged.connect(lambda _: self.refresh())
+        for cb in self.findChildren(QComboBox):          # compact combos so pages fit narrow docks
+            cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            cb.setMinimumContentsLength(8)
 
     def show_page(self, name: str):
         idx = [p[0] for p in self.PAGES].index(name)

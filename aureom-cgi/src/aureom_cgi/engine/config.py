@@ -24,8 +24,13 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-PACKAGE_SRC = Path(__file__).resolve().parents[2]          # .../src
-WORKER_SCRIPT = Path(__file__).resolve().parent / "blender_worker" / "worker_main.py"
+if getattr(sys, "frozen", False):
+    # PyInstaller build: the worker runs in Blender's interpreter from plain
+    # source files shipped next to the frozen application (packaging/aureom_cgi.spec).
+    PACKAGE_SRC = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)) / "worker_src"
+else:
+    PACKAGE_SRC = Path(__file__).resolve().parents[2]      # .../src
+WORKER_SCRIPT = PACKAGE_SRC / "aureom_cgi" / "engine" / "blender_worker" / "worker_main.py"
 MIN_BLENDER = (4, 2, 0)
 TESTED_BLENDER = ("4.5.17 LTS", "5.2.5 LTS")
 

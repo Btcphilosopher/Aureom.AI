@@ -118,6 +118,31 @@ class DrawItem:
     missing_texture: bool = False
 
 
+_TEX_AVG: dict = {}
+
+
+def texture_average_linear(path: str) -> tuple | None:
+    """Average colour of a texture (scene-linear), used to tint textured
+    materials in the interactive viewport, which does not sample textures."""
+    import os
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    key = (path, st.st_mtime_ns, st.st_size)
+    if key not in _TEX_AVG:
+        from PySide6.QtCore import Qt
+        from PySide6.QtGui import QColor, QImage
+        img = QImage(path)
+        if img.isNull():
+            _TEX_AVG[key] = None
+        else:
+            c = QColor(img.scaled(1, 1, Qt.IgnoreAspectRatio, Qt.SmoothTransformation).pixel(0, 0))
+            from ...core.imageio import srgb_to_linear
+            _TEX_AVG[key] = tuple(srgb_to_linear(v) for v in (c.redF(), c.greenF(), c.blueF()))
+    return _TEX_AVG[key]
+
+
 def build_draw_list(session, frame: int) -> list[DrawItem]:
     doc: Document = session.doc
     over = doc.animated_values(frame) if doc.tracks else {}
@@ -141,6 +166,13 @@ def build_draw_list(session, frame: int) -> list[DrawItem]:
                 m = doc.materials[mid].values
                 g = lambda k: over.get((mid, f"material.{k}"), m[k])
                 it.color = tuple(g("base_color"))
+                tex = m.get("base_color_texture")
+                if tex and tex in doc.assets and tex not in missing:
+                    from ...engine.snapshot import resolve_asset_path
+                    p = resolve_asset_path(doc.assets[tex].path, session.project_root)
+                    avg = texture_average_linear(str(p)) if p else None
+                    if avg:
+                        it.color = tuple(a * b for a, b in zip(it.color, avg))
                 it.metallic, it.roughness = float(g("metallic")), float(g("roughness"))
                 es = float(g("emission_strength"))
                 it.emission = tuple(c * min(es, 4.0) / 4.0 for c in g("emission_color"))

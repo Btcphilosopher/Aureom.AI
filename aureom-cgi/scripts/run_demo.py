@@ -305,7 +305,8 @@ def main():
 
     # 9 ------------------------------------------------------------------
     r = rep.step(9, "Save and reopen")
-    man = s.save()
+    man = s.save(thumbnail_png=(out / "previews" / "preview_f01.png").read_bytes())
+    rep.check(r, (project / "thumbnails" / "preview.png").is_file(), "preview thumbnail stored in the project")
     before = s.doc.to_dict()
     s.close()
     s = AppSession(cfg)

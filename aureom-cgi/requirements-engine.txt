@@ -1,0 +1,9 @@
+# OPTIONAL engine environment — install into a SEPARATE virtual environment,
+# never into the application environment. Pick ONE line matching that
+# environment's Python version (see docs/ENGINE_SETUP.md):
+#
+#   Python 3.11:  bpy==4.5.17      (Blender 4.5 LTS — verified)
+#   Python 3.13:  bpy==5.2.5       (Blender 5.2 LTS — verified)
+#
+# Or skip this entirely and use a Blender executable from blender.org.
+bpy==4.5.17
