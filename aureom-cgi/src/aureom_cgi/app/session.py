@@ -66,8 +66,8 @@ class Selection:
 class AppSession:
     def __init__(self, engine_config: EngineConfig | None = None, autosave_interval_s: float = 60.0,
                  allow_debug: bool = False, id_seed: str | None = None, register_session: bool = True,
-                 log: Callable[[str, str, str], None] | None = None):
-        self.engine_config = engine_config if engine_config is not None else discover_engine()
+                 log: Callable[[str, str, str], None] | None = None, discover: bool = True):
+        self.engine_config = engine_config if engine_config is not None else (discover_engine() if discover else None)
         self.allow_debug = allow_debug
         self.log = log or (lambda source, level, line: None)
         self.id_seed = id_seed
@@ -253,6 +253,17 @@ class AppSession:
     def apply_modifier(self, oid: str, mid: str) -> dict:
         """Evaluate in the engine, then bake into the document as one undoable
         step. On any engine failure the document is left unchanged."""
+        res = self.evaluate_modifier_application(oid, mid)
+        self.commit_modifier_application(oid, mid, res)
+        return res
+
+    def commit_modifier_application(self, oid: str, mid: str, res: dict) -> None:
+        if res.get("revision") is not None and res["revision"] != self.doc.revision:
+            raise SceneError("the scene changed while the modifier was being evaluated; apply it again")
+        self.editor.apply_modifier(oid, mid, res["blob"])
+
+    def evaluate_modifier_application(self, oid: str, mid: str) -> dict:
+        """Engine phase of Apply (thread-safe: reads a snapshot, never mutates)."""
         o = self.doc.obj(oid)
         if o.locked:
             raise SceneError(f"'{o.name}' is locked")
@@ -263,7 +274,7 @@ class AppSession:
         rev = self.doc.revision
         res = eng.scene.call("apply_modifier", {"scene": self.engine_snapshot(), "object_id": oid, "modifier_id": mid},
                              self.doc.project_id, rev, timeout=300, staleness="scene")
-        self.editor.apply_modifier(oid, mid, res["blob"])
+        res["revision"] = rev
         return res
 
     def import_texture(self, path: Path, kind: str = "image", licence: str = "") -> str:
@@ -271,15 +282,21 @@ class AppSession:
         return self.editor.add_asset(a)
 
     def import_model(self, path: Path, max_vertices: int = 2_000_000) -> ImportReport:
+        prepared = self.prepare_import(path, max_vertices)
+        return self.commit_import(prepared) if prepared[0].ok else prepared[0]
+
+    def prepare_import(self, path: Path, max_vertices: int = 2_000_000):
+        """Validation, copy and engine conversion (thread-safe; no document
+        changes). Returns (report, engine data, temporary texture dir)."""
         path = Path(path)
         try:
             check = asset_mod.check_model_file(path)
         except asset_mod.AssetError as e:
             return ImportReport(False, str(path), path.suffix.lower().lstrip("."), error=str(e),
-                                diagnostics=[{"severity": "error", "code": "rejected", "message": str(e)}])
+                                diagnostics=[{"severity": "error", "code": "rejected", "message": str(e)}]), None, None
         if not check.ok:
             msg = "; ".join(d["message"] for d in check.diagnostics if d["severity"] == "error")
-            return ImportReport(False, str(path), check.format, diagnostics=check.diagnostics, error=msg)
+            return ImportReport(False, str(path), check.format, diagnostics=check.diagnostics, error=msg), None, None
         dest_root = (self.project_root / "assets" / "models") if self.project_root else Path(tempfile.mkdtemp(prefix="aureom-import-"))
         copied = asset_mod.copy_model_into(check, dest_root)
         tex_dir = Path(tempfile.mkdtemp(prefix="aureom-tex-"))
@@ -290,11 +307,19 @@ class AppSession:
                                   self.doc.project_id, self.doc.revision, timeout=600, staleness="project")
         except EngineError as e:
             shutil.rmtree(copied.parent, ignore_errors=True)     # failed import leaves nothing behind
+            shutil.rmtree(tex_dir, ignore_errors=True)
             return ImportReport(False, str(path), check.format, diagnostics=check.diagnostics + [
-                {"severity": "error", "code": e.code, "message": e.message}], error=e.message)
-        from ..core.primitives import blob_to_mesh
+                {"severity": "error", "code": e.code, "message": e.message}], error=e.message), None, None
         report = ImportReport(True, str(path), check.format, diagnostics=check.diagnostics + data["diagnostics"],
                               units=data["units"], counts=data["counts"])
+        return report, data, tex_dir
+
+    def commit_import(self, prepared) -> ImportReport:
+        """Create materials and objects from prepared import data as one
+        undoable step (GUI thread)."""
+        from ..core.primitives import blob_to_mesh
+        report, data, tex_dir = prepared
+        path = Path(report.path)
         self.history.begin_gesture(f"Import {path.name}")
         try:
             mat_ids = []
@@ -376,3 +401,11 @@ class AppSession:
 
     def missing_assets(self) -> list[dict]:
         return [r for r in self.asset_report() if r["status"] != "ok"]
+
+    def missing_asset_ids(self) -> set:
+        """Cached per document revision (the viewport asks on every paint)."""
+        key = (self.doc.project_id, self.doc.revision, str(self.project_root))
+        if getattr(self, "_missing_key", None) != key:
+            self._missing_key = key
+            self._missing_ids = {r["asset_id"] for r in self.missing_assets()} if self.doc.assets else set()
+        return self._missing_ids

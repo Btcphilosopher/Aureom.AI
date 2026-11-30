@@ -6,7 +6,7 @@ dimensions are identical on both sides. Polygons are counter-clockwise when
 seen from outside (outward normals, right-handed, +Z up).
 
 Default sizes are 1 m (cube edge 1 m, sphere diameter 1 m), so a new primitive
-spans −0.5..+0.5 m about its origin.
+spans −0.5..+0.5 m about its origin. The cube also takes per-axis dimensions.
 
 Stdlib only (shared with the Blender worker).
 """
@@ -21,7 +21,8 @@ from dataclasses import dataclass, field
 
 # name -> {param: (type, default, min, max)}
 PRIMITIVE_PARAMS: dict[str, dict[str, tuple]] = {
-    "cube": {"size": (float, 1.0, 1e-4, 1e4)},
+    "cube": {"size": (float, 1.0, 1e-4, 1e4), "size_x": (float, 1.0, 1e-4, 1e4), "size_y": (float, 1.0, 1e-4, 1e4),
+             "size_z": (float, 1.0, 1e-4, 1e4)},
     "plane": {"size": (float, 1.0, 1e-4, 1e5)},
     "sphere": {"radius": (float, 0.5, 1e-4, 1e4), "segments": (int, 32, 3, 256), "rings": (int, 16, 2, 128)},
     "cylinder": {"radius": (float, 0.5, 1e-4, 1e4), "depth": (float, 1.0, 1e-4, 1e4), "vertices": (int, 32, 3, 256),
@@ -99,9 +100,12 @@ def generate(primitive: str, params: dict | None = None) -> MeshArrays:
     return _GENERATORS[primitive](**p)
 
 
-def _cube(size: float) -> MeshArrays:
-    h = size / 2.0
-    v = [(-h, -h, -h), (h, -h, -h), (h, h, -h), (-h, h, -h), (-h, -h, h), (h, -h, h), (h, h, h), (-h, h, h)]
+def _cube(size: float, size_x: float = 1.0, size_y: float = 1.0, size_z: float = 1.0) -> MeshArrays:
+    """Box of dimensions size·(size_x, size_y, size_z) metres. Modelling real
+    proportions here (instead of non-uniform object scale) keeps bevel and
+    solidify widths undistorted, because modifiers work in object space."""
+    x, y, z = size * size_x / 2.0, size * size_y / 2.0, size * size_z / 2.0
+    v = [(-x, -y, -z), (x, -y, -z), (x, y, -z), (-x, y, -z), (-x, -y, z), (x, -y, z), (x, y, z), (-x, y, z)]
     faces = [(4, 5, 6, 7), (0, 3, 2, 1), (0, 1, 5, 4), (2, 3, 7, 6), (1, 2, 6, 5), (3, 0, 4, 7)]
     quad_uv = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
     return MeshArrays(v, faces, [list(quad_uv) for _ in faces], [0] * len(faces))

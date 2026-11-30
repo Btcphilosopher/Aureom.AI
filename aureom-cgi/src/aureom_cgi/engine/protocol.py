@@ -116,8 +116,9 @@ OPERATIONS: dict[str, dict[str, Param]] = {
     # Test-only operations; the worker refuses them unless started with --allow-debug-ops.
     "debug_sleep": {"seconds": Param("float", 1.0, 0.0, 600.0)},
     "debug_crash": {"mode": Param("enum", "abort", choices=("abort", "exit"))},
+    "debug_matrices": {"scene": Param("dict", required=True), "frame": Param("int", 1, 0, 10_000_000)},
 }
-DEBUG_OPERATIONS = ("debug_sleep", "debug_crash")
+DEBUG_OPERATIONS = ("debug_sleep", "debug_crash", "debug_matrices")
 
 
 class ProtocolError(ValueError):

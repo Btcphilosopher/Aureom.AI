@@ -99,6 +99,20 @@ def _render_to(path: str):
     os.replace(tmp, path)
 
 
+def _operator_error(e: Exception) -> str:
+    """Most informative line of a Blender operator failure (the exception
+    line of an add-on traceback, not the trailing 'Location:' line)."""
+    import re
+    lines = [l.strip() for l in str(e).strip().splitlines() if l.strip()]
+    for l in reversed(lines):
+        if re.match(r"^[A-Za-z_][\w.]*(Error|Exception|Warning)\b:?", l) and not l.startswith("Error: Python"):
+            return l[:300]
+    for l in lines:
+        if not l.startswith(("Location:", "Traceback", "File ", "^")):
+            return l[:300]
+    return (lines[-1] if lines else str(e))[:300]
+
+
 def _ext(fmt: str) -> str:
     return {"PNG": "png", "OPEN_EXR": "exr", "JPEG": "jpg"}[fmt]
 
@@ -320,9 +334,8 @@ def op_inspect_import(ctx, p):
         else:
             res = bpy.ops.wm.obj_import(filepath=path, forward_axis="NEGATIVE_Z", up_axis="Y")
     except RuntimeError as e:
-        msg = str(e).strip().splitlines()
-        raise WorkerError(E_IMPORT, f"the {fmt.upper()} importer rejected the file: {msg[-1] if msg else e}",
-                          {"importer_message": str(e)[:4000]})
+        raise WorkerError(E_IMPORT, f"the {fmt.upper()} importer rejected the file: {_operator_error(e)}",
+                          {"importer_message": str(e)[-4000:]})
     if "FINISHED" not in res:
         raise WorkerError(E_IMPORT, f"the {fmt.upper()} importer did not finish ({sorted(res)})")
     new = [o for o in bpy.data.objects if o not in before]
@@ -518,6 +531,21 @@ def op_debug_sleep(ctx, p):
     return {"slept": p["seconds"]}
 
 
+def op_debug_matrices(ctx, p):
+    """World matrices and camera/light data as Blender evaluates them (used by
+    tests to prove the document's conventions match the engine's)."""
+    b = BUILDER.build(p["scene"], frame=p["frame"])
+    bpy.context.view_layer.update()
+    out = {}
+    for oid, bo in b.objects.items():
+        out[oid] = {"matrix_world": [list(row) for row in bo.matrix_world],
+                    "lens": bo.data.lens if bo.type == "CAMERA" else None,
+                    "energy": bo.data.energy if bo.type == "LIGHT" else None}
+    cam = bpy.context.scene.camera
+    return {"objects": out, "scene_camera": cam.name if cam else None,
+            "fps": [bpy.context.scene.render.fps, bpy.context.scene.render.fps_base]}
+
+
 def op_debug_crash(ctx, p):
     sys.stderr.flush()
     if p["mode"] == "abort":
@@ -537,4 +565,5 @@ HANDLERS = {
     "probe_render": op_probe_render,
     "debug_sleep": op_debug_sleep,
     "debug_crash": op_debug_crash,
+    "debug_matrices": op_debug_matrices,
 }
