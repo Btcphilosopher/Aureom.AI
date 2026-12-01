@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "london-cipher"
+version = "0.1.0"
+description = "London Cipher - OpenPGP Studio: a desktop front end for GnuPG (via GPGME) to encrypt, decrypt, sign and verify files and messages."
+readme = "README.md"
+requires-python = ">=3.10"
+# No licence has been chosen yet by the project owner, so no `license` field
+# is declared. See docs/LICENSING.md for dependency licences and options.
+authors = [{ name = "London Cipher contributors" }]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: X11 Applications :: Qt",
+  "Intended Audience :: End Users/Desktop",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: Security :: Cryptography",
+]
+dependencies = [
+  # Official GPGME Python binding (gpgmepy). Built from source against the
+  # system GPGME (>= 1.7 per its setup.py; London Cipher is tested on 1.18).
+  # Requires SWIG and the GPGME development headers at install time.
+  "gpg>=1.10",
+  "PySide6>=6.6",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+london-cipher = "london_cipher.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+  "slow: large-file or multi-key scenarios",
+  "interop: requires an independent OpenPGP implementation (sq / rnp)",
+  "ui: requires PySide6 with an offscreen platform",
+]

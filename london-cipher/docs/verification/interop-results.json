@@ -1,0 +1,54 @@
+{
+  "GnuPG-2.4 encrypt to 'curve25519-interop' key [SEIPD v1 (MDC)], rnp decrypt": {
+    "detail": "",
+    "outcome": "pass"
+  },
+  "GnuPG-2.4 encrypt to 'curve25519-interop' key [SEIPD v1 (MDC)], sq decrypt": {
+    "detail": "Encrypted using AES-256\nCompressed using ZLIB\n",
+    "outcome": "pass"
+  },
+  "GnuPG-2.4 encrypt to 'gnupg-default' key [OCB (LibrePGP AEAD)], rnp decrypt": {
+    "detail": "",
+    "outcome": "pass"
+  },
+  "GnuPG-2.4 encrypt to 'gnupg-default' key [OCB (LibrePGP AEAD)], sq decrypt": {
+    "detail": "Error: Decryption failed\n\nCaused by:\n    0: Policy rejected packet type\n    1: AEAD Encrypted Data Packet v1 is not considered secure\n",
+    "outcome": "fail"
+  },
+  "app detached sig on tampered file, rnp verify": {
+    "detail": "",
+    "outcome": "rejected"
+  },
+  "app detached sig on tampered file, sq verify": {
+    "detail": "Error verifying checksum from EE4C1487C7EBFE5A5DE7FAF902204CFF4B4DE7BE:\n           Message has been manipulated\n1\u00a0bad checksum.\nError: Verification failed: could not fully authenticate any signatures\n",
+    "outcome": "rejected"
+  },
+  "app detached sig, rnp verify": {
+    "detail": "Good signature made Tue Dec  1 20:00:12 2026\nusing EdDSA key 02204cff4b4de7be\nsub   255/EdDSA 02204cff4b4de7be 2026-12-01 [S] [EXPIRES 2027-12-01]\n      ee4c1487c7ebfe5a5de7faf902204cff4b4de7be\nSignature(s) verified successfully\n",
+    "outcome": "pass"
+  },
+  "app detached sig, sq verify": {
+    "detail": "Good signature from 02204CFF4B4DE7BE (\"Alice (DEVELOPMENT ONLY - test key)\n<alice@example.invalid>\")\n\n1\u00a0good signature.\n",
+    "outcome": "pass"
+  },
+  "app encrypt, gpg CLI decrypt": {
+    "detail": "gpg: encrypted with cv25519 key, ID 283BFF941917CCA9, created 2026-12-01\n      \"Bob (DEVELOPMENT ONLY - test key) <bob@example.invalid>\"\n",
+    "outcome": "pass"
+  },
+  "app->sequoia encrypt+sign, sq decrypt": {
+    "detail": "Encrypted using AES-256\nCompressed using ZIP\nNo key to check checksum from EA5D7F2DBEFE038C5BC6C63E8D5718D503E30932\n1\u00a0unknown checksum.\n",
+    "outcome": "pass"
+  },
+  "sequoia detached sig, app verify": {
+    "detail": "unverified",
+    "outcome": "valid"
+  },
+  "sequoia->app encrypt+sign, app decrypt": {
+    "detail": "cipher=AES256.CFB; sig=valid",
+    "outcome": "pass"
+  },
+  "tool-versions": {
+    "detail": "sq: sq 0.33.0; rnp: rnp 0.17.0-3; gpg: gpg (GnuPG) 2.4.4",
+    "outcome": "info"
+  }
+}

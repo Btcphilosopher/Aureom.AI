@@ -1,0 +1,164 @@
+[
+  {
+    "number": 1,
+    "title": "Generate keys for Alice, Bob and Charlie",
+    "passed": true,
+    "details": [
+      "Alice (sender): B67A DE15 EBD3 373C 5917  485C 55F0 2BEB D3C2 265E",
+      "    Primary key (certify)            ed25519  B67ADE15EBD3373C5917485C55F02BEBD3C2265E",
+      "    Subkey (sign)                    ed25519  EF229A49549461ACAD9995863F617F432B62D4CE",
+      "    Subkey (encrypt)                 cv25519  BBEC7FE81FF4064120C037140D8CDC9AC5718143",
+      "Bob (recipient): 81FA F949 F9B9 B1EE 3593  5EBE D717 B6E9 43BE F8E3",
+      "    Primary key (certify)            ed25519  81FAF949F9B9B1EE35935EBED717B6E943BEF8E3",
+      "    Subkey (sign)                    ed25519  942745721349257BBC405FE2CDAAE6DE5578C979",
+      "    Subkey (encrypt)                 cv25519  41BB13140A7EAD853EE50E8EC02A75DA1D90D736",
+      "Charlie (unrelated recipient): C555 65CC AA01 5D94 187E  0B93 C7D7 919D B6C6 04E7",
+      "    Primary key (certify)            ed25519  C55565CCAA015D94187E0B93C7D7919DB6C604E7",
+      "    Subkey (sign)                    ed25519  31EDF35458AF141DF1612F2CE5969C4B379AF503",
+      "    Subkey (encrypt)                 cv25519  0A1A6C963406D9B00BD3C3A8FA4AE7E084B5C34B",
+      "Each identity lives in its own disposable keyring; passphrases are random for this run."
+    ],
+    "seconds": 11.55
+  },
+  {
+    "number": 2,
+    "title": "Export Bob's public key and import it into Alice's keyring",
+    "passed": true,
+    "details": [
+      "Bob exported Bob-D717B6E943BEF8E3-public.asc (1124 bytes, armoured public key).",
+      "Alice's import preview: fingerprint 81FAF949F9B9B1EE35935EBED717B6E943BEF8E3",
+      "    claimed identity: Bob (DEVELOPMENT ONLY - London Cipher demonstration) <bob@example.invalid>",
+      "    secret key present: False",
+      "    revoked: False, expires: 2027-03-01",
+      "    warning: Importing a key does not verify who controls it. Check the fingerprint through an independent channel before relying on it.",
+      "Imported 1 key; Alice's identity label for it: unverified (import never verifies identity).",
+      "Bob and Charlie imported Alice's public key the same way."
+    ],
+    "seconds": 0.6
+  },
+  {
+    "number": 3,
+    "title": "Check the recipient fingerprint",
+    "passed": true,
+    "details": [
+      "Bob reads out:     81FA F949 F9B9 B1EE 3593  5EBE D717 B6E9 43BE F8E3",
+      "Alice's keyring:   81FA F949 F9B9 B1EE 3593  5EBE D717 B6E9 43BE F8E3",
+      "Full fingerprints match: True. Alice marks Bob's key 'fingerprint_checked'.",
+      "GnuPG owner trust is unchanged (application label only)."
+    ],
+    "seconds": 0.04
+  },
+  {
+    "number": 4,
+    "title": "Encrypt (and sign) a message to Bob",
+    "passed": true,
+    "details": [
+      "Pre-execution review:",
+      "    recipient 81FAF949F9B9B1EE35935EBED717B6E943BEF8E3 (Bob (DEVELOPMENT ONLY - London Cipher demonstration) <bob@example.invalid>) via encryption subkey 41BB13140A7EAD853EE50E8EC02A75DA1D90D736",
+      "    recipient B67ADE15EBD3373C5917485C55F02BEBD3C2265E (Alice (DEVELOPMENT ONLY - London Cipher demonstration) <alice@example.invalid>) via encryption subkey BBEC7FE81FF4064120C037140D8CDC9AC5718143",
+      "    identity: fingerprint_checked; warnings: none",
+      "Signed by B67ADE15EBD3373C5917485C55F02BEBD3C2265E; sender included as recipient: True",
+      "Ciphertext: 675 bytes, begins -----BEGIN PGP MESSAGE-----",
+      "Note: the encrypted body does not hide recipient key IDs, message size or traffic metadata."
+    ],
+    "seconds": 0.56
+  },
+  {
+    "number": 5,
+    "title": "Decrypt with Bob's private key",
+    "passed": true,
+    "details": [
+      "Decryption succeeded: True",
+      "Integrity: True (Authenticated encryption (OCB, LibrePGP AEAD) verified by GnuPG; AES256.OCB)",
+      "Decrypted with Bob's key 81FAF949F9B9B1EE35935EBED717B6E943BEF8E3",
+      "Signature present: True; status: valid; signer B67ADE15EBD3373C5917485C55F02BEBD3C2265E",
+      "Signer identity (Bob's view): unverified - Bob has not checked Alice's fingerprint yet",
+      "Plaintext: 'Bob, the meeting moves to Thursday 10:00 at the Barbican. - Alice'"
+    ],
+    "seconds": 0.41
+  },
+  {
+    "number": 6,
+    "title": "Confirm Charlie cannot decrypt",
+    "passed": true,
+    "details": [
+      "Charlie's attempt failed as expected: This data is not encrypted to any secret key in this keyring, so it cannot be decrypted here.",
+      "No plaintext was produced."
+    ],
+    "seconds": 0.11
+  },
+  {
+    "number": 7,
+    "title": "Alice signs a file (detached signature)",
+    "passed": true,
+    "details": [
+      "Signed Contract \u2013 Thames Wharf.pdf (200025 bytes)",
+      "Detached signature: Contract \u2013 Thames Wharf.pdf.asc",
+      "Signer B67ADE15EBD3373C5917485C55F02BEBD3C2265E, hash SHA512, time 2026-12-01 19:53:29 UTC"
+    ],
+    "seconds": 0.41
+  },
+  {
+    "number": 8,
+    "title": "Bob verifies the signature",
+    "passed": true,
+    "details": [
+      "Cryptographic result: valid (signing subkey EF229A49549461ACAD9995863F617F432B62D4CE)",
+      "Signer primary key: B67ADE15EBD3373C5917485C55F02BEBD3C2265E",
+      "Claimed identity: Alice (DEVELOPMENT ONLY - London Cipher demonstration) <alice@example.invalid>",
+      "Signer identity verified: unverified  <- separate from signature validity",
+      "GnuPG web-of-trust validity: unknown",
+      "After Bob checks Alice's fingerprint: identity fingerprint_checked, signature still valid"
+    ],
+    "seconds": 0.27
+  },
+  {
+    "number": 9,
+    "title": "Modify the file and detect verification failure",
+    "passed": true,
+    "details": [
+      "Flipped one bit at offset 5000.",
+      "Verification result: invalid - the modification is detected."
+    ],
+    "seconds": 0.12
+  },
+  {
+    "number": 10,
+    "title": "Reject unsuitable recipient keys",
+    "passed": true,
+    "details": [
+      "sign-only key D88DF62A7AAB8D8F368E21A47F72F65C83B90A56: REJECTED - The key has no encryption subkey (it can only sign/certify).",
+      "revoked key AA6E088287763AA273311EAC028E33491A928626: REJECTED - The key has been revoked by its owner."
+    ],
+    "seconds": 5.18
+  },
+  {
+    "number": 11,
+    "title": "Cancel a large-file operation",
+    "passed": true,
+    "details": [
+      "Encrypting a 256 MiB file; cancelled after 29.8 MiB (12% reported progress).",
+      "Stopped in 0.77s: Operation cancelled.",
+      "Output folder is empty: no partial or temporary files remain."
+    ],
+    "seconds": 0.86
+  },
+  {
+    "number": 12,
+    "title": "Back up Alice's key and restore it into a temporary test keyring",
+    "passed": true,
+    "details": [
+      "Backup folder: London Cipher backup 2026-12-01 D3C2265E",
+      "    Alice-55F02BEBD3C2265E-public.asc  [public]",
+      "    Alice-55F02BEBD3C2265E-SECRET.asc  [SECRET (passphrase-protected)]",
+      "    Alice-55F02BEBD3C2265E-revocation.rev  [SENSITIVE (unprotected)]",
+      "    contacts.json.asc  [PERSONAL (encrypted to this key)]",
+      "    ok  Import into temporary keyring: 1 secret key(s) imported, 1 public key(s).",
+      "    ok  Fingerprint matches the key that was backed up: B67ADE15EBD3373C5917485C55F02BEBD3C2265E",
+      "    ok  Encrypt to restored key, decrypt with restored secret key: Round trip matched.",
+      "    ok  Sign with restored key, verify signature: Signature verified.",
+      "The temporary test keyring was destroyed after the check."
+    ],
+    "seconds": 3.21
+  }
+]

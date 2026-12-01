@@ -1,0 +1,211 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- /home/user/Aureom.AI/london-cipher/.venv/bin/python
+rootdir: /home/user/Aureom.AI/london-cipher
+configfile: pyproject.toml
+collecting ... collected 86 items
+
+tests/test_backup_archive_store.py::test_backup_and_restore_roundtrip PASSED [  1%]
+tests/test_backup_archive_store.py::test_folder_archive_roundtrip_and_extraction PASSED [  2%]
+tests/test_backup_archive_store.py::test_malicious_archives_refused[members0] PASSED [  3%]
+tests/test_backup_archive_store.py::test_malicious_archives_refused[members1] PASSED [  4%]
+tests/test_backup_archive_store.py::test_malicious_archives_refused[members2] PASSED [  5%]
+tests/test_backup_archive_store.py::test_malicious_archives_refused[members3] PASSED [  6%]
+tests/test_backup_archive_store.py::test_malicious_archives_refused[members4] PASSED [  8%]
+tests/test_backup_archive_store.py::test_archive_entry_limit PASSED      [  9%]
+tests/test_backup_archive_store.py::test_store_never_holds_secrets PASSED [ 10%]
+tests/test_backup_archive_store.py::test_contact_states_and_validation PASSED [ 11%]
+tests/test_backup_archive_store.py::test_redaction PASSED                [ 12%]
+tests/test_backup_archive_store.py::test_logging_filter_redacts PASSED   [ 13%]
+tests/test_decrypt_failures.py::test_corrupted_ciphertext_is_rejected_without_output[50000] PASSED [ 15%]
+tests/test_decrypt_failures.py::test_corrupted_ciphertext_is_rejected_without_output[12582912] PASSED [ 16%]
+tests/test_decrypt_failures.py::test_truncated_ciphertext PASSED         [ 17%]
+tests/test_decrypt_failures.py::test_charlie_cannot_decrypt[10000] PASSED [ 18%]
+tests/test_decrypt_failures.py::test_charlie_cannot_decrypt[12582912] PASSED [ 19%]
+tests/test_decrypt_failures.py::test_not_openpgp_data PASSED             [ 20%]
+tests/test_decrypt_failures.py::test_wrong_passphrase PASSED             [ 22%]
+tests/test_decrypt_failures.py::test_passphrase_prompt_cancelled PASSED  [ 23%]
+tests/test_decrypt_failures.py::test_cancel_large_encryption_cleans_up PASSED [ 24%]
+tests/test_fixtures.py::test_no_key_material_is_shipped PASSED           [ 25%]
+tests/test_fixtures.py::test_malformed_key_fixtures_rejected[not-a-key.asc] PASSED [ 26%]
+tests/test_fixtures.py::test_malformed_key_fixtures_rejected[garbage-armour.asc] PASSED [ 27%]
+tests/test_fixtures.py::test_malformed_key_fixtures_rejected[message-not-a-key.asc] PASSED [ 29%]
+tests/test_fixtures.py::test_not_encrypted_fixture_rejected PASSED       [ 30%]
+tests/test_fixtures.py::test_archive_fixtures[benign.tar-True] PASSED    [ 31%]
+tests/test_fixtures.py::test_archive_fixtures[path-traversal.tar-False] PASSED [ 32%]
+tests/test_fixtures.py::test_archive_fixtures[absolute-path.tar-False] PASSED [ 33%]
+tests/test_fixtures.py::test_archive_fixtures[symlink.tar-False] PASSED  [ 34%]
+tests/test_interop.py::test_app_encrypts_to_sequoia_key PASSED           [ 36%]
+tests/test_interop.py::test_sequoia_encrypts_to_app_key PASSED           [ 37%]
+tests/test_interop.py::test_app_signature_verified_by_sequoia_and_rnp PASSED [ 38%]
+tests/test_interop.py::test_sequoia_signature_verified_by_app PASSED     [ 39%]
+tests/test_interop.py::test_gnupg_cli_decrypts_app_output PASSED         [ 40%]
+tests/test_interop.py::test_ocb_preference_and_rfc9580_only_tools[gnupg-default] PASSED [ 41%]
+tests/test_interop.py::test_ocb_preference_and_rfc9580_only_tools[curve25519-interop] PASSED [ 43%]
+tests/test_keys.py::test_generated_key_structure PASSED                  [ 44%]
+tests/test_keys.py::test_interop_profile_drops_ocb_feature PASSED        [ 45%]
+tests/test_keys.py::test_default_profile_advertises_ocb PASSED           [ 46%]
+tests/test_keys.py::test_rsa_profile PASSED                              [ 47%]
+tests/test_keys.py::test_spec_validation PASSED                          [ 48%]
+tests/test_keys.py::test_import_preview_does_not_import PASSED           [ 50%]
+tests/test_keys.py::test_import_requires_matching_review PASSED          [ 51%]
+tests/test_keys.py::test_secret_key_presence_flagged PASSED              [ 52%]
+tests/test_keys.py::test_malformed_key_data[] PASSED                     [ 53%]
+tests/test_keys.py::test_malformed_key_data[hello world] PASSED          [ 54%]
+tests/test_keys.py::test_malformed_key_data[-----BEGIN PGP MESSAGE-----\n\nhQ==\n-----END PGP MESSAGE-----\n] PASSED [ 55%]
+tests/test_keys.py::test_malformed_key_data[-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nAAAAAAAAAAAAAAAA\n-----END PGP PUBLIC KEY BLOCK-----\n] PASSED [ 56%]
+tests/test_keys.py::test_malformed_key_data[\x99\x00\x05\xa2\x05\xe0\xa3\xab>\xd7b\x9e\xe0\xbb\xdd[U\x15\x94\xba\x05\x8d\x8e\xaf\xf9ty\xc5\x8b\xfa\x8f\x13^T\xfd\x11\x93\x06t\xd2\x9e\x04vuI2"#7\xef\xb3N\r_\xc3\x9d\x9f\x01\x9c\xc1\xa5\x99L\x05\xf2\x00\xb2] PASSED [ 58%]
+tests/test_keys.py::test_key_data_size_limit PASSED                      [ 59%]
+tests/test_keys.py::test_multiple_keys_same_email_never_auto_selected PASSED [ 60%]
+tests/test_keys.py::test_change_expiry PASSED                            [ 61%]
+tests/test_keys.py::test_export_secret_needs_confirmation_and_never_overwrites PASSED [ 62%]
+tests/test_keys.py::test_delete_key_local_only PASSED                    [ 63%]
+tests/test_keys.py::test_revoke_own_key_with_stored_certificate PASSED   [ 65%]
+tests/test_keys.py::test_revocation_for_other_key_rejected PASSED        [ 66%]
+tests/test_large.py::test_one_gib_roundtrip_bounded_memory PASSED        [ 67%]
+tests/test_roundtrips.py::test_message_encrypt_and_sign_roundtrip PASSED [ 68%]
+tests/test_roundtrips.py::test_sender_without_self_cannot_decrypt PASSED [ 69%]
+tests/test_roundtrips.py::test_multiple_recipients_each_decrypt PASSED   [ 70%]
+tests/test_roundtrips.py::test_recipient_packets_match_review PASSED     [ 72%]
+tests/test_roundtrips.py::test_passphrase_mode_is_distinct PASSED        [ 73%]
+tests/test_roundtrips.py::test_unicode_filenames[r\xe9sum\xe9 \u2013 \u65e5\u672c\u8a9e \u2713.txt] PASSED [ 74%]
+tests/test_roundtrips.py::test_unicode_filenames[\xdcn\xefc\xf8d\xe9 \u0395\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac.pdf] PASSED [ 75%]
+tests/test_roundtrips.py::test_unicode_filenames[emoji \U0001f510 file.bin] PASSED [ 76%]
+tests/test_roundtrips.py::test_output_collisions_never_overwrite PASSED  [ 77%]
+tests/test_roundtrips.py::test_symlink_and_special_sources_rejected PASSED [ 79%]
+tests/test_roundtrips.py::test_short_key_ids_rejected PASSED             [ 80%]
+tests/test_roundtrips.py::test_sign_only_key_rejected_as_recipient PASSED [ 81%]
+tests/test_roundtrips.py::test_require_verified_setting PASSED           [ 82%]
+tests/test_roundtrips.py::test_clearsigned_message PASSED                [ 83%]
+tests/test_signatures.py::test_sign_and_verify_valid_but_identity_unverified PASSED [ 84%]
+tests/test_signatures.py::test_identity_state_after_fingerprint_check PASSED [ 86%]
+tests/test_signatures.py::test_modified_file_fails_verification PASSED   [ 87%]
+tests/test_signatures.py::test_missing_public_key PASSED                 [ 88%]
+tests/test_signatures.py::test_signature_file_with_no_signature PASSED   [ 89%]
+tests/test_signatures.py::test_expired_and_revoked_signing_keys PASSED   [ 90%]
+tests/test_signatures.py::test_classification_table PASSED               [ 91%]
+tests/test_ui.py::test_main_window_navigation PASSED                     [ 93%]
+tests/test_ui.py::test_recipient_selection_is_stable_when_keys_change PASSED [ 94%]
+tests/test_ui.py::test_verification_rendering_uses_words_not_only_colour PASSED [ 95%]
+tests/test_ui.py::test_passphrase_broker_provider PASSED                 [ 96%]
+tests/test_ui.py::test_drop_classification PASSED                        [ 97%]
+tests/test_ui.py::test_background_task_with_passphrase_and_progress PASSED [ 98%]
+tests/test_vertical_slice.py::test_vertical_slice PASSED                 [100%]
+
+==================================== PASSES ====================================
+_________________________ test_logging_filter_redacts __________________________
+------------------------------ Captured log call -------------------------------
+ERROR    london_cipher.test:test_backup_archive_store.py:172 decrypt failed for [email redacted] with passphrase=[redacted]
+________ test_corrupted_ciphertext_is_rejected_without_output[12582912] ________
+------------------------------ Captured log call -------------------------------
+WARNING  london_cipher.core.isolation:isolation.py:191 GPGME did not return after gpg exited (decrypt_file); terminating worker
+____________________ test_one_gib_roundtrip_bounded_memory _____________________
+----------------------------- Captured stdout call -----------------------------
+
+1 GiB: encrypt 22.7s (45 MiB/s), decrypt 9.9s (103 MiB/s), peak child RSS 95 MiB
+____________ test_verification_rendering_uses_words_not_only_colour ____________
+----------------------------- Captured stderr call -----------------------------
+This plugin does not support propagateSizeHints()
+______________ test_background_task_with_passphrase_and_progress _______________
+----------------------------- Captured stderr call -----------------------------
+This plugin does not support propagateSizeHints()
+============================= slowest 12 durations =============================
+34.85s call     tests/test_large.py::test_one_gib_roundtrip_bounded_memory
+13.69s call     tests/test_signatures.py::test_expired_and_revoked_signing_keys
+13.20s setup    tests/test_backup_archive_store.py::test_backup_and_restore_roundtrip
+6.05s call     tests/test_keys.py::test_rsa_profile
+5.41s call     tests/test_roundtrips.py::test_sign_only_key_rejected_as_recipient
+4.62s call     tests/test_keys.py::test_multiple_keys_same_email_never_auto_selected
+4.12s call     tests/test_keys.py::test_delete_key_local_only
+4.04s call     tests/test_backup_archive_store.py::test_backup_and_restore_roundtrip
+3.95s call     tests/test_decrypt_failures.py::test_corrupted_ciphertext_is_rejected_without_output[12582912]
+3.77s call     tests/test_keys.py::test_interop_profile_drops_ocb_feature
+3.64s call     tests/test_keys.py::test_revoke_own_key_with_stored_certificate
+2.83s call     tests/test_keys.py::test_change_expiry
+=========================== short test summary info ============================
+PASSED tests/test_backup_archive_store.py::test_backup_and_restore_roundtrip
+PASSED tests/test_backup_archive_store.py::test_folder_archive_roundtrip_and_extraction
+PASSED tests/test_backup_archive_store.py::test_malicious_archives_refused[members0]
+PASSED tests/test_backup_archive_store.py::test_malicious_archives_refused[members1]
+PASSED tests/test_backup_archive_store.py::test_malicious_archives_refused[members2]
+PASSED tests/test_backup_archive_store.py::test_malicious_archives_refused[members3]
+PASSED tests/test_backup_archive_store.py::test_malicious_archives_refused[members4]
+PASSED tests/test_backup_archive_store.py::test_archive_entry_limit
+PASSED tests/test_backup_archive_store.py::test_store_never_holds_secrets
+PASSED tests/test_backup_archive_store.py::test_contact_states_and_validation
+PASSED tests/test_backup_archive_store.py::test_redaction
+PASSED tests/test_backup_archive_store.py::test_logging_filter_redacts
+PASSED tests/test_decrypt_failures.py::test_corrupted_ciphertext_is_rejected_without_output[50000]
+PASSED tests/test_decrypt_failures.py::test_corrupted_ciphertext_is_rejected_without_output[12582912]
+PASSED tests/test_decrypt_failures.py::test_truncated_ciphertext
+PASSED tests/test_decrypt_failures.py::test_charlie_cannot_decrypt[10000]
+PASSED tests/test_decrypt_failures.py::test_charlie_cannot_decrypt[12582912]
+PASSED tests/test_decrypt_failures.py::test_not_openpgp_data
+PASSED tests/test_decrypt_failures.py::test_wrong_passphrase
+PASSED tests/test_decrypt_failures.py::test_passphrase_prompt_cancelled
+PASSED tests/test_decrypt_failures.py::test_cancel_large_encryption_cleans_up
+PASSED tests/test_fixtures.py::test_no_key_material_is_shipped
+PASSED tests/test_fixtures.py::test_malformed_key_fixtures_rejected[not-a-key.asc]
+PASSED tests/test_fixtures.py::test_malformed_key_fixtures_rejected[garbage-armour.asc]
+PASSED tests/test_fixtures.py::test_malformed_key_fixtures_rejected[message-not-a-key.asc]
+PASSED tests/test_fixtures.py::test_not_encrypted_fixture_rejected
+PASSED tests/test_fixtures.py::test_archive_fixtures[benign.tar-True]
+PASSED tests/test_fixtures.py::test_archive_fixtures[path-traversal.tar-False]
+PASSED tests/test_fixtures.py::test_archive_fixtures[absolute-path.tar-False]
+PASSED tests/test_fixtures.py::test_archive_fixtures[symlink.tar-False]
+PASSED tests/test_interop.py::test_app_encrypts_to_sequoia_key
+PASSED tests/test_interop.py::test_sequoia_encrypts_to_app_key
+PASSED tests/test_interop.py::test_app_signature_verified_by_sequoia_and_rnp
+PASSED tests/test_interop.py::test_sequoia_signature_verified_by_app
+PASSED tests/test_interop.py::test_gnupg_cli_decrypts_app_output
+PASSED tests/test_interop.py::test_ocb_preference_and_rfc9580_only_tools[gnupg-default]
+PASSED tests/test_interop.py::test_ocb_preference_and_rfc9580_only_tools[curve25519-interop]
+PASSED tests/test_keys.py::test_generated_key_structure
+PASSED tests/test_keys.py::test_interop_profile_drops_ocb_feature
+PASSED tests/test_keys.py::test_default_profile_advertises_ocb
+PASSED tests/test_keys.py::test_rsa_profile
+PASSED tests/test_keys.py::test_spec_validation
+PASSED tests/test_keys.py::test_import_preview_does_not_import
+PASSED tests/test_keys.py::test_import_requires_matching_review
+PASSED tests/test_keys.py::test_secret_key_presence_flagged
+PASSED tests/test_keys.py::test_malformed_key_data[]
+PASSED tests/test_keys.py::test_malformed_key_data[hello world]
+PASSED tests/test_keys.py::test_malformed_key_data[-----BEGIN PGP MESSAGE-----\n\nhQ==\n-----END PGP MESSAGE-----\n]
+PASSED tests/test_keys.py::test_malformed_key_data[-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nAAAAAAAAAAAAAAAA\n-----END PGP PUBLIC KEY BLOCK-----\n]
+PASSED tests/test_keys.py::test_malformed_key_data[\x99\x00\x05\xa2\x05\xe0\xa3\xab>\xd7b\x9e\xe0\xbb\xdd[U\x15\x94\xba\x05\x8d\x8e\xaf\xf9ty\xc5\x8b\xfa\x8f\x13^T\xfd\x11\x93\x06t\xd2\x9e\x04vuI2"#7\xef\xb3N\r_\xc3\x9d\x9f\x01\x9c\xc1\xa5\x99L\x05\xf2\x00\xb2]
+PASSED tests/test_keys.py::test_key_data_size_limit
+PASSED tests/test_keys.py::test_multiple_keys_same_email_never_auto_selected
+PASSED tests/test_keys.py::test_change_expiry
+PASSED tests/test_keys.py::test_export_secret_needs_confirmation_and_never_overwrites
+PASSED tests/test_keys.py::test_delete_key_local_only
+PASSED tests/test_keys.py::test_revoke_own_key_with_stored_certificate
+PASSED tests/test_keys.py::test_revocation_for_other_key_rejected
+PASSED tests/test_large.py::test_one_gib_roundtrip_bounded_memory
+PASSED tests/test_roundtrips.py::test_message_encrypt_and_sign_roundtrip
+PASSED tests/test_roundtrips.py::test_sender_without_self_cannot_decrypt
+PASSED tests/test_roundtrips.py::test_multiple_recipients_each_decrypt
+PASSED tests/test_roundtrips.py::test_recipient_packets_match_review
+PASSED tests/test_roundtrips.py::test_passphrase_mode_is_distinct
+PASSED tests/test_roundtrips.py::test_unicode_filenames[r\xe9sum\xe9 \u2013 \u65e5\u672c\u8a9e \u2713.txt]
+PASSED tests/test_roundtrips.py::test_unicode_filenames[\xdcn\xefc\xf8d\xe9 \u0395\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac.pdf]
+PASSED tests/test_roundtrips.py::test_unicode_filenames[emoji \U0001f510 file.bin]
+PASSED tests/test_roundtrips.py::test_output_collisions_never_overwrite
+PASSED tests/test_roundtrips.py::test_symlink_and_special_sources_rejected
+PASSED tests/test_roundtrips.py::test_short_key_ids_rejected
+PASSED tests/test_roundtrips.py::test_sign_only_key_rejected_as_recipient
+PASSED tests/test_roundtrips.py::test_require_verified_setting
+PASSED tests/test_roundtrips.py::test_clearsigned_message
+PASSED tests/test_signatures.py::test_sign_and_verify_valid_but_identity_unverified
+PASSED tests/test_signatures.py::test_identity_state_after_fingerprint_check
+PASSED tests/test_signatures.py::test_modified_file_fails_verification
+PASSED tests/test_signatures.py::test_missing_public_key
+PASSED tests/test_signatures.py::test_signature_file_with_no_signature
+PASSED tests/test_signatures.py::test_expired_and_revoked_signing_keys
+PASSED tests/test_signatures.py::test_classification_table
+PASSED tests/test_ui.py::test_main_window_navigation
+PASSED tests/test_ui.py::test_recipient_selection_is_stable_when_keys_change
+PASSED tests/test_ui.py::test_verification_rendering_uses_words_not_only_colour
+PASSED tests/test_ui.py::test_passphrase_broker_provider
+PASSED tests/test_ui.py::test_drop_classification
+PASSED tests/test_ui.py::test_background_task_with_passphrase_and_progress
+PASSED tests/test_vertical_slice.py::test_vertical_slice
+======================== 86 passed in 129.35s (0:02:09) ========================
