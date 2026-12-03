@@ -42,9 +42,12 @@ services:
     ports: ["8000:8000"]
 
   web:
-    build: ./frontend
-    environment:
-      NEXUS_API_URL: http://api:8000
+    build:
+      context: ./frontend
+      args:   # baked in at build time (Next.js rewrites and NEXT_PUBLIC_* values)
+        NEXUS_API_URL: http://api:8000
+        NEXT_PUBLIC_BRAND_NAME: ${NEXT_PUBLIC_BRAND_NAME:-Barclays Nexus}
+        NEXT_PUBLIC_NEXUS_WS_URL: ${NEXT_PUBLIC_NEXUS_WS_URL:-ws://localhost:8000/api/v1/ws}
     depends_on:
       api: { condition: service_healthy }
     ports: ["3000:3000"]

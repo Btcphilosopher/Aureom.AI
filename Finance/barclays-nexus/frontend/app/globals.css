@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+/* Barclays Nexus design tokens — institutional dark terminal. */
+@theme {
+  --color-ink-950: #060d1a;
+  --color-ink-900: #0a1628;
+  --color-ink-850: #0c192d;
+  --color-panel: #0d1b2e;
+  --color-panel-2: #112239;
+  --color-panel-3: #152a45;
+  --color-line: #1c2d45;
+  --color-line-2: #27405f;
+  --color-brand: #00aeef;
+  --color-brand-600: #0092cc;
+  --color-brand-deep: #00395d;
+  --color-cyan: #38e1ff;
+  --color-steel: #8ba3c0;
+  --color-steel-2: #5f7896;
+  --color-fog: #c9d6e6;
+  --color-up: #3fb57a;
+  --color-down: #e0565b;
+  --color-warn: #e0a940;
+  --color-info: #5aa9e6;
+
+  --font-sans: "Inter", "Segoe UI", ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+  body {
+    background: var(--color-ink-950);
+    color: #e6edf6;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: rgba(0, 174, 239, 0.35);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 1px;
+  }
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #27405f transparent;
+  }
+}
+
+@layer components {
+  .nx-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-steel);
+  }
+  .nx-num {
+    font-variant-numeric: tabular-nums;
+  }
+  .nx-input {
+    width: 100%;
+    background: var(--color-ink-900);
+    border: 1px solid var(--color-line-2);
+    border-radius: 4px;
+    padding: 6px 9px;
+    color: #e6edf6;
+    min-height: 32px;
+  }
+  .nx-input::placeholder {
+    color: var(--color-steel-2);
+  }
+  .nx-input:focus {
+    border-color: var(--color-brand);
+    outline: none;
+    box-shadow: 0 0 0 1px var(--color-brand);
+  }
+  .nx-input:disabled {
+    opacity: 0.6;
+  }
+  select.nx-input {
+    appearance: none;
+    padding-right: 26px;
+    background-image: linear-gradient(45deg, transparent 50%, #8ba3c0 50%), linear-gradient(135deg, #8ba3c0 50%, transparent 50%);
+    background-position: calc(100% - 13px) 50%, calc(100% - 9px) 50%;
+    background-size: 4px 4px;
+    background-repeat: no-repeat;
+  }
+  .nx-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .nx-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-panel-2);
+    text-align: left;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-steel);
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--color-line);
+    white-space: nowrap;
+  }
+  .nx-table td {
+    padding: 6px 10px;
+    border-bottom: 1px solid rgba(28, 45, 69, 0.7);
+    vertical-align: middle;
+  }
+  .nx-table tbody tr:hover td {
+    background: rgba(0, 174, 239, 0.05);
+  }
+  .nx-table tr.nx-click {
+    cursor: pointer;
+  }
+  .nx-link {
+    color: var(--color-brand);
+  }
+  .nx-link:hover {
+    text-decoration: underline;
+  }
+}
