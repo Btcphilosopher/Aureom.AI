@@ -1,0 +1,53 @@
+# Barclays Nexus — local development stack (synthetic data only).
+#   docker compose up --build
+# Web UI: http://localhost:3000   API docs: http://localhost:8000/api/docs
+name: barclays-nexus
+
+x-api-env: &api-env
+  NEXUS_ENVIRONMENT: ${NEXUS_ENVIRONMENT:-development}
+  NEXUS_DATABASE_URL: postgresql+psycopg://nexus:${POSTGRES_PASSWORD:-nexus_dev_only}@db:5432/nexus
+  NEXUS_SECRET_KEY: ${NEXUS_SECRET_KEY:-dev-only-insecure-secret-change-me-0000000000000000}
+  NEXUS_COOKIE_SECURE: ${NEXUS_COOKIE_SECURE:-false}
+  NEXUS_ALLOWED_ORIGINS: ${NEXUS_ALLOWED_ORIGINS:-http://localhost:3000}
+  NEXUS_TRUST_FORWARDED_FOR: "true"
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nexus_dev_only}
+      POSTGRES_DB: nexus
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus -d nexus"]
+      interval: 5s
+      retries: 20
+
+  # One-shot: migrations, reference-data bootstrap and (development only) the synthetic dataset.
+  migrate:
+    build: ./backend
+    environment: *api-env
+    depends_on:
+      db: { condition: service_healthy }
+    command: ["sh", "scripts/migrate.sh"]
+    restart: "no"
+
+  api:
+    build: ./backend
+    environment: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    ports: ["8000:8000"]
+
+  web:
+    build: ./frontend
+    environment:
+      NEXUS_API_URL: http://api:8000
+    depends_on:
+      api: { condition: service_healthy }
+    ports: ["3000:3000"]
+
+volumes:
+  pgdata:
