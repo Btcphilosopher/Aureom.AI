@@ -193,7 +193,6 @@ export function statusTone(value: string): Tone {
       return "good";
     case "REJECTED":
     case "EXPIRED":
-    case "DENIED":
     case "FAILURE":
     case "SUSPENDED":
     case "OFFBOARDED":
@@ -201,6 +200,7 @@ export function statusTone(value: string): Tone {
     case "CRITICAL":
       return "bad";
     case "PENDING":
+    case "DENIED":
     case "IN_PROGRESS":
     case "ONBOARDING":
     case "MEDIUM":
@@ -253,7 +253,7 @@ export function ErrorBox({ error, className }: { error: ApiError | undefined; cl
           ? "This record was changed by someone else. Reload the page and re-apply your change."
           : p.detail}
       </div>
-      {list.length > 0 && p.detail !== list.join("; ") && (
+      {list.some((b) => !p.detail.includes(b)) && (
         <ul className="mt-1 list-disc pl-5 text-[12px] text-[#efc2c4]">
           {list.map((b) => (
             <li key={b}>{b}</li>

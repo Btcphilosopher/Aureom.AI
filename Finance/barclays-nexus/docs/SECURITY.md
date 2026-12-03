@@ -19,6 +19,7 @@ must be supplied by the deploying organisation. It is not a certification.
 | Lost evidence of denied actions | Denials and failures queued on the request context and written in a fresh transaction **after** rollback | `test_permission_denied_is_audited_after_rollback` |
 | Second-factor bypass / replay | TOTP (RFC 6238), secrets encrypted at rest (Fernet, HKDF-derived key), ±1 step window, last-used step stored to block replay; MFA-pending sessions only reach MFA endpoints | `test_mfa_enrolment_and_enforcement`, `test_totp_accepts_current_code_and_blocks_replay` |
 | Insecure deployment | Startup refuses staging/production with default secret, insecure cookies or the development DB password; seed refuses outside development/test | `test_production_refuses_insecure_defaults` |
+| Staff enumeration via pickers | `/directory/users` requires a client/deal-creation or admin permission, returns active staff only and no email, MFA or lock state; search input wildcards escaped | `test_staff_directory_is_minimal_and_permissioned` |
 | Clickjacking / MIME sniffing / caching | `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` on API | `test_search_and_system_endpoints` |
 
 ## 2. Authentication
@@ -63,7 +64,8 @@ with partitioning and WORM storage export (Phase 7). For stronger tamper evidenc
 ## 6. Environments
 
 `development`, `test`, `staging`, `production` via `NEXUS_ENVIRONMENT`. Development/test allow the synthetic seed
-and development defaults; staging/production refuse them. Use separate databases and secrets per environment.
+and development defaults; staging/production refuse them. The web sign-in page lists the synthetic demo accounts
+only when the API reports `development` or `test`. Use separate databases and secrets per environment.
 
 ## 7. AI controls (Phase 6 design)
 

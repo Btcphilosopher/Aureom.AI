@@ -62,7 +62,8 @@ All in one database transaction, committed by the request dependency.
   `STALE_VERSION`, `SEGREGATION_OF_DUTIES`, `VALIDATION_FAILED`, …) and `request_id`. Guard failures include
   `blockers: [str]`.
 * Writes that depend on prior state require `expected_row_version`.
-* PATCH sends only changed fields (`model_dump(exclude_unset=True)`).
+* PATCH sends only changed fields; services receive `model_dump(exclude_unset=True)`, so an omitted field is
+  unchanged and an explicit `null` clears it (rejected with `REQUIRED_FIELD` for NOT NULL columns).
 * Lists return `{items, total, page, page_size}`.
 * Restricted or out-of-scope records return **404**, not 403, so existence is not disclosed.
 

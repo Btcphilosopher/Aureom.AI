@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -23,7 +23,7 @@ from nexus.modules.crm import service as clients
 from nexus.modules.crm.models import LegalEntity
 from nexus.modules.deal import lifecycle, policy
 from nexus.modules.deal.models import (
-    PRODUCT_FAMILIES, TERMS_EDITABLE_STAGES, Stage, Transaction, TransactionEvent,
+    PRE_TRADE_STAGES, PRODUCT_FAMILIES, STALE_AFTER_DAYS, TERMS_EDITABLE_STAGES, Stage, Transaction, TransactionEvent,
 )
 from nexus.platform.audit import service as audit
 from nexus.platform.events import service as events
@@ -87,6 +87,7 @@ class ListFilters:
     desk_id: uuid.UUID | None = None
     product_family: str | None = None
     owner_id: uuid.UUID | None = None
+    stale: bool = False
     page: int = 1
     page_size: int = 50
     sort: str = "-updated_at"
@@ -114,6 +115,9 @@ def list_transactions(db: Session, actor: Actor, f: ListFilters) -> tuple[list[A
         stmt = stmt.where(Transaction.product_family == f.product_family)
     if f.owner_id:
         stmt = stmt.where(Transaction.owner_id == f.owner_id)
+    if f.stale:
+        stmt = stmt.where(Transaction.stage.in_([s.value for s in PRE_TRADE_STAGES]),
+                          Transaction.updated_at <= clock.now() - timedelta(days=STALE_AFTER_DAYS))
     total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
     col = _SORTS.get(f.sort.lstrip("-"), Transaction.updated_at)
     order = col.desc().nulls_last() if f.sort.startswith("-") else col.asc().nulls_last()
@@ -215,6 +219,10 @@ def amend_terms(db: Session, actor: Actor, txn_id: uuid.UUID, changes: dict[str,
             code="TERMS_LOCKED",
         )
     changes = {k: v for k, v in changes.items() if k in ECONOMIC_FIELDS + DESCRIPTIVE_FIELDS}
+    columns = Transaction.__table__.c
+    required = sorted(k for k, v in changes.items() if v is None and not columns[k].nullable)
+    if required:
+        raise ValidationFailed(f"{', '.join(required)} cannot be cleared", code="REQUIRED_FIELD")
     merged = {"effective_date": txn.effective_date, "maturity_date": txn.maturity_date, **changes}
     _validate_terms(db, merged)
     for k in ("currency", "indicative_revenue_currency"):

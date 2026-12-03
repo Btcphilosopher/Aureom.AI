@@ -34,6 +34,11 @@ Status: **Phase 1 (Foundation) of 7** — see [Development status](#development-
   user), role-filtered navigation across all 17 workspaces.
 * **Synthetic dataset** — 19 users, 18 clients, 31 deals in every lifecycle stage, 88 approvals and 417 audit events,
   generated deterministically through the service layer.
+* **Web application** (Next.js) — sign-in with MFA, role-filtered navigation, executive dashboard, origination board,
+  transaction grid and detail (lifecycle actions with their blockers, terms editor, approvals, event history),
+  clients with compliance controls, approvals queue with maker-checker decisions, user and role administration,
+  audit log with chain verification, global search (Ctrl/⌘K), notifications and live updates. Workspaces from later
+  phases open a "not built yet" page and never show sample figures.
 
 ## Quick start
 
@@ -48,7 +53,9 @@ docker compose up --build
 ```
 
 Web: <http://localhost:3000> · API docs: <http://localhost:8000/api/docs>. The `migrate` service applies migrations
-and loads the synthetic dataset in development.
+and loads the synthetic dataset in development. If PostgreSQL already runs on your machine, set
+`POSTGRES_HOST_PORT=5433` in `.env`. The web image fixes the API location and public settings at build time, so
+rebuild it (`--build`) after changing `NEXT_PUBLIC_*` values.
 
 ### Local (PostgreSQL 16 required)
 
@@ -116,13 +123,22 @@ Read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) first, then [`docs/CONVENTIO
 
 **Implemented.** Everything listed under "What Phase 1 delivers", plus Alembic migration `0001_foundation`
 (upgrade and downgrade verified), CLI (`bootstrap`, `seed`, `verify-audit`, `export-openapi`), health probes,
-RFC 7807 errors, security headers, Docker image and Compose file, and the documentation set.
+RFC 7807 errors, security headers, Docker images and Compose file, and the documentation set.
 
-**Tests.** 52 passed: unit tests for permissions, lifecycle rules, security primitives, audit hashing and
-architecture boundaries; integration tests for authentication, access control, the platform services and the
-lifecycle. The Phase 1 portion of the mandatory scenario (British Energy Holdings Ltd hedging £500m of energy
-spend) runs end to end in `test_british_energy_holdings_end_to_end`, from enquiry and KYC to execution, maturity,
-closure and audit-chain verification.
+**Tests and verification.**
+* Backend: **58 passed** (stable across repeated runs) — unit tests for permissions, lifecycle rules, security
+  primitives, configuration, audit hashing and architecture boundaries; integration tests against PostgreSQL for
+  authentication, access control, the platform services, list filters and paging, partial updates and the
+  lifecycle. The Phase 1 portion of the mandatory scenario (British Energy Holdings Ltd hedging £500m of energy
+  spend) runs end to end in `test_british_energy_holdings_end_to_end`, from enquiry and KYC to execution, maturity,
+  closure and audit-chain verification.
+* Frontend: production build, ESLint and `tsc --noEmit` clean. Browser checks (Playwright) as several roles: a risk
+  officer approves from the transaction page while another user's open page updates live; the dashboard's
+  stale-pipeline alert opens the matching list; approvals page; RM picker for non-admins; clearing client fields;
+  compliance clearing a review date; SoD refusal when assigning conflicting roles; audit chain verification.
+  No console errors or server errors.
+* Docker: both images build; `docker compose up` brings up PostgreSQL, runs `migrate` (migrations, role sync,
+  synthetic seed), then the API and web app; the browser checks above pass against the containers.
 
 **Unfinished functionality.**
 * Workspaces for phases 2–7 (Sales & Origination detail, Product Marketplace, Structuring, Pricing, Trading &
@@ -131,7 +147,9 @@ closure and audit-chain verification.
 * No pricing, valuation, risk measures, contract generation, obligations or settlement, so the dashboard shows those
   panels as unavailable.
 * Clients lack UBOs, KYC cases, documents, limits and trading permissions (Phase 2).
-* Deal terms are free-form until product templates arrive (Phase 2.3).
+* Deal terms are free-form until product templates arrive (Phase 2.3); the UI edits them as name/value pairs
+  (non-text values as JSON).
+* Wide grids (transactions) scroll horizontally below about 1300px; date inputs follow the browser locale.
 
 **Architectural problems to address.**
 * All audited writes take one advisory lock to extend the hash chain. Correct, but it caps write throughput;

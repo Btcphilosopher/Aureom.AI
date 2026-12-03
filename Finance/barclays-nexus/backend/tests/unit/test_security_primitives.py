@@ -51,3 +51,10 @@ def test_production_refuses_insecure_defaults(env):
     ok = Settings(environment=env, secret_key="x" * 40, cookie_secure=True,
                   database_url="postgresql+psycopg://nexus:strong@db/nexus")
     assert ok.environment == env
+
+
+@pytest.mark.parametrize("raw", ["http://a.example, http://b.example", '["http://a.example", "http://b.example"]'])
+def test_allowed_origins_parse_from_environment(monkeypatch, raw):
+    # .env.example documents a comma-separated list; JSON must keep working too.
+    monkeypatch.setenv("NEXUS_ALLOWED_ORIGINS", raw)
+    assert Settings().allowed_origins == ["http://a.example", "http://b.example"]

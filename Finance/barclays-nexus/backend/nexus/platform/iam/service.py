@@ -17,6 +17,7 @@ from nexus.platform.audit import service as audit
 from nexus.platform.iam import security
 from nexus.platform.iam.models import Role, RolePermission, User, UserRole, UserSession
 from nexus.platform.iam.permissions import ROLES, sod_conflicts
+from nexus.platform.search.service import like_pattern
 
 GENERIC_LOGIN_FAILURE = "Sign-in failed. Check your credentials; repeated failures lock the account temporarily."
 _LAST_SEEN_RESOLUTION = timedelta(seconds=60)
@@ -246,11 +247,24 @@ def verify_mfa(db: Session, user: User, session: UserSession, code: str) -> None
 def list_users(db: Session, *, q: str | None = None, include_inactive: bool = True) -> list[User]:
     stmt = select(User)
     if q:
-        like = f"%{q.lower()}%"
+        like = like_pattern(q.lower())
         stmt = stmt.where(or_(func.lower(User.full_name).like(like), User.username.like(like), User.email.like(like)))
     if not include_inactive:
         stmt = stmt.where(User.is_active.is_(True))
     return list(db.execute(stmt.order_by(User.full_name)).scalars())
+
+
+def directory(db: Session, *, role: str | None = None, q: str | None = None) -> list[User]:
+    """Active staff for pickers (e.g. relationship manager). Exposes no credentials, contact or lock state."""
+    stmt = select(User).where(User.is_active.is_(True))
+    if role:
+        if role not in ROLES:
+            raise ValidationFailed(f"Unknown role {role}", code="UNKNOWN_ROLE")
+        stmt = stmt.where(User.role_links.any(UserRole.role_code == role))
+    if q:
+        like = like_pattern(q.lower())
+        stmt = stmt.where(or_(func.lower(User.full_name).like(like), User.username.like(like)))
+    return list(db.execute(stmt.order_by(User.full_name).limit(200)).scalars())
 
 
 def list_roles(db: Session) -> list[Role]:

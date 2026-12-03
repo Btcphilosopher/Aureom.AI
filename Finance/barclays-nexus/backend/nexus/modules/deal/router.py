@@ -9,7 +9,7 @@ from nexus.core.context import Actor
 from nexus.core.db import get_db
 from nexus.modules.crm.models import LegalEntity
 from nexus.modules.deal import service
-from nexus.modules.deal.models import TERMS_EDITABLE_STAGES, Stage, Transaction
+from nexus.modules.deal.models import STALE_AFTER_DAYS, TERMS_EDITABLE_STAGES, Stage, Transaction
 from nexus.modules.deal.schemas import (
     ClientBrief, EventOut, TransactionAmend, TransactionCreate, TransactionDetail, TransactionPage, TransactionSummary,
     TransitionOption, TransitionRequest,
@@ -76,12 +76,13 @@ def list_transactions(
     stage: list[str] | None = Query(default=None),
     client_id: uuid.UUID | None = None, desk_id: uuid.UUID | None = None,
     product_family: str | None = None, mine: bool = False,
+    stale: bool = Query(default=False, description=f"Only pre-trade transactions idle for {STALE_AFTER_DAYS} days or more"),
     sort: str = Query(default="-updated_at", pattern=r"^-?(updated_at|created_at|notional|maturity_date|reference|stage)$"),
     page: int = Query(default=1, ge=1), page_size: int = Query(default=50, ge=1, le=200),
     db: Session = Depends(get_db), actor: Actor = Depends(require("transaction.read")),
 ) -> TransactionPage:
     f = service.ListFilters(q=q, stages=stage, client_id=client_id, desk_id=desk_id, product_family=product_family,
-                            owner_id=actor.user_id if mine else None, page=page, page_size=page_size, sort=sort)
+                            owner_id=actor.user_id if mine else None, stale=stale, page=page, page_size=page_size, sort=sort)
     rows, total = service.list_transactions(db, actor, f)
     return TransactionPage(items=[_summary(*r) for r in rows], total=total, page=page, page_size=page_size)
 

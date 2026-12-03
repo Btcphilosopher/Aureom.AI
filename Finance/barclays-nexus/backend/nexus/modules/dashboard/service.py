@@ -24,7 +24,7 @@ from nexus.core.context import Actor
 from nexus.modules.crm import policy as client_policy
 from nexus.modules.crm.models import LegalEntity
 from nexus.modules.deal import policy as deal_policy
-from nexus.modules.deal.models import PRE_TRADE_STAGES, Stage, Transaction, TransactionEvent
+from nexus.modules.deal.models import PRE_TRADE_STAGES, STALE_AFTER_DAYS, Stage, Transaction, TransactionEvent
 from nexus.platform.iam.models import User
 from nexus.platform.refdata import service as refdata
 from nexus.platform.refdata.models import Desk
@@ -91,7 +91,7 @@ def executive(db: Session, actor: Actor) -> dict[str, Any]:
             by_family[txn.product_family]["pipeline_gbp"] += gbp
             by_desk[desk_code]["count"] += 1
             by_desk[desk_code]["pipeline_gbp"] += gbp
-            if (now - txn.updated_at).days >= 21:
+            if (now - txn.updated_at).days >= STALE_AFTER_DAYS:
                 stale.append(txn)
             if txn.stage == Stage.EXECUTION.value:
                 awaiting_execution.append(txn)
@@ -166,7 +166,7 @@ def executive(db: Session, actor: Actor) -> dict[str, Any]:
     for t in awaiting_execution:
         alert("INFO", "AWAITING_EXECUTION", f"{t.reference} released for execution", t.title, f"/transactions/{t.reference}")
     if stale:
-        alert("INFO", "STALE_PIPELINE", f"{len(stale)} pre-trade transaction(s) idle ≥ 21 days",
+        alert("INFO", "STALE_PIPELINE", f"{len(stale)} pre-trade transaction(s) idle ≥ {STALE_AFTER_DAYS} days",
               ", ".join(t.reference for t in stale[:5]) + (" …" if len(stale) > 5 else ""), "/transactions?stale=1")
     if unconverted:
         alert("WARNING", "FX_RATE_MISSING", f"{unconverted} transaction(s) excluded from GBP totals",

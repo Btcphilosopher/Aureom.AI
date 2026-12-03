@@ -62,7 +62,7 @@ def ok_move(api: Api, user: str, txn: dict[str, Any], target: str, **extra: Any)
 
 
 def approval(api: Api, txn: dict[str, Any], approval_type: str, status: str = "PENDING", user: str = "e.walsh") -> dict[str, Any]:
-    items = api.get(user, "/api/v1/approvals", params={"subject_ref": txn["reference"]}).json()
+    items = api.get(user, "/api/v1/approvals", params={"subject_ref": txn["reference"]}).json()["items"]
     matches = [a for a in items if a["approval_type"] == approval_type and a["status"] == status
                and a["subject_version"] == txn["version"]]
     assert matches, f"no {status} {approval_type} approval for {txn['reference']} v{txn['version']}: {items}"

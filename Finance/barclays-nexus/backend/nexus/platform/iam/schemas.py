@@ -89,6 +89,15 @@ class RolesUpdate(BaseModel):
     roles: list[str]
 
 
+class DirectoryEntry(BaseModel):
+    id: uuid.UUID
+    username: str
+    full_name: str
+    job_title: str | None
+    desk_code: str | None
+    roles: list[str]
+
+
 class RoleOut(BaseModel):
     code: str
     name: str

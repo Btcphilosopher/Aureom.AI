@@ -207,10 +207,9 @@ def visible_filter(actor: Actor):
     return or_(*clauses)
 
 
-def list_visible(
-    db: Session, actor: Actor, *, status: str | None = None, approval_type: str | None = None,
-    actionable_only: bool = False, subject_ref: str | None = None, limit: int = 200,
-) -> list[ApprovalRequest]:
+def _visible_query(
+    actor: Actor, *, status: str | None, approval_type: str | None, actionable_only: bool, subject_ref: str | None,
+) -> Select:
     q = select(ApprovalRequest).where(visible_filter(actor))
     if status:
         q = q.where(ApprovalRequest.status == status)
@@ -226,8 +225,30 @@ def list_visible(
             ApprovalRequest.requested_by != actor.user_id,
             or_(ApprovalRequest.subject_owner_id.is_(None), ApprovalRequest.subject_owner_id != actor.user_id),
         )
-    q = q.order_by(ApprovalRequest.status != "PENDING", ApprovalRequest.requested_at.desc()).limit(limit)
-    return list(db.execute(q).scalars())
+    return q
+
+
+_ORDER = (ApprovalRequest.status != "PENDING", ApprovalRequest.requested_at.desc(), ApprovalRequest.reference.desc())
+
+
+def list_visible(
+    db: Session, actor: Actor, *, status: str | None = None, approval_type: str | None = None,
+    actionable_only: bool = False, subject_ref: str | None = None, limit: int = 200,
+) -> list[ApprovalRequest]:
+    q = _visible_query(actor, status=status, approval_type=approval_type, actionable_only=actionable_only,
+                       subject_ref=subject_ref)
+    return list(db.execute(q.order_by(*_ORDER).limit(limit)).scalars())
+
+
+def page_visible(
+    db: Session, actor: Actor, *, status: str | None = None, approval_type: str | None = None,
+    actionable_only: bool = False, subject_ref: str | None = None, page: int = 1, page_size: int = 50,
+) -> tuple[list[ApprovalRequest], int]:
+    q = _visible_query(actor, status=status, approval_type=approval_type, actionable_only=actionable_only,
+                       subject_ref=subject_ref)
+    total = db.execute(select(func.count()).select_from(q.subquery())).scalar_one()
+    rows = db.execute(q.order_by(*_ORDER).offset((page - 1) * page_size).limit(page_size)).scalars()
+    return list(rows), total
 
 
 def pending_counts(db: Session, actor: Actor) -> dict[str, int]:

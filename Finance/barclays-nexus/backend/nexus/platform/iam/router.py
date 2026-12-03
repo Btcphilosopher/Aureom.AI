@@ -1,17 +1,21 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from nexus.core.config import get_settings
 from nexus.core.context import Actor
 from nexus.core.db import get_db
 from nexus.platform.iam import service as iam
-from nexus.platform.iam.deps import AuthContext, auth_context, auth_context_mfa_pending
-from nexus.platform.iam.schemas import LoginRequest, LoginResponse, Me, MfaCode, MfaEnrolment, PasswordChange
+from nexus.platform.iam.deps import AuthContext, auth_context, auth_context_mfa_pending, require
+from nexus.platform.iam.schemas import (
+    DirectoryEntry, LoginRequest, LoginResponse, Me, MfaCode, MfaEnrolment, PasswordChange,
+)
 from nexus.platform.refdata.models import Desk
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
+directory_router = APIRouter(prefix="/api/v1/directory", tags=["Directory"])
 
 
 def _set_cookies(response: Response, token: str, csrf: str) -> None:
@@ -79,3 +83,16 @@ def change_password(body: PasswordChange, auth: AuthContext = Depends(auth_conte
     actor: Actor = auth.actor
     iam.change_password(db, actor, body.current_password, body.new_password)
     return Response(status_code=204)
+
+
+@directory_router.get("/users", response_model=list[DirectoryEntry],
+                      summary="Active staff for pickers (names, desk and roles only)")
+def directory(
+    role: str | None = Query(default=None, max_length=40), q: str | None = Query(default=None, max_length=100),
+    db: Session = Depends(get_db),
+    _: Actor = Depends(require("client.create", "client.update", "transaction.create", "admin.users.read", any_of=True)),
+) -> list[DirectoryEntry]:
+    users = iam.directory(db, role=role, q=q)
+    desks = {desk_id: code for desk_id, code in db.execute(select(Desk.id, Desk.code))}
+    return [DirectoryEntry(id=u.id, username=u.username, full_name=u.full_name, job_title=u.job_title,
+                           desk_code=desks.get(u.desk_id), roles=sorted(u.role_codes)) for u in users]

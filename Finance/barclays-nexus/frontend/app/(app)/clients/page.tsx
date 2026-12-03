@@ -106,9 +106,8 @@ function ClientsGrid() {
                 <tr>
                   <th>Reference</th>
                   <th>Legal entity</th>
-                  <th>Type</th>
+                  <th>Type / sector</th>
                   <th>Country</th>
-                  <th>Sector</th>
                   <th>Status</th>
                   <th>KYC</th>
                   <th>KYC review</th>
@@ -121,7 +120,7 @@ function ClientsGrid() {
                 {data.items.map((c) => (
                   <tr key={c.id} className="nx-click" onClick={() => router.push(`/clients/${c.reference}`)}>
                     <td className="whitespace-nowrap font-mono text-[12px] text-brand">{c.reference}</td>
-                    <td className="max-w-[280px]">
+                    <td className="max-w-[260px]">
                       <div className="flex items-center gap-1.5 text-white">
                         <span className="truncate" title={c.legal_name}>
                           {c.legal_name}
@@ -134,9 +133,13 @@ function ClientsGrid() {
                       </div>
                       <div className="truncate text-[11.5px] text-steel">{c.lei ? `LEI ${c.lei}` : "No LEI"}</div>
                     </td>
-                    <td className="whitespace-nowrap">{label(c.client_type)}</td>
+                    <td className="max-w-[170px]">
+                      <div className="truncate">{label(c.client_type)}</div>
+                      <div className="truncate text-[11.5px] text-steel" title={c.industry_sector}>
+                        {c.industry_sector}
+                      </div>
+                    </td>
                     <td>{c.country_of_incorporation}</td>
-                    <td className="max-w-[150px] truncate">{c.industry_sector}</td>
                     <td>
                       <StatusPill value={c.status} />
                     </td>

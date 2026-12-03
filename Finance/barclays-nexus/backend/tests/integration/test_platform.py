@@ -102,8 +102,8 @@ def test_approvers_are_notified_and_can_mark_read(api):
     owner_inbox = api.get("j.whitmore", "/api/v1/notifications").json()["items"]
     assert any(n["resource_ref"] == txn["reference"] for n in owner_inbox)
     # Actionable queue reflects SoD: the risk officer sees it, the requester does not.
-    assert risk["reference"] in {a["reference"] for a in api.get("s.reyes", "/api/v1/approvals", params={"actionable": True}).json()}
-    assert risk["reference"] not in {a["reference"] for a in api.get("a.novak", "/api/v1/approvals", params={"actionable": True}).json()}
+    assert risk["reference"] in {a["reference"] for a in api.get("s.reyes", "/api/v1/approvals", params={"actionable": True}).json()["items"]}
+    assert risk["reference"] not in {a["reference"] for a in api.get("a.novak", "/api/v1/approvals", params={"actionable": True}).json()["items"]}
 
 
 def test_search_and_system_endpoints(api, client):

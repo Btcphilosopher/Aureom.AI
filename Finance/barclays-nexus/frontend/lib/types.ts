@@ -255,7 +255,19 @@ export interface Approval {
   blockers: string[];
 }
 
-// --- Admin / audit -------------------------------------------------------------------------------------------
+// --- Directory / admin / audit -------------------------------------------------------------------------------
+
+/** GET /api/v1/directory/users — active staff for pickers; no contact, credential or lock details. */
+export interface DirectoryEntry {
+  id: string;
+  username: string;
+  full_name: string;
+  job_title: string | null;
+  desk_code: string | null;
+  roles: string[];
+}
+
+export const COVERAGE_ROLES = ["RELATIONSHIP_MANAGER", "SALES"];
 
 export interface UserOut {
   id: string;

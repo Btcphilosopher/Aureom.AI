@@ -34,6 +34,8 @@ PRE_TRADE_STAGES = (
     Stage.ORIGINATION, Stage.STRUCTURING, Stage.PRICING, Stage.RISK_REVIEW, Stage.DOCUMENTATION, Stage.EXECUTION,
 )
 TERMS_EDITABLE_STAGES = (Stage.ORIGINATION, Stage.STRUCTURING, Stage.PRICING)
+# A pre-trade transaction untouched for this long is "stale" (dashboard alert and list filter share it).
+STALE_AFTER_DAYS = 21
 TERMINAL_STAGES = (Stage.CLOSED, Stage.CANCELLED)
 
 PRODUCT_FAMILIES = ("FX", "RATES", "COMMODITIES", "EQUITIES", "CREDIT", "INFLATION", "STRUCTURED", "MULTI_ASSET")

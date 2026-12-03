@@ -26,7 +26,7 @@ import {
 } from "@/components/ui";
 import { api } from "@/lib/api";
 import { CLIENT_STATUSES, compact, date, dateTime, KYC_STATUSES, label, RISK_CLASSES } from "@/lib/format";
-import type { ClientDetail, NexusEvent, Page, TransactionSummary, UserOut } from "@/lib/types";
+import { COVERAGE_ROLES, type ClientDetail, type DirectoryEntry, type NexusEvent, type Page, type TransactionSummary } from "@/lib/types";
 import { useApi, useMutation } from "@/lib/useApi";
 
 type Descriptive = {
@@ -53,11 +53,12 @@ function descriptiveOf(c: ClientDetail): Descriptive {
   };
 }
 
-function changedOnly<T extends Record<string, unknown>>(original: T, current: T): Partial<T> {
-  const out: Partial<T> = {};
-  for (const k of Object.keys(current) as (keyof T)[]) {
+/** Fields that differ from the loaded record. A field emptied by the user is sent as null, which clears it. */
+function changedOnly<T extends Record<string, unknown>>(original: T, current: T): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(current) as (keyof T & string)[]) {
     const v = typeof current[k] === "string" ? (current[k] as string).trim() : current[k];
-    if (v !== original[k]) out[k] = v as T[keyof T];
+    if (v !== original[k]) out[k] = v === "" ? null : v;
   }
   return out;
 }
@@ -66,7 +67,7 @@ function DescriptiveForm({ c, onDone, onCancel }: { c: ClientDetail; onDone: (c:
   const { can } = useSession();
   const original = descriptiveOf(c);
   const [f, setF] = useState(original);
-  const users = useApi<UserOut[]>(can("admin.users.read") ? "/api/v1/admin/users" : null);
+  const users = useApi<DirectoryEntry[]>(can("client.update") ? "/api/v1/directory/users" : null);
   const m = useMutation();
   const set = (k: keyof Descriptive) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF((s) => ({ ...s, [k]: e.target.value }));
@@ -77,15 +78,16 @@ function DescriptiveForm({ c, onDone, onCancel }: { c: ClientDetail; onDone: (c:
     );
     if (res) onDone(res);
   };
-  const rms = (users.data ?? []).filter((u) => u.is_active && u.roles.some((r) => r === "RELATIONSHIP_MANAGER" || r === "SALES"));
+  const rms = (users.data ?? []).filter((u) => u.roles.some((r) => COVERAGE_ROLES.includes(r)));
+  const missingSector = f.industry_sector.trim() === "";
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-3 gap-3">
         <Field label="Short name">
           <Input value={f.short_name} onChange={set("short_name")} maxLength={80} />
         </Field>
-        <Field label="Industry sector">
-          <Input value={f.industry_sector} onChange={set("industry_sector")} maxLength={64} />
+        <Field label="Industry sector" hint={missingSector ? "Required" : undefined}>
+          <Input value={f.industry_sector} onChange={set("industry_sector")} maxLength={64} required />
         </Field>
         <Field label="Internal credit rating">
           <Input value={f.internal_credit_rating} onChange={set("internal_credit_rating")} maxLength={8} />
@@ -99,10 +101,10 @@ function DescriptiveForm({ c, onDone, onCancel }: { c: ClientDetail; onDone: (c:
             ))}
           </Select>
         </Field>
-        <Field label="Relationship manager" hint={users.data ? undefined : "Reassignment needs the user directory (administrators)."}>
+        <Field label="Relationship manager">
           {users.data ? (
             <Select value={f.relationship_manager_id} onChange={set("relationship_manager_id")}>
-              {!f.relationship_manager_id && <option value="">Unassigned</option>}
+              <option value="">Unassigned</option>
               {rms.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.full_name}
@@ -129,7 +131,7 @@ function DescriptiveForm({ c, onDone, onCancel }: { c: ClientDetail; onDone: (c:
       <ErrorBox error={m.error} />
       <div className="flex justify-end gap-2">
         <Button onClick={onCancel}>Discard</Button>
-        <Button variant="primary" disabled={m.pending || Object.keys(changes).length === 0} onClick={() => void submit()}>
+        <Button variant="primary" disabled={m.pending || missingSector || Object.keys(changes).length === 0} onClick={() => void submit()}>
           {m.pending ? "Saving…" : "Save changes"}
         </Button>
       </div>
@@ -142,7 +144,6 @@ function CompliancePanel({ c, onDone }: { c: ClientDetail; onDone: (c: ClientDet
   const [f, setF] = useState(original);
   const m = useMutation();
   const changes = changedOnly(original, f);
-  const clearsDate = original.kyc_review_due !== "" && f.kyc_review_due === "";
   const activatingWithoutKyc = f.status === "ACTIVE" && c.status !== "ACTIVE" && f.kyc_status !== "APPROVED";
   const submit = async () => {
     const res = await m.run(() =>
@@ -177,10 +178,9 @@ function CompliancePanel({ c, onDone }: { c: ClientDetail; onDone: (c: ClientDet
           </Field>
         </div>
         {activatingWithoutKyc && <div className="text-[12px] text-warn">A client can only be activated once KYC is Approved.</div>}
-        {clearsDate && <div className="text-[12px] text-warn">The review date cannot be cleared, only moved.</div>}
         <ErrorBox error={m.error} />
         <div className="flex justify-end">
-          <Button variant="primary" disabled={m.pending || Object.keys(changes).length === 0 || clearsDate} onClick={() => void submit()}>
+          <Button variant="primary" disabled={m.pending || Object.keys(changes).length === 0} onClick={() => void submit()}>
             {m.pending ? "Saving…" : "Update compliance status"}
           </Button>
         </div>
@@ -304,7 +304,7 @@ export default function ClientPage() {
             ) : txns.loading && !txns.data ? (
               <Loading />
             ) : !txns.data || txns.data.items.length === 0 ? (
-              <Empty>No transactions with this client.</Empty>
+              <Empty>No transactions with this client are visible to you. Desk scoping and coverage rules apply.</Empty>
             ) : (
               <table className="nx-table">
                 <thead>
@@ -351,7 +351,7 @@ export default function ClientPage() {
           {can("client.kyc_manage") && <CompliancePanel key={formKey} c={c} onDone={onDone} />}
           <Panel title="Not yet available">
             <ul className="space-y-1.5 text-[12px] text-steel">
-              {["Ultimate beneficial owners", "KYC documents", "Credit limits & exposure", "Relationship profitability"].map((n) => (
+              {["Ultimate beneficial owners", "KYC documents", "Credit limits & exposure"].map((n) => (
                 <li key={n} className="flex justify-between">
                   <span>{n}</span>
                   <Pill>Phase 2</Pill>

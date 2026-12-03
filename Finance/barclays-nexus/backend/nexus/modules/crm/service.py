@@ -116,7 +116,12 @@ def create(db: Session, actor: Actor, data: dict[str, Any], *, is_synthetic: boo
 
 def update(db: Session, actor: Actor, client_id: uuid.UUID, changes: dict[str, Any]) -> LegalEntity:
     expected = changes.pop("expected_row_version")
-    changes = {k: v for k, v in changes.items() if v is not None}
+    # `changes` holds only fields the caller sent: an explicit null (or blank text) clears an optional field.
+    changes = {k: (None if isinstance(v, str) and not v.strip() else v) for k, v in changes.items()}
+    columns = LegalEntity.__table__.c
+    required = sorted(k for k, v in changes.items() if v is None and not columns[k].nullable)
+    if required:
+        raise ValidationFailed(f"{', '.join(required)} cannot be cleared", code="REQUIRED_FIELD")
     touched = set(changes)
     if touched & COMPLIANCE_FIELDS and not actor.has("client.kyc_manage"):
         audit.record_failure(action="client.update", resource_type="client", resource_id=client_id, actor=actor,

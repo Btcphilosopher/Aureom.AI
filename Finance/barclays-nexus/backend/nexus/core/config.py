@@ -7,11 +7,12 @@ running with development defaults.
 
 from __future__ import annotations
 
+import json
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 Environment = Literal["development", "test", "staging", "production"]
 
@@ -49,7 +50,8 @@ class Settings(BaseSettings):
     mfa_issuer: str = "Barclays Nexus"
 
     # Browser origins allowed to call the API / open WebSockets.
-    allowed_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    # Comma-separated in the environment (NoDecode stops pydantic-settings expecting JSON); a JSON list also works.
+    allowed_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     # Only enable behind a trusted reverse proxy that sets X-Forwarded-For.
     trust_forwarded_for: bool = False
 
@@ -66,8 +68,11 @@ class Settings(BaseSettings):
     @field_validator("allowed_origins", mode="before")
     @classmethod
     def _split_origins(cls, v: object) -> object:
-        if isinstance(v, str) and not v.strip().startswith("["):
-            return [o.strip() for o in v.split(",") if o.strip()]
+        if isinstance(v, str):
+            text = v.strip()
+            if text.startswith("["):
+                return json.loads(text)
+            return [o.strip() for o in text.split(",") if o.strip()]
         return v
 
     @model_validator(mode="after")

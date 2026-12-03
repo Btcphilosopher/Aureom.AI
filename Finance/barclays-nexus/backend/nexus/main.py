@@ -30,6 +30,7 @@ from nexus.platform.audit import service as audit
 from nexus.platform.audit.router import router as audit_router
 from nexus.platform.events.service import run_dispatcher
 from nexus.platform.iam import service as iam_service
+from nexus.platform.iam.router import directory_router
 from nexus.platform.iam.router import router as auth_router
 from nexus.platform.iam.router_admin import router as admin_router
 from nexus.platform.notifications.router import router as notifications_router
@@ -119,7 +120,7 @@ def create_app() -> FastAPI:
     install_error_handlers(app)
     app.add_middleware(RequestContextMiddleware)
 
-    for r in (router_system.router, auth_router, admin_router, audit_router, approvals_router, notifications_router,
+    for r in (router_system.router, auth_router, directory_router, admin_router, audit_router, approvals_router, notifications_router,
               crm_router, deal_router, dashboard_router, realtime_router):
         app.include_router(r)
 

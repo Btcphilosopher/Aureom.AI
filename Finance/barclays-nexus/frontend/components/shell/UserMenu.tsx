@@ -139,6 +139,8 @@ export function UserMenu() {
 
   const signOut = async () => {
     await api("/api/v1/auth/logout", { method: "POST" }).catch(() => undefined);
+    // Full reload on purpose: drops every in-memory record of the previous session.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/login");
   };
 

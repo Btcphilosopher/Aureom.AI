@@ -29,7 +29,7 @@ import {
 } from "@/components/ui";
 import { api } from "@/lib/api";
 import { date, dateTime, daysSince, label, money, PRODUCT_FAMILIES, relative } from "@/lib/format";
-import type { Approval, Currency, NexusEvent, TransactionDetail, TransitionOption } from "@/lib/types";
+import type { Approval, Currency, NexusEvent, Page, TransactionDetail, TransitionOption } from "@/lib/types";
 import { useApi, useMutation } from "@/lib/useApi";
 
 // --- Lifecycle -----------------------------------------------------------------------------------------------
@@ -53,7 +53,7 @@ function Stepper({ t }: { t: TransactionDetail }) {
           <li
             key={s}
             className={clsx(
-              "relative flex min-w-[104px] flex-1 items-center gap-2 border-r border-line px-3 py-2 last:border-r-0",
+              "relative flex min-w-[96px] flex-1 items-center gap-1.5 border-r border-line px-2 py-2 last:border-r-0",
               isCurrent && (terminalBad ? "bg-down/10" : "bg-brand/10"),
             )}
             aria-current={isCurrent ? "step" : undefined}
@@ -125,7 +125,8 @@ function TransitionBar({ t, onChange }: { t: TransactionDetail; onChange: (d: Tr
   if (t.transitions.length === 0) {
     return <div className="text-[12px] text-steel-2">No further lifecycle actions from {label(t.stage)}.</div>;
   }
-  const blocked = t.transitions.filter((o) => o.permitted && !o.allowed && o.blockers.length > 0);
+  // Guard blockers are shown to everyone: they explain what the deal is waiting for, whoever may act on it.
+  const blocked = t.transitions.filter((o) => !o.allowed && o.blockers.length > 0);
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
@@ -149,7 +150,9 @@ function TransitionBar({ t, onChange }: { t: TransactionDetail; onChange: (d: Tr
         <div className="mt-2.5 space-y-1.5">
           {blocked.map((o) => (
             <div key={o.target} className="rounded border border-warn/40 bg-warn/5 px-3 py-2 text-[12px]">
-              <div className="font-medium text-[#f1cd85]">{o.label} is blocked</div>
+              <div className="font-medium text-[#f1cd85]">
+                {o.label} is blocked{!o.permitted && <span className="font-normal text-steel"> · action belongs to {o.required_permission}</span>}
+              </div>
               <ul className="mt-0.5 list-disc pl-5 text-fog">
                 {o.blockers.map((b) => (
                   <li key={b}>{b}</li>
@@ -322,7 +325,9 @@ function AmendForm({ t, onCancel, onDone }: { t: TransactionDetail; onCancel: ()
 function ApprovalsPanel({ t }: { t: TransactionDetail }) {
   const { can } = useSession();
   const live = (e: NexusEvent) => e.payload?.subject_ref === t.reference || e.payload?.reference === t.reference;
-  const { data, error, loading, refetch } = useApi<Approval[]>(can("approval.read") ? `/api/v1/approvals?subject_ref=${t.reference}` : null, live);
+  const res = useApi<Page<Approval>>(can("approval.read") ? `/api/v1/approvals?subject_ref=${t.reference}&page_size=200` : null, live);
+  const { error, loading, refetch } = res;
+  const data = res.data?.items;
   const [deciding, setDeciding] = useState<{ a: Approval; d: "APPROVE" | "REJECT" } | null>(null);
 
   if (!can("approval.read")) return null;

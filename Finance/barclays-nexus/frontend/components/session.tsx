@@ -29,21 +29,26 @@ export function SessionProvider({ children, fallback }: { children: React.ReactN
   const [info, setInfo] = useState<SystemInfo | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const [m, n] = await Promise.all([api<Me>("/api/v1/auth/me"), api<Navigation>("/api/v1/navigation")]);
-      setMe(m);
-      setNav(n);
-      setError(null);
-    } catch (err) {
-      if (err instanceof ApiError && err.status !== 401) setError(err);
-    }
-    api<SystemInfo>("/api/v1/system/info").then(setInfo).catch(() => setInfo(null));
-  }, []);
+  const load = useCallback(
+    () =>
+      Promise.all([api<Me>("/api/v1/auth/me"), api<Navigation>("/api/v1/navigation")])
+        .then(([m, n]) => {
+          setMe(m);
+          setNav(n);
+          setError(null);
+        })
+        .catch((err: unknown) => {
+          // A 401 already redirected to /login; anything else is shown with a retry.
+          if (err instanceof ApiError && err.status !== 401) setError(err);
+        })
+        .finally(() => {
+          api<SystemInfo>("/api/v1/system/info").then(setInfo, () => setInfo(null));
+        }),
+    [],
+  );
 
   useEffect(() => {
-    // Initial load runs once on mount; state updates happen after the awaited requests resolve.
-    void load();
+    load();
   }, [load]);
 
   const value = useMemo<SessionValue | null>(() => {

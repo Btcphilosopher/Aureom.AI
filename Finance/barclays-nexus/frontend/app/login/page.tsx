@@ -78,7 +78,8 @@ function LoginForm() {
     }
   };
 
-  const isProd = info?.environment === "production";
+  // The seeded demo accounts exist only in development/test databases (the seed refuses other environments).
+  const showDevAccounts = info?.environment === "development" || info?.environment === "test";
 
   return (
     <div className="flex min-h-screen flex-col bg-ink-950">
@@ -140,7 +141,7 @@ function LoginForm() {
             </div>
           )}
 
-          {info && !isProd && step === "password" && (
+          {showDevAccounts && step === "password" && (
             <div className="mt-3 rounded-md border border-line bg-panel">
               <button
                 type="button"
@@ -154,7 +155,7 @@ function LoginForm() {
               {showAccounts && (
                 <div className="border-t border-line px-3.5 pb-3 pt-2">
                   <div className="mb-2 text-[11.5px] text-steel-2">
-                    Synthetic users seeded for development. Password: <span className="font-mono text-fog">{DEV_PASSWORD}</span>
+                    Synthetic users seeded for development. Password: <span className="whitespace-nowrap font-mono text-fog">{DEV_PASSWORD}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-1">
                     {DEV_ACCOUNTS.map(([user, role]) => (

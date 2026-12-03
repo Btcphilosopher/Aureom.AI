@@ -9,7 +9,7 @@ import { MonthlyChart, StageBars } from "@/components/charts";
 import { useSession } from "@/components/session";
 import { Empty, ErrorBox, Kpi, Loading, PageHeader, Panel, Pill, StagePill } from "@/components/ui";
 import { isDomainEvent } from "@/lib/events";
-import { compactMoney, date, dateTime, label, money, relative } from "@/lib/format";
+import { compactMoney, date, dateTime, label, money, PIPELINE_STAGES, relative } from "@/lib/format";
 import type { DashboardAlert, ExecutiveDashboard } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
@@ -45,8 +45,18 @@ function Dashboard() {
       />
 
       <div className="grid grid-cols-6 gap-3">
-        <Kpi label="Pipeline notional" value={compactMoney(k.pipeline_notional_gbp)} sub={<>{k.pipeline_count} pre-trade transactions · {GBP_NOTE}</>} href="/transactions?stage=ORIGINATION&stage=STRUCTURING&stage=PRICING&stage=RISK_REVIEW&stage=DOCUMENTATION&stage=EXECUTION" />
-        <Kpi label="Live notional" value={compactMoney(k.live_notional_gbp)} sub={<>{k.live_count} live transactions · {GBP_NOTE}</>} href="/transactions?stage=LIVE" />
+        <Kpi
+          label="Pipeline notional"
+          value={compactMoney(k.pipeline_notional_gbp)}
+          sub={<>{k.pipeline_count} pre-trade transactions<span className="block text-steel-2">{GBP_NOTE}</span></>}
+          href={`/transactions?${PIPELINE_STAGES.map((s) => `stage=${s}`).join("&")}`}
+        />
+        <Kpi
+          label="Live notional"
+          value={compactMoney(k.live_notional_gbp)}
+          sub={<>{k.live_count} live transactions<span className="block text-steel-2">{GBP_NOTE}</span></>}
+          href="/transactions?stage=LIVE"
+        />
         <Kpi label="Active clients" value={<>{k.clients_active}<span className="text-[14px] text-steel"> / {k.clients_total}</span></>} sub={<>{k.clients_onboarding} onboarding · {k.active_counterparties} with live trades</>} href="/clients" />
         <Kpi
           label="Pending approvals"
@@ -59,13 +69,24 @@ function Dashboard() {
           }
           href="/approvals"
         />
-        <Kpi label="Est. pipeline revenue" value={compactMoney(k.estimated_pipeline_revenue_gbp)} sub={<>Estimate — not realised P&amp;L · GBP eq.</>} />
-        <Kpi label="Est. revenue, live book" value={compactMoney(k.estimated_live_revenue_gbp)} sub={<>Estimate — not realised P&amp;L · GBP eq.</>} />
+        <Kpi label="Est. pipeline revenue" value={compactMoney(k.estimated_pipeline_revenue_gbp)} sub={<>Estimate — not realised P&amp;L<span className="block text-steel-2">{GBP_NOTE}</span></>} />
+        <Kpi label="Est. live revenue" value={compactMoney(k.estimated_live_revenue_gbp)} sub={<>Estimate — not realised P&amp;L<span className="block text-steel-2">{GBP_NOTE}</span></>} />
       </div>
 
       <div className="grid grid-cols-12 gap-3.5">
         <Panel className="col-span-7" title="Pipeline by stage" note={`Pre-trade transactions; notional in ${GBP_NOTE}. Select a stage to open it.`}>
-          <StageBars rows={d.pipeline_by_stage} />
+          <StageBars rows={d.pipeline_by_stage.filter((r) => PIPELINE_STAGES.includes(r.stage))} />
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-2.5 text-[12px] text-steel">
+            <span className="nx-label self-center">Post-trade</span>
+            {d.pipeline_by_stage
+              .filter((r) => !PIPELINE_STAGES.includes(r.stage))
+              .map((r) => (
+                <Link key={r.stage} href={`/transactions?stage=${r.stage}`} className="hover:text-white">
+                  {label(r.stage)} <span className="nx-num text-fog">{r.count}</span>
+                  <span className="nx-num text-steel-2"> · {compactMoney(r.notional_gbp)}</span>
+                </Link>
+              ))}
+          </div>
         </Panel>
         <Panel className="col-span-5" title="Alerts" note="Derived from transaction, client and approval records" bodyClassName="p-0">
           {d.alerts.length === 0 ? (
@@ -121,7 +142,7 @@ function Dashboard() {
                 {d.approval_queue.slice(0, 7).map((a) => (
                   <tr key={a.id} className={clsx(a.overdue && "bg-down/5")}>
                     <td>
-                      <Link href={`/approvals?ref=${a.reference}`} className="nx-link font-mono text-[12px]">
+                      <Link href={`/approvals?ref=${a.reference}`} className="nx-link whitespace-nowrap font-mono text-[12px]">
                         {a.reference}
                       </Link>
                     </td>
@@ -135,7 +156,7 @@ function Dashboard() {
                         {a.summary}
                       </Link>
                     </td>
-                    <td className={clsx("nx-num text-right", a.overdue ? "font-semibold text-down" : "text-steel")}>
+                    <td className={clsx("nx-num whitespace-nowrap text-right", a.overdue ? "font-semibold text-down" : "text-steel")}>
                       {a.age_hours}h{a.overdue ? " · late" : ""}
                     </td>
                   </tr>
@@ -184,16 +205,20 @@ function Dashboard() {
               <tbody>
                 {d.upcoming_maturities.slice(0, 8).map((m) => (
                   <tr key={m.reference}>
-                    <td className="max-w-[150px]">
-                      <Link href={`/transactions/${m.reference}`} className="block truncate hover:text-white" title={`${m.title} — ${m.client}`}>
-                        <span className="font-mono text-[11.5px] text-brand">{m.reference.slice(-6)}</span> {m.title}
+                    <td className="max-w-[170px]">
+                      <Link href={`/transactions/${m.reference}`} className="block hover:text-white" title={`${m.title} — ${m.client}`}>
+                        <span className="block truncate">{m.title}</span>
+                        <span className="block truncate text-[11px] text-steel">
+                          <span className="font-mono text-brand">{m.reference}</span>
+                        </span>
                       </Link>
                     </td>
                     <td className="nx-num whitespace-nowrap text-right">
                       {m.currency} {compactMoney(m.notional, "")}
                     </td>
                     <td className="nx-num whitespace-nowrap text-right">
-                      {date(m.maturity_date)} <span className={m.days <= 30 ? "text-warn" : "text-steel-2"}>{m.days}d</span>
+                      {date(m.maturity_date)}
+                      <span className={clsx("block text-[11px]", m.days <= 30 ? "text-warn" : "text-steel-2")}>in {m.days}d</span>
                     </td>
                   </tr>
                 ))}

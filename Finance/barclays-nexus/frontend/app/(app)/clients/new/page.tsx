@@ -7,13 +7,13 @@ import { useSession } from "@/components/session";
 import { Button, ButtonLink, Empty, ErrorBox, Field, Input, PageHeader, Panel, Select, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
 import { CLIENT_TYPES, label, RISK_CLASSES } from "@/lib/format";
-import type { ClientDetail, UserOut } from "@/lib/types";
+import { COVERAGE_ROLES, type ClientDetail, type DirectoryEntry } from "@/lib/types";
 import { useApi, useMutation } from "@/lib/useApi";
 
 export default function NewClientPage() {
   const router = useRouter();
   const { me, can } = useSession();
-  const users = useApi<UserOut[]>(can("admin.users.read") ? "/api/v1/admin/users" : null);
+  const users = useApi<DirectoryEntry[]>("/api/v1/directory/users");
   const m = useMutation();
   const [f, setF] = useState({
     legal_name: "",
@@ -53,7 +53,7 @@ export default function NewClientPage() {
     if (created) router.push(`/clients/${created.reference}`);
   };
 
-  const rms = (users.data ?? []).filter((u) => u.is_active && u.roles.some((r) => r === "RELATIONSHIP_MANAGER" || r === "SALES"));
+  const rms = (users.data ?? []).filter((u) => u.roles.some((r) => COVERAGE_ROLES.includes(r)));
 
   return (
     <form onSubmit={submit} className="max-w-[900px]">
@@ -120,7 +120,7 @@ export default function NewClientPage() {
             <Field label="Internal credit rating">
               <Input value={f.internal_credit_rating} onChange={set("internal_credit_rating")} maxLength={8} />
             </Field>
-            <Field label="Relationship manager" hint={users.data ? undefined : "Defaults to you; an administrator can reassign coverage."}>
+            <Field label="Relationship manager" hint={users.data ? undefined : "Defaults to you."}>
               {users.data ? (
                 <Select value={f.relationship_manager_id} onChange={set("relationship_manager_id")}>
                   <option value="">Me ({me.full_name})</option>

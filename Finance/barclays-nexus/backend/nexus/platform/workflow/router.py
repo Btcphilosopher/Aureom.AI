@@ -46,6 +46,13 @@ class ApprovalOut(BaseModel):
     blockers: list[str]
 
 
+class ApprovalPage(BaseModel):
+    items: list[ApprovalOut]
+    total: int
+    page: int
+    page_size: int
+
+
 class Decision(BaseModel):
     decision: str = Field(pattern="^(APPROVE|REJECT)$")
     comment: str = Field(min_length=3, max_length=2000)
@@ -69,16 +76,18 @@ def render(db: Session, actor: Actor, approvals: list[ApprovalRequest]) -> list[
     return out
 
 
-@router.get("", response_model=list[ApprovalOut])
+@router.get("", response_model=ApprovalPage)
 def list_approvals(
     status: str | None = Query(default=None, pattern="^(PENDING|APPROVED|REJECTED|SUPERSEDED|WITHDRAWN)$"),
     approval_type: str | None = Query(default=None, pattern="^(RISK|CREDIT|LEGAL|COMPLIANCE)$"),
     actionable: bool = False, subject_ref: str | None = Query(default=None, max_length=32),
+    page: int = Query(default=1, ge=1), page_size: int = Query(default=50, ge=1, le=200),
     db: Session = Depends(get_db), actor: Actor = Depends(require("approval.read")),
-) -> list[ApprovalOut]:
-    rows = workflow.list_visible(db, actor, status=status, approval_type=approval_type, actionable_only=actionable,
-                                 subject_ref=subject_ref)
-    return render(db, actor, rows)
+) -> ApprovalPage:
+    rows, total = workflow.page_visible(db, actor, status=status, approval_type=approval_type,
+                                        actionable_only=actionable, subject_ref=subject_ref, page=page,
+                                        page_size=page_size)
+    return ApprovalPage(items=render(db, actor, rows), total=total, page=page, page_size=page_size)
 
 
 def _visible(db: Session, actor: Actor, approval: ApprovalRequest) -> ApprovalRequest:

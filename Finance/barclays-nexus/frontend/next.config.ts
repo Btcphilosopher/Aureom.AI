@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 // The browser talks only to this origin; /api and /health are proxied to the FastAPI backend so the
-// httpOnly session cookie and CSRF cookie are first-party. NEXUS_API_URL is read when the server starts.
+// httpOnly session cookie and CSRF cookie are first-party. NEXUS_API_URL is read when this config loads:
+// at `next dev` start-up, or at `next build` for production (the rewrite is then fixed in the build output,
+// which is why the Dockerfile takes it as a build argument).
 const api = process.env.NEXUS_API_URL ?? "http://localhost:8000";
 
 const nextConfig: NextConfig = {

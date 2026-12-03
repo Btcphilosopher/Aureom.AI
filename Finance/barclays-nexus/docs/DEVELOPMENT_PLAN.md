@@ -12,7 +12,7 @@ Legend: ✅ done and tested · 🟡 partial · ⬜ not started
 
 | Phase | Scope | Status |
 |-------|-------|--------|
-| 1 — Foundation | Repo, schema, auth, RBAC/ABAC/SoD, audit chain, approvals engine, Transaction Record + lifecycle, core clients, dashboard, search, notifications, events/WebSocket, app shell | 🟡 backend complete; frontend in progress (see checklist) |
+| 1 — Foundation | Repo, schema, auth, RBAC/ABAC/SoD, audit chain, approvals engine, Transaction Record + lifecycle, core clients, dashboard, search, notifications, events/WebSocket, app shell | ✅ (see checklist) |
 | 2 — Commercial | Client Intelligence (UBO, KYC/AML cases, documents, limits, trading permissions), CRM & pipeline, proposals/term-sheet PDFs, Product Marketplace | ⬜ |
 | 3 — Quantitative | Market-data interface + synthetic provider, curves, pricing models, valuation records, package builder, scenarios, profitability/xVA, risk analytics & limits | ⬜ |
 | 4 — Legal | Templates (ISDA/Schedule/CSA/confirmations), DOCX/PDF generation, negotiation workspace, e-signature adapter, obligations register, contractual event engine | ⬜ |
@@ -55,8 +55,8 @@ hedge-effectiveness, contract generation, obligations, payments and collateral s
 | Admin API: users, roles, permissions; audit event viewer + chain verification | ✅ | `iam/router_admin.py`, `audit/router.py` |
 | Synthetic dataset (deterministic, backdated history through the service layer) | ✅ | `backend/nexus/seed/` |
 | Unit + integration tests against real Postgres | ✅ | `backend/tests/` |
-| Frontend: login, shell, navigation, dashboard, transactions, clients, approvals, admin, search, notifications, live status | 🟡 in progress | `frontend/` |
-| Docker: API image (builds; migrate + seed + serve verified), Compose (Postgres, migrate, API, web) | 🟡 web image pending | `backend/Dockerfile`, `docker-compose.yml` |
+| Frontend: login + MFA, shell, role-filtered navigation, dashboard, origination board, transactions, clients, approvals, admin (users, roles, audit), search, notifications, live updates, planned-module pages | ✅ | `frontend/` |
+| Docker: API and web images; Compose (Postgres → migrate + seed → API → web), verified end to end with browser checks | ✅ | `backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml` |
 | Docs: README, architecture, conventions, security, API + adapter specs, plan/roadmap, OpenAPI | ✅ | `README.md`, `docs/` |
 
 ---
@@ -119,9 +119,16 @@ Milestone 2.3 — Product Marketplace
   the CRM client record, the Transaction Record with its lifecycle, and the executive dashboard.
 * Migration `0001_foundation` (upgrade and downgrade verified); deterministic synthetic seed: 19 users, 18 clients,
   31 transactions across every stage, 88 approvals, 417 audit events, chain verified.
-* Tests: **52 passed** (unit + integration against PostgreSQL 16), stable across repeated runs.
-* Backend Docker image builds; inside the container `scripts/migrate.sh` migrates, bootstraps and seeds a fresh
-  database and the API serves `/health/ready` and login.
+* Tests: **58 passed** (unit + integration against PostgreSQL 16), stable across repeated runs.
+* Web frontend (Next.js 16, React 19, Tailwind 4): production build, lint and typecheck clean; Playwright checks
+  across roles with no console or server errors.
+* Gaps found while building the UI, fixed in the API with tests: `stale` transaction filter matching the dashboard
+  alert; approvals list paged; explicit `null` clears optional client/transaction fields (required ones → 422
+  `REQUIRED_FIELD` instead of a database error); `/directory/users` staff picker for non-admins; comma-separated
+  `NEXUS_ALLOWED_ORIGINS` (as documented) now parses; demo accounts shown on the login page only in
+  development/test.
+* Docker: both images build; `docker compose up` runs PostgreSQL → migrate (migrations, role sync, seed) → API →
+  web, and the browser checks pass against the containers.
 * Full report (files, unfinished work, architectural problems): `README.md` → "Development status".
 
 ### Known gaps carried forward
@@ -131,6 +138,9 @@ Milestone 2.3 — Product Marketplace
 * Audit writes are serialised by one advisory lock: fine at current volume, a throughput ceiling later.
 * Outbox dispatcher and WebSocket hub run in the API process; a separate worker is needed before scaling out.
 * No IdP federation, rate limiting, admin MFA reset, or CI pipeline yet.
+* The dashboard reads at most 500 pending approvals per user; replace with aggregate queries before large volumes.
+* No automated frontend test suite in the repository yet (browser checks were run ad hoc); add Playwright tests
+  for the main flows when CI is set up.
 
 ---
 

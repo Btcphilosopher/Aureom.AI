@@ -14,7 +14,8 @@ endpoints implemented in Phase 1, and the adapter contracts for external systems
 | Money | Decimal strings, e.g. `"500000000.000000"`, with an ISO 4217 `currency`. Never floats. |
 | Times | ISO 8601 with offset (UTC). Business dates `YYYY-MM-DD`. |
 | Concurrency | Mutations of clients and transactions require `expected_row_version`; a mismatch returns 409 `STALE_VERSION`. |
-| Lists | `?page=1&page_size=25` → `{items, total, page, page_size}`. |
+| Lists | `?page=1&page_size=50` (max 200) → `{items, total, page, page_size}`. |
+| Partial updates | PATCH applies only the fields sent. Omitted = unchanged; `null` = clear an optional field (client updates also treat blank text as `null`); clearing a required field returns 422 `REQUIRED_FIELD`. |
 | Visibility | Records outside the caller's data scope (desk, information barrier) return **404**. |
 | Errors | `application/problem+json` (RFC 7807) — see below. |
 | Request tracing | Every response carries `X-Request-ID` (an incoming one is honoured); it is stored on audit entries. |
@@ -38,7 +39,7 @@ Stable codes: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`, `MFA_
 `STALE_VERSION`, `INVALID_TRANSITION`, `GUARD_FAILED` (with `blockers`), `TERMS_LOCKED`, `SEGREGATION_OF_DUTIES`
 (with `blockers` for approvals or `conflicts` for role sets), `APPROVAL_CLOSED`, `INVALID_LEI`, `DUPLICATE_LEI`, `DUPLICATE_CLIENT`, `KYC_NOT_APPROVED`,
 `UNKNOWN_CURRENCY`, `SELF_ROLE_CHANGE`, `SELF_DEACTIVATION`, `SESSION_INVALID`, `WEAK_PASSWORD`,
-`INVALID_CURRENT_PASSWORD`, `MFA_ALREADY_ENABLED`.
+`INVALID_CURRENT_PASSWORD`, `MFA_ALREADY_ENABLED`, `REQUIRED_FIELD`, `INVALID_RM`, `UNKNOWN_ROLE`.
 
 ## 2. Endpoints (Phase 1)
 
@@ -55,17 +56,18 @@ Stable codes: `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED`, `MFA_
 | GET | `/navigation` | session | The 17 workspaces + record views the caller may open, with phase status |
 | GET | `/search?q=` | session | Clients, transactions, approvals, users — each provider applies its own permission and data scope |
 | GET | `/refdata/desks`, `/refdata/currencies` | session | Reference data |
+| GET | `/directory/users?role=&q=` | any of `client.create`, `client.update`, `transaction.create`, `admin.users.read` | Active staff for pickers: id, username, name, job title, desk, roles — no email, MFA or lock state |
 | GET | `/dashboard/executive` | `dashboard.view` | KPIs, pipeline, exposure by family/desk/currency, approvals, maturities, alerts — over the caller's visible records |
 | GET | `/clients` | `client.read` | Filter `q`, `status`, `kyc_status`, `client_type`, `relationship_manager_id` |
 | POST | `/clients` | `client.create` | Onboard a legal entity (LEI check digits validated) |
 | GET | `/clients/{ref}` | `client.read` | Client detail |
 | PATCH | `/clients/{ref}` | `client.update` or `client.kyc_manage` | Update; status/KYC/risk fields need `client.kyc_manage` |
-| GET | `/transactions` | `transaction.read` | Filter `q`, `stage` (repeatable), `client_id`, `desk_id`, `product_family`, `mine`, `sort` |
+| GET | `/transactions` | `transaction.read` | Filter `q`, `stage` (repeatable), `client_id`, `desk_id`, `product_family`, `mine`, `stale` (pre-trade, idle ≥ 21 days — the dashboard alert's rule), `sort` |
 | POST | `/transactions` | `transaction.create` | Register an enquiry (stage ORIGINATION) |
 | GET | `/transactions/{ref}` | `transaction.read` | Record + event history + available transitions with blockers |
 | PATCH | `/transactions/{ref}` | `transaction.structure` (or owner in ORIGINATION) | Amend terms; economic changes increment `version` and supersede open approvals |
 | POST | `/transactions/{ref}/transitions` | rule-specific | `{target, expected_row_version, reason?, trade_date?}` |
-| GET | `/approvals` | `approval.read` | Filter `status`, `approval_type`, `actionable=true`, `subject_ref` |
+| GET | `/approvals` | `approval.read` | Paged; filter `status`, `approval_type`, `actionable=true`, `subject_ref`; pending first, then newest |
 | GET | `/approvals/{ref}` | `approval.read` | Detail incl. `can_decide` and SoD `blockers` for the caller |
 | POST | `/approvals/{ref}/decision` | `approval.decide.<TYPE>` | `{decision: APPROVE|REJECT, comment}` — maker-checker enforced |
 | GET | `/notifications` | session | Own notifications (`unread_only`) |

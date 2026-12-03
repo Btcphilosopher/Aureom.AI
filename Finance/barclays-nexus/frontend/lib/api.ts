@@ -32,6 +32,8 @@ export function readCookie(name: string): string | null {
 function redirectToLogin(mfa: boolean) {
   if (typeof window === "undefined" || window.location.pathname.startsWith("/login")) return;
   const next = encodeURIComponent(window.location.pathname + window.location.search);
+  // Full reload on purpose: the session is gone, so no client state should survive.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.assign(`/login?next=${next}${mfa ? "&mfa=1" : ""}`);
 }
 

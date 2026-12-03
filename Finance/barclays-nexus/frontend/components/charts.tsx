@@ -72,7 +72,7 @@ export function MonthlyChart({ rows }: { rows: { month: string; originated: numb
               return [v, name];
             }}
           />
-          <Legend iconType="square" iconSize={9} wrapperStyle={{ fontSize: 11.5, color: "#b9c9dc", paddingTop: 4 }} />
+          <Legend itemSorter={null} iconType="square" iconSize={9} wrapperStyle={{ fontSize: 11.5, color: "#b9c9dc", paddingTop: 4 }} />
           <Bar dataKey="originated" name="Originated" fill={SERIES.first} radius={[4, 4, 0, 0]} maxBarSize={18} isAnimationActive={false} />
           <Bar dataKey="executed" name="Executed" fill={SERIES.second} radius={[4, 4, 0, 0]} maxBarSize={18} isAnimationActive={false} />
         </BarChart>

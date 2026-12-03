@@ -176,7 +176,7 @@ def test_cancellation_withdraws_pending_approvals(api):
     txn = ok_move(api, "a.novak", txn, "RISK_REVIEW")
     assert move(api, "a.novak", txn, "CANCELLED").json()["blockers"] == ["A reason is required"]
     txn = ok_move(api, "j.whitmore", txn, "CANCELLED", reason="Client chose another provider")
-    statuses = {a["approval_type"]: a["status"] for a in api.get("e.walsh", "/api/v1/approvals", params={"subject_ref": txn["reference"]}).json()}
+    statuses = {a["approval_type"]: a["status"] for a in api.get("e.walsh", "/api/v1/approvals", params={"subject_ref": txn["reference"]}).json()["items"]}
     assert statuses == {"RISK": "WITHDRAWN", "CREDIT": "WITHDRAWN"}
     assert txn["closure_reason"] == "Client chose another provider" and txn["transitions"] == []
 
@@ -211,3 +211,10 @@ def test_amendment_validation(api):
     assert ok["title"] == "Renamed enquiry" and ok["version"] == 1  # descriptive change keeps the terms version
     assert ok["events"][-1]["event_type"] == "DETAILS_UPDATED"
     assert date.fromisoformat(ok["maturity_date"]) > date.fromisoformat(ok["effective_date"])
+    # null clears optional fields; required ones are refused cleanly (never a database error).
+    for field in ("title", "terms", "product_type"):
+        r = api.patch("j.whitmore", f"/api/v1/transactions/{ref}", {"expected_row_version": ok["row_version"], field: None})
+        assert r.status_code == 422 and r.json()["code"] == "REQUIRED_FIELD", (field, r.text)
+    cleared = api.patch("j.whitmore", f"/api/v1/transactions/{ref}",
+                        {"expected_row_version": ok["row_version"], "description": None})
+    assert cleared.status_code == 200 and cleared.json()["description"] is None

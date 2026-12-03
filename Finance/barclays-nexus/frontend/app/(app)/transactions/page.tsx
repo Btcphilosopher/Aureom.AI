@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import { useSession } from "@/components/session";
 import { ButtonLink, ErrorBox, Input, Loading, PageHeader, Pagination, Panel, Select, StagePill } from "@/components/ui";
@@ -30,6 +30,8 @@ function TransactionsGrid() {
   const stages = params.getAll("stage").filter((s) => ALL_STAGES.includes(s));
   const family = params.get("product_family") ?? "";
   const mine = params.get("mine") === "true";
+  // Set by the dashboard's STALE_PIPELINE alert: pre-trade records idle for 21+ days (rule lives in the API).
+  const stale = params.get("stale") === "1" || params.get("stale") === "true";
   const sort = params.get("sort") ?? "-updated_at";
   const page = Math.max(1, Number(params.get("page") ?? 1) || 1);
   const q = params.get("q") ?? "";
@@ -41,6 +43,7 @@ function TransactionsGrid() {
       stage: stages,
       product_family: family,
       mine,
+      stale: stale ? "1" : null,
       sort: sort === "-updated_at" ? null : sort,
       page: null as number | null,
       ...patch,
@@ -56,11 +59,7 @@ function TransactionsGrid() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qInput]);
 
-  const path = useMemo(
-    () => `/api/v1/transactions${qs({ q, stage: stages, product_family: family, mine, sort, page, page_size: PAGE_SIZE })}`,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [q, stages.join(","), family, mine, sort, page],
-  );
+  const path = `/api/v1/transactions${qs({ q, stage: stages, product_family: family, mine, stale, sort, page, page_size: PAGE_SIZE })}`;
   const { data, error, loading } = useApi<Page<TransactionSummary>>(
     path,
     (e) => e.aggregate_type === "transaction",
@@ -106,7 +105,15 @@ function TransactionsGrid() {
               <input type="checkbox" checked={mine} onChange={(e) => update({ mine: e.target.checked })} className="accent-brand" />
               Owned by me
             </label>
-            {(stages.length > 0 || family || mine || q) && (
+            {stale && (
+              <span className="inline-flex items-center gap-1.5 rounded-sm border border-warn/50 bg-warn/10 px-2 py-[3px] text-[11.5px] text-warn">
+                Stale pipeline: idle 21+ days
+                <button onClick={() => update({ stale: null })} className="text-steel hover:text-white" aria-label="Remove stale filter">
+                  ✕
+                </button>
+              </span>
+            )}
+            {(stages.length > 0 || family || mine || stale || q) && (
               <button
                 className="nx-link ml-1 text-[12px]"
                 onClick={() => {
@@ -156,8 +163,7 @@ function TransactionsGrid() {
                   <th>Stage</th>
                   <th className="text-right">Notional</th>
                   <th>Maturity</th>
-                  <th>Desk</th>
-                  <th>Owner</th>
+                  <th>Owner / desk</th>
                   <th className="text-right">Ver.</th>
                   <th>Updated</th>
                 </tr>
@@ -166,13 +172,13 @@ function TransactionsGrid() {
                 {data.items.map((t) => (
                   <tr key={t.id} className="nx-click" onClick={() => router.push(`/transactions/${t.reference}`)}>
                     <td className="whitespace-nowrap font-mono text-[12px] text-brand">{t.reference}</td>
-                    <td className="max-w-[300px]">
+                    <td className="max-w-[250px]">
                       <div className="truncate text-white" title={t.title}>
                         {t.title}
                       </div>
                       <div className="truncate text-[11.5px] text-steel">{t.client_name}</div>
                     </td>
-                    <td className="max-w-[200px]">
+                    <td className="max-w-[180px]">
                       <div className="text-fog">{label(t.product_family)}</div>
                       <div className="truncate text-[11.5px] text-steel" title={t.product_type}>
                         {t.product_type}
@@ -192,8 +198,10 @@ function TransactionsGrid() {
                       )}
                     </td>
                     <td className="nx-num whitespace-nowrap">{date(t.maturity_date)}</td>
-                    <td className="whitespace-nowrap text-steel">{t.desk_code}</td>
-                    <td className="whitespace-nowrap">{t.owner_name}</td>
+                    <td className="whitespace-nowrap">
+                      <div>{t.owner_name}</div>
+                      <div className="text-[11.5px] text-steel">{t.desk_code}</div>
+                    </td>
                     <td className="nx-num text-right text-steel">v{t.version}</td>
                     <td className="whitespace-nowrap text-steel" title={t.updated_at}>
                       {relative(t.updated_at)}
