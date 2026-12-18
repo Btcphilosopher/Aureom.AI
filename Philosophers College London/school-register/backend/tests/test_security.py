@@ -155,3 +155,19 @@ def test_security_headers(client):
     assert r.headers["X-Frame-Options"] == "DENY"
     assert "noindex" in r.headers["X-Robots-Tag"]
     assert "Disallow: /" in client.get("/robots.txt").text
+
+
+def test_production_refuses_development_secrets():
+    from app.core.config import Settings
+
+    dev = Settings.model_fields
+    unsafe = Settings(_env_file=None, environment="production", secret_key=dev["secret_key"].default,
+                      data_encryption_key=dev["data_encryption_key"].default, demo_mode=True)
+    problems = unsafe.production_problems()
+    assert any("SECRET_KEY" in p for p in problems)
+    assert any("DATA_ENCRYPTION_KEY" in p for p in problems)
+    assert any("DEMO_MODE" in p for p in problems)
+    safe = Settings(environment="production", secret_key="x" * 48, data_encryption_key="a2V5LWZvci10ZXN0cy1vbmx5LTAxMjM0NTY3ODlhYg==",
+                    demo_mode=False, enforce_mfa=True)
+    assert safe.production_problems() == []
+    assert Settings(environment="development").production_problems() == []

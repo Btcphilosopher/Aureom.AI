@@ -11,6 +11,8 @@ from app.core.config import get_settings
 from app.core.db import engine
 
 settings = get_settings()
+if problems := settings.production_problems():
+    raise RuntimeError("Refusing to start in production: " + "; ".join(problems))
 
 DESCRIPTION = """
 **PHILOSOPHER'S COLLEGE LONDON — SCHOOL REGISTER**

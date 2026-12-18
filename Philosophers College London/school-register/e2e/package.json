@@ -1,0 +1,12 @@
+{
+  "name": "pcl-school-register-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "End-to-end tests: drive the real web client against a running API seeded with the fictional demo data.",
+  "scripts": {
+    "test": "playwright test --trace off"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

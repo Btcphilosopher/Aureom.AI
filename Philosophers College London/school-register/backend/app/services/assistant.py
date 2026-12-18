@@ -99,8 +99,8 @@ def _llm_polish(system_hint: str, content: str) -> str | None:
             model=s.ai_llm_model,
             max_tokens=4000,
             betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-            output_config={"effort": "low"},
+            # Sent as raw body fields so older SDK releases (requirements-llm.txt) accept them.
+            extra_body={"fallbacks": "default", "output_config": {"effort": "low"}},
             system=(
                 "You draft concise, neutral administrative text for a UK school records office. "
                 "Use only the facts provided. Do not speculate about children or families, do not "

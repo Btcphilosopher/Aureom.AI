@@ -1,0 +1,77 @@
+# PCL School Register — local / single-host deployment.
+#   cp .env.example .env   (then edit it)
+#   docker compose up --build
+# Web client: http://localhost:8080   API docs: http://localhost:8080/api/docs
+name: pcl-school-register
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pcl}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-school_register}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [internal]
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-pcl}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-school_register}
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?set DATA_ENCRYPTION_KEY in .env}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      DEMO_MODE: ${DEMO_MODE:-true}
+      SEED_DEMO: ${SEED_DEMO:-false}
+      ENFORCE_MFA: ${ENFORCE_MFA:-false}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      AI_LLM_PROVIDER: ${AI_LLM_PROVIDER:-none}
+    volumes:
+      - documents:/data/documents
+    networks: [internal]
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on: [backend]
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    networks: [internal]
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/deploy/backup-loop.sh"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-pcl}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-school_register}
+      DOCUMENT_STORAGE_PATH: /data/documents
+      BACKUP_DIR: /backups
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-35}
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./deploy:/deploy:ro
+      - documents:/data/documents:ro
+      - ./backups:/backups
+    networks: [internal]
+
+volumes:
+  db-data:
+  documents:
+
+networks:
+  internal:

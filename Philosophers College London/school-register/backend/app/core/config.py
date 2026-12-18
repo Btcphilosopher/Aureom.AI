@@ -51,6 +51,22 @@ class Settings(BaseSettings):
 
     demo_mode: bool = True
 
+    def production_problems(self) -> list[str]:
+        """Settings that make a production deployment unsafe. Empty outside production."""
+        if self.environment != "production":
+            return []
+        defaults = Settings.model_fields
+        problems = []
+        if self.secret_key == defaults["secret_key"].default or len(self.secret_key) < 32:
+            problems.append("SECRET_KEY must be set to a random value of at least 32 characters")
+        if self.data_encryption_key == defaults["data_encryption_key"].default:
+            problems.append("DATA_ENCRYPTION_KEY must be set (32 random bytes, base64)")
+        if self.demo_mode:
+            problems.append("DEMO_MODE must be false")
+        if not self.enforce_mfa:
+            problems.append("ENFORCE_MFA must be true")
+        return problems
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
