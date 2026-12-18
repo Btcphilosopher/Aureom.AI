@@ -211,7 +211,7 @@ def capabilities(principal: Principal = Depends(require("ai.use"))):
     from app.core.config import get_settings
 
     return {"capabilities": assistant.CAPABILITIES, "llm_provider": get_settings().ai_llm_provider,
-            "prohibited": sorted(set(assistant.PROHIBITED.values()))}
+            "prohibited": sorted({label for _, label in assistant.PROHIBITED})}
 
 
 @router.post("/assistant/query")

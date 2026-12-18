@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import uuid
 from datetime import date
 
@@ -332,7 +333,10 @@ def add_consent(student_id: str, body: ConsentIn, principal: Principal = Depends
 def child_id_qr(student_id: str, principal: Principal = Depends(require("student.read")), db: Session = Depends(get_db)):
     """QR code for authorised administrative use. Encodes only the Child ID — no personal data."""
     s = load_student(db, principal, student_id)
-    svg = segno.make(s.child_id, error="m").svg_inline(scale=5, dark="#14213d")
+    buf = io.BytesIO()
+    # A standalone SVG document (with xmlns) so it renders as an <img> as well as inline.
+    segno.make(s.child_id, error="m").save(buf, kind="svg", scale=5, dark="#14213d", xmldecl=False, svgclass=None)
+    svg = buf.getvalue()
     return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
 
 

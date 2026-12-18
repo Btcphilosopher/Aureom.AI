@@ -92,3 +92,10 @@ def test_retention_and_access_review(client, as_user):
     assert client.get("/api/governance/retention", headers=h).status_code == 200
     review = client.get("/api/governance/access-review", headers=as_user("admin"))
     assert review.status_code == 200
+
+
+def test_assistant_capabilities_lists_prohibited_actions(client, as_user):
+    r = client.get("/api/assistant/capabilities", headers=as_user("head_ngp"))
+    assert r.status_code == 200
+    body = r.json()
+    assert "Changing academic grades" in body["prohibited"] and body["capabilities"]

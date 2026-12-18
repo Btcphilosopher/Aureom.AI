@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+/*
+ * Institutional palette: white workspace, graphite text, deep navy navigation, pale grey tables,
+ * restrained steel-blue accents, muted amber for warnings, red reserved for important alerts.
+ */
+@theme {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --color-navy-950: #0d1828;
+  --color-navy-900: #14233c;
+  --color-navy-800: #1c2f4f;
+  --color-navy-700: #273d63;
+  --color-navy-600: #3a5280;
+
+  --color-graphite-900: #191919;
+  --color-graphite-700: #3d4148;
+  --color-graphite-500: #666666;
+  --color-graphite-400: #8a8f98;
+  --color-graphite-300: #c2c2c2;
+
+  --color-table-50: #f7f8fa;
+  --color-table-100: #f0f2f5;
+  --color-rule: #e3e6eb;
+
+  --color-steel-50: #eef4fb;
+  --color-steel-100: #dce8f6;
+  --color-steel-600: #2f6aa8;
+  --color-steel-700: #24578d;
+  --color-steel-800: #1d4672;
+
+  --color-amber-50: #fdf6e7;
+  --color-amber-600: #a86b06;
+  --color-amber-700: #87560a;
+
+  --color-alert-50: #fcefef;
+  --color-alert-600: #b42628;
+  --color-alert-700: #921d1f;
+
+  --color-good-50: #ecf7ee;
+  --color-good-700: #1f6b2c;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-white text-graphite-900 antialiased;
+  font-size: 14px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.child-id {
+  @apply font-mono tracking-wide;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-steel-600);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .chart-bar {
+    fill: CanvasText;
+  }
+}
