@@ -113,7 +113,10 @@ jobs:
         run: |
           npm ci
           nohup npx vite --port 5173 --strictPort > "$RUNNER_TEMP/web.log" 2>&1 &
-          npx --yes wait-on@8 -t 120000 http://localhost:8000/api/health http://localhost:5173/login
+          for url in http://localhost:8000/api/health http://localhost:5173/login; do
+            for i in $(seq 1 60); do curl -fsS -o /dev/null "$url" && break; sleep 2; done
+            curl -fsS -o /dev/null "$url"
+          done
       - name: Run Playwright
         working-directory: ${{ env.PROJECT }}/e2e
         run: |
