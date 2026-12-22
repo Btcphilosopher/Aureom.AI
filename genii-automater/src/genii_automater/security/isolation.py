@@ -107,9 +107,26 @@ class NetworkGuard:
         host = (parts.hostname or "").lower()
         if not host or not self.host_allowed(host):
             raise PermissionDenied(f"'{host}' is not on this step's domain allowlist")
-        if resolve and host not in self.allowed_private and self._is_private(host, parts.port):
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+        if resolve and not self.private_allowed(host, port) and self._is_private(host, port):
             raise PermissionDenied(f"'{host}' is a private network address and is not in GENII_ALLOWED_PRIVATE_HOSTS")
         return url
+
+    def private_allowed(self, host: str, port: int) -> bool:
+        """Entries are ``host`` or, to open a single service, ``host:port``."""
+        return host in self.allowed_private or f"{host}:{port}" in self.allowed_private
+
+    def connect_address(self, host: str, port: int) -> tuple[str, int] | None:
+        """Resolve once, check, and return the address to connect to, so a second DNS answer cannot differ."""
+        host = host.lower().rstrip(".")
+        if not self.host_allowed(host):
+            return None
+        try:
+            infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+        except OSError:
+            return None
+        public = self.private_allowed(host, port) or all(ipaddress.ip_address(i[4][0]).is_global for i in infos)
+        return (str(infos[0][4][0]), port) if infos and public else None
 
     @staticmethod
     def _is_private(host: str, port: int | None) -> bool:

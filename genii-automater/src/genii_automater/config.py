@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     browser_engine: Literal["chromium", "firefox", "webkit"] = "chromium"
     browser_headless: bool = True
     browser_timeout_ms: int = 15_000
+    #: Corporate proxy the browser's traffic goes out through, as http://host:port.
+    browser_upstream_proxy: str | None = None
+    browser_max_sessions: int = 4
     #: Hosts on loopback/private networks that browser and API steps may reach.
     #: Everything private is refused unless listed, to stop workflow data steering requests inward.
     allowed_private_hosts: list[str] = Field(default_factory=list)
