@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
+
+from ..core.errors import Conflict
 
 
 class Database:
@@ -31,6 +34,25 @@ class Database:
 
         Base.metadata.create_all(self.engine)
 
+    def migrate(self, *, automatic: bool = True) -> str:
+        """Bring the schema up to date, or say that it is not when ``automatic`` is off. Returns the revision."""
+        from alembic import command
+        from alembic.runtime.migration import MigrationContext
+        from alembic.script import ScriptDirectory
+
+        config = alembic_config()
+        head = ScriptDirectory.from_config(config).get_current_head() or ""
+        with self.engine.connect() as c, c.begin():
+            if not self.is_sqlite:
+                c.execute(text("select pg_advisory_xact_lock(7216549)"))  # one migration at a time
+            if MigrationContext.configure(c).get_current_revision() == head:
+                return head
+            if not automatic:
+                raise Conflict("the database schema is not up to date; run 'genii-automater migrate' first")
+            config.attributes["connection"] = c
+            command.upgrade(config, "head")
+        return head
+
     @contextmanager
     def session(self) -> Iterator[Session]:
         """One short transaction: commits on success, rolls back on any error."""
@@ -39,6 +61,14 @@ class Database:
 
     def dispose(self) -> None:
         self.engine.dispose()
+
+
+def alembic_config() -> Any:
+    from alembic.config import Config
+
+    config = Config()
+    config.set_main_option("script_location", str(Path(__file__).parent / "migrations"))
+    return config
 
 
 def _configure_sqlite(dbapi_connection: Any, _record: Any) -> None:

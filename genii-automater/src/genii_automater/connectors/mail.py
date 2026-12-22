@@ -74,6 +74,12 @@ class ImapSmtpConnector(MailConnector):
     kind, title = "imap_smtp", "Mail account (IMAP and SMTP)"
     auth = "Username and password or app password, over TLS"
     config = ImapSmtpConfig
+
+    @property
+    def mail_abilities(self) -> set[str]:
+        c: ImapSmtpConfig = self.cfg
+        return ({"search", "save_draft"} if c.imap_host else set()) | ({"send"} if c.smtp_host else set())
+
     tested = "Sending tested against a local SMTP server. IMAP has not been tested against a real server."
 
     def provider(self) -> MailProvider:

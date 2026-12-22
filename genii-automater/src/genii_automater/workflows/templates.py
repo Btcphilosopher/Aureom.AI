@@ -47,7 +47,7 @@ def invoice_processing(
 
 
 def performance_reporting(
-    *, title: str = "Performance report", formats: list[str] | None = None, review: bool = False, from_folder: bool = False, email_to: list[str] | None = None,
+    *, title: str = "Performance report", formats: list[str] | None = None, review: bool = False, from_folder: bool = False, email_to: list[str] | None = None, account: str = "",
 ) -> WorkflowDefinition:  # fmt: skip
     b = Builder(title, "Consolidates workbooks, calculates performance against target and writes a report")
     if from_folder:
@@ -68,7 +68,7 @@ def performance_reporting(
         })  # fmt: skip
     if email_to:
         b.step("send", "email.send", "Send the report", params={
-            "to": email_to, "subject": f"{title} {{{{ today }}}}", "body": "Hello,\n\nThe latest report is attached.\n", "attachments": "{{ steps.report.reports }}",
+            "to": email_to, "subject": f"{title} {{{{ today }}}}", "body": "Hello,\n\nThe latest report is attached.\n", "attachments": "{{ steps.report.reports }}", "account": account,
         })  # fmt: skip
     b.output(
         workbook="{{ steps.report.workbook }}", reports="{{ steps.report.reports }}", totals="{{ steps.report.totals }}"
@@ -166,9 +166,9 @@ def web_form(
     return b.build()
 
 
-def email_replies(*, days: int = 14, name: str = "Prepare email replies") -> WorkflowDefinition:
+def email_replies(*, account: str = "", name: str = "Prepare email replies") -> WorkflowDefinition:
     b = Builder(name, "Finds messages that need a reply and prepares drafts. Nothing is sent")
-    b.step("search", "email.search", "Find messages that need a reply", params={"limit": 100})
+    b.step("search", "email.search", "Find messages that need a reply", params={"limit": 100, "account": account})
     b.step(
         "any",
         "condition",
@@ -180,7 +180,7 @@ def email_replies(*, days: int = 14, name: str = "Prepare email replies") -> Wor
         "email.replies",
         "Prepare the drafts",
         port="true",
-        params={"messages": "{{ steps.search.needs_reply }}"},
+        params={"messages": "{{ steps.search.needs_reply }}", "account": account},
     )
     b.step(
         "tell",

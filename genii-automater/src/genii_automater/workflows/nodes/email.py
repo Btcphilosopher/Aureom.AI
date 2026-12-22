@@ -83,14 +83,13 @@ class EmailDraft(Node[DraftParams]):
         full = draft.model_copy(update={"attachments": [str(ctx.path(a)) for a in draft.attachments]})
         saved, address = False, "drafts@localhost"
         try:
-            c = ctx.runtime.connectors.mail_account(ctx.org_id, p.account)
+            c = ctx.runtime.connectors.mail_account(ctx.org_id, p.account, able="save_draft")
             address = c.address
-            if not getattr(c.cfg, "smtp_host", "") or c.cfg.imap_host:  # a send-only account has no Drafts folder
-                await c.call(c.mail["save_draft"], draft.model_dump(), call_context(ctx))
-                saved = True
+            await c.call(c.mail["save_draft"], draft.model_dump(), call_context(ctx))
+            saved = True
         except NotConfigured:
-            if p.account:
-                raise
+            if p.account:  # an account that can only send has no Drafts folder; anything else is a mistake
+                address = ctx.runtime.connectors.mail_account(ctx.org_id, p.account, able="send").address
         path = ctx.new_file(f"{draft.subject or 'message'}.eml", "drafts")
         path.write_bytes(build_mime(full, address).as_bytes())
         return NodeResult({"message": draft.model_dump(), "file": ctx.rel(path), "saved": saved})
@@ -112,7 +111,7 @@ class EmailReplies(Node[RepliesParams]):
     typical_seconds = 8
 
     async def run(self, p: RepliesParams, ctx: StepContext) -> NodeResult:
-        c = ctx.runtime.connectors.mail_account(ctx.org_id, p.account)
+        c = ctx.runtime.connectors.mail_account(ctx.org_id, p.account, able="save_draft")
         out = []
         for i, raw in enumerate(p.messages, start=1):
             await ctx.progress(f"reply {i} of {len(p.messages)}")
@@ -145,7 +144,7 @@ class EmailSend(Node[DraftParams]):
     outputs = {"id": "Message id", "to": "Recipients"}
 
     async def preview(self, p: DraftParams, ctx: StepContext) -> dict[str, Any]:
-        c = ctx.runtime.connectors.mail_account(ctx.org_id, p.account)
+        c = ctx.runtime.connectors.mail_account(ctx.org_id, p.account, able="send")
         files = [{"file": ctx.rel(f), "size": f.stat().st_size} for f in ctx.paths(p.attachments)]
         return {"from": c.address, "to": p.to, "cc": p.cc, "subject": p.subject, "body": p.body, "attachments": files}
 
@@ -158,8 +157,6 @@ class EmailSend(Node[DraftParams]):
         return f"{ctx.scope.get('today', '')}:{draft_digest(draft)}"
 
     async def run(self, p: DraftParams, ctx: StepContext) -> NodeResult:
-        c = ctx.runtime.connectors.mail_account(ctx.org_id, p.account)
-        if "send" not in c.mail:
-            raise NotConfigured(f"'{c.name}' is a local folder and cannot send")
+        c = ctx.runtime.connectors.mail_account(ctx.org_id, p.account, able="send")
         out = await c.call(c.mail["send"], p.draft(ctx).model_dump(), call_context(ctx))
         return NodeResult({"id": out.get("id", ""), "to": p.to})

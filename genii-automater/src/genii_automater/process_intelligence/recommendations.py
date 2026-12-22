@@ -3,6 +3,7 @@ workflow it creates waits for its plan to be approved."""
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import re
 from datetime import timedelta
@@ -53,7 +54,7 @@ class ProcessIntelligence:
             self.observer.runs(identity.org_id, days=days),
             log if log is not None else self.observer.observed(identity.org_id, days=days),
         )
-        patterns = sequences(observed)
+        patterns = await asyncio.to_thread(sequences, observed)
         return {
             "days": days, "cases": {"runs": len(runs), "observed": len(observed)},
             "patterns": [_pattern(p) for p in patterns[:20]], "documents": document_types(observed) or self._documents(identity.org_id, days),

@@ -275,10 +275,10 @@ class Planner:
                 45,
             )
         if kind == "email_replies":
-            self._mail(identity, notes)
+            account = self._mail(identity, notes, "save_draft")
             notes.append("Drafts are saved for you to check. Nothing is sent.")
             return (
-                templates.email_replies(),
+                templates.email_replies(account=account),
                 {},
                 "Go through the inbox, find messages that expect a reply, and save a draft reply to each.",
                 notes,
@@ -287,12 +287,17 @@ class Planner:
         if kind == "report":
             title = " ".join(x for x in (found.period, found.subject or "performance", "report") if x).capitalize()
             recurring = found.schedule is not None
+            account = ""
             if found.emails and re.search(r"\bsend|\bemail|\bmail", text.lower()):
-                self._mail(identity, notes, sending=True)
+                account = self._mail(identity, notes, "send")
             else:
                 found.emails = []
             d = templates.performance_reporting(
-                title=title, review=found.review or recurring, from_folder=recurring, email_to=found.emails
+                title=title,
+                review=found.review or recurring,
+                from_folder=recurring,
+                email_to=found.emails,
+                account=account,
             )
             if found.review or recurring:
                 notes.append("The finished report waits in the approval queue for you.")
@@ -411,15 +416,16 @@ class Planner:
         sources.sort(key=lambda f: (not f.lower().endswith((".xlsx", ".csv", ".json")), f))
         return forms, sources
 
-    def _mail(self, identity: Identity, notes: list[str], *, sending: bool = False) -> None:
+    def _mail(self, identity: Identity, notes: list[str], able: str) -> str:
+        """The account to use, named in the plan so that a later connection cannot change it."""
         try:
-            c = self.rt.connectors.mail_account(identity.org_id)
-            if sending and "send" not in c.mail:
-                notes.append(f"The mail account '{c.name}' cannot send. Connect one that can before running this.")
+            c = self.rt.connectors.mail_account(identity.org_id, able=able)
         except GeniiError as exc:
-            notes.append(
-                f"{exc.message[:1].upper()}{exc.message[1:]}. Connect a mail account under Integrations before running this."
-            )
+            what = "Name one in the email steps" if "say which" in exc.message else "Connect one under Integrations"
+            notes.append(f"{exc.message[:1].upper()}{exc.message[1:]}. {what} before running this.")
+            return ""
+        notes.append(f"Uses the mail account '{c.name}' ({c.address}).")
+        return c.name
 
     def _needs(self, identity: Identity, name: str, notes: list[str]) -> None:
         try:

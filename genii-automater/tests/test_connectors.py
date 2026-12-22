@@ -426,6 +426,21 @@ async def test_unconfigured_services_say_so(local: Office) -> None:
         local.rt.connectors.add(local.org, "u", "ms", "microsoft365", {"tenant": "x"})
 
 
+async def test_the_mail_account_that_fits_the_job_is_used(
+    local: Office, business: TestEnvironment, tmp_path: Path
+) -> None:
+    add = local.rt.connectors.add
+    add(local.org, "u", "out", "imap_smtp", business.mail_connector())  # can only send
+    add(local.org, "u", "box", "maildir", {"address": "ops@northgate.example", "path": str(tmp_path / "box")})
+    pick = local.rt.connectors.mail_account
+    assert pick(local.org).name == "box" and pick(local.org, able="send").name == "out"
+    with pytest.raises(NotConfigured, match="'out' is not set up to read mail"):
+        pick(local.org, "out")
+    add(local.org, "u", "box2", "maildir", {"address": "sales@northgate.example", "path": str(tmp_path / "box2")})
+    with pytest.raises(NotConfigured, match="say which mail account to use: box, box2"):
+        pick(local.org, able="save_draft")
+
+
 # --- office suites, against a simulation of the published API ---
 
 

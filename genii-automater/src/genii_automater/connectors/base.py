@@ -101,6 +101,11 @@ class Connector(ABC):
         self.limit = RateLimit(*self.rate)
 
     @property
+    def mail_abilities(self) -> set[str]:
+        """What this account can do as it is set up: search, save_draft, send."""
+        return set(self.mail)
+
+    @property
     def address(self) -> str:
         """The mail address messages are sent from, for connectors that handle mail."""
         return ""

@@ -109,7 +109,7 @@ class ReadDocument(Node[FileParams]):
             ctx, path, doc.sha256, kind.type, kind.confidence, {"pages": doc.pages, "warnings": warnings}
         )
         return NodeResult({
-            "text": doc.text[:200_000], "tables": [{"name": t.name, "rows": t.rows[:500]} for t in doc.tables], "pages": doc.pages,
+            "text": doc.text[:200_000], "tables": [{"sheet": t.sheet, "page": t.page, "rows": t.rows[:500]} for t in doc.tables], "pages": doc.pages,
             "type": kind.type, "type_confidence": kind.confidence, "method": doc.method, "summary": summarise_text(doc.text), "warnings": warnings,
         })  # fmt: skip
 

@@ -162,10 +162,19 @@ _INJECTION = re.compile(
 
 
 def find_embedded_instructions(text: str) -> list[str]:
-    """Excerpts of external content that try to instruct an automated reader."""
-    return [text[max(0, m.start() - 20) : m.end() + 60].replace("\n", " ").strip() for m in _INJECTION.finditer(text)][
-        :5
-    ]
+    """Passages of external content that try to instruct an automated reader, each quoted once and in whole words."""
+    spans: list[list[int]] = []
+    for m in _INJECTION.finditer(text):
+        start = max((text.rfind(c, 0, m.start()) for c in ".!?\n"), default=-1) + 1
+        start = max(start, text.find(" ", max(0, m.start() - 80), m.start()) + 1 if m.start() - start > 80 else start)
+        end = min((e for c in ".!?\n" if (e := text.find(c, m.end())) >= 0), default=len(text) - 1) + 1
+        if end - m.end() > 80:
+            end = text.rfind(" ", m.end(), m.end() + 80) if " " in text[m.end() : m.end() + 80] else m.end() + 80
+        if spans and start <= spans[-1][1] + 40:
+            spans[-1][1] = max(end, spans[-1][1])
+        else:
+            spans.append([start, end])
+    return [" ".join(text[a:b].split())[:300] for a, b in spans[:5]]
 
 
 def wrap_untrusted(text: str, source: str) -> str:

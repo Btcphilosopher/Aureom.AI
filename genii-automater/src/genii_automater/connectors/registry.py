@@ -94,23 +94,36 @@ class ConnectorRegistry:
         self._live[(org_id, name)] = (stamp, connector)
         return connector
 
-    def mail_account(self, org_id: str, name: str = "") -> Connector:
-        """The named mail connector, or the only one there is."""
+    def mail_account(self, org_id: str, name: str = "", *, able: str = "search") -> Connector:
+        """The named mail connector, or the only one set up for what is needed: search, save_draft or send."""
+        doing = {"search": "read mail", "save_draft": "save drafts", "send": "send mail"}[able]
         if name:
             c = self.get(org_id, name)
             if not c.mail:
                 raise ValidationFailed(f"connector '{name}' does not handle mail")
+            if able not in c.mail_abilities:
+                raise NotConfigured(f"the mail account '{name}' is not set up to {doing}")
             return c
         with self.db.session() as s:
             rows = s.execute(
                 select(ConnectorConfig.name, ConnectorConfig.kind).where(ConnectorConfig.org_id == org_id)
             ).all()
-        names = [r.name for r in rows if KINDS[r.kind].mail]
-        if len(names) != 1:
-            raise NotConfigured(
-                "no mail account is connected" if not names else f"say which mail account to use: {', '.join(names)}"
-            )
-        return self.get(org_id, names[0])
+        accounts = [r.name for r in rows if KINDS[r.kind].mail]
+        if not accounts:
+            raise NotConfigured("no mail account is connected")
+        fit = []
+        for n in accounts:
+            try:
+                c = self.get(org_id, n)
+            except GeniiError:
+                continue  # its credentials are missing, so it cannot do anything
+            if able in c.mail_abilities:
+                fit.append(c)
+        if not fit:
+            raise NotConfigured(f"no connected mail account is set up to {doing}")
+        if len(fit) > 1:
+            raise NotConfigured(f"say which mail account to use: {', '.join(c.name for c in fit)}")
+        return fit[0]
 
     async def check(self, org_id: str, user_id: str, name: str) -> dict[str, Any]:
         try:

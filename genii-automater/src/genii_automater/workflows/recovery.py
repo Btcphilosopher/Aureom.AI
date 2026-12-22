@@ -77,6 +77,16 @@ def apply_retention(rt: Runtime, days: int | None = None) -> dict[str, Any]:
                 a.preview, a.response = {"removed": "retention period ended"}, None
             ex.inputs, ex.outputs, ex.output_dir = {}, None, None
             removed[ex.org_id] = removed.get(ex.org_id, 0) + 1
+        # Files prepared by single requests outside a workflow, kept in runs/direct-<user>.
+        for folder in rt.settings.workspaces_dir.glob("*/*/runs/direct-*"):
+            for f in folder.rglob("*"):
+                if f.is_file() and f.stat().st_mtime < limit.timestamp():
+                    f.unlink()
+        s.execute(
+            delete(DocumentRecord).where(
+                DocumentRecord.execution_id.startswith("direct-"), DocumentRecord.created_at < limit
+            )
+        )
         s.execute(delete(Notification).where(Notification.created_at < limit))
         s.execute(delete(ProcessEvent).where(ProcessEvent.ended_at < limit))
         for org_id, n in removed.items():
