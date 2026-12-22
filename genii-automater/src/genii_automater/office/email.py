@@ -243,7 +243,7 @@ class ImapSmtpProvider:
             _, data = conn.uid("SEARCH", *criteria)
             out = []
             for uid in reversed((data[0] or b"").split()):
-                _, parts = conn.uid("FETCH", uid, "(BODY.PEEK[] FLAGS)")
+                _, parts = conn.uid("FETCH", uid.decode(), "(BODY.PEEK[] FLAGS)")
                 body = next((p[1] for p in parts if isinstance(p, tuple)), None)
                 if body is None:
                     continue

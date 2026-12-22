@@ -73,7 +73,7 @@ def supplier_form_pdf(path: Path) -> Path:
     doc.set_metadata({"title": "Supplier Registration", "author": "Northgate Procurement (fictional)"})
     page.insert_text((50, 60), "Supplier Registration", fontsize=20, fontname="hebo")
     page.insert_text((50, 78), "Northgate Procurement. Fields marked * are required.", fontsize=9, fontname="helv")
-    y = 108
+    y: float = 108
 
     def heading(text: str) -> None:
         nonlocal y
@@ -88,7 +88,7 @@ def supplier_form_pdf(path: Path) -> Path:
         w = pymupdf.Widget()
         w.field_name, w.field_label = name, ""
         w.rect = pymupdf.Rect(225, y, 225 + width, y + height)
-        w.border_color, w.border_width, w.text_fontsize = (0.6, 0.65, 0.7), 0.7, 9.5
+        w.border_color, w.border_width, w.text_fontsize = (0.6, 0.65, 0.7), 0.7, 9.5  # type: ignore[assignment]
         w.field_type = {
             "text": pymupdf.PDF_WIDGET_TYPE_TEXT,
             "select": pymupdf.PDF_WIDGET_TYPE_COMBOBOX,

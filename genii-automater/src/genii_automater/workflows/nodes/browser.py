@@ -14,8 +14,8 @@ from ...browser import navigator, web_forms
 from ...browser.interaction import Target
 from ...browser.manager import domain_of
 from ...browser.session import BrowserSession
-from ...browser.verification import Expectation, verify
-from ...core.errors import NotConfigured, ValidationFailed
+from ...browser.verification import Expectation, confirm
+from ...core.errors import GeniiError, NotConfigured, OutcomeUnknown, ValidationFailed
 from ...forms.ontology import normalise
 from ...security.audit import canonical
 from ...security.permissions import Level, Scope
@@ -38,6 +38,10 @@ async def session(p: Site, ctx: StepContext) -> AsyncIterator[BrowserSession]:
         ctx.runtime.browser_sessions[ctx.execution_id] = s
         try:
             yield s
+        except GeniiError as exc:
+            if shot := exc.detail.pop("screenshot", None):  # people see workspace paths, never the server's own
+                exc.detail["screenshots"] = [ctx.rel(shot)]
+            raise
         finally:
             ctx.runtime.browser_sessions.pop(ctx.execution_id, None)
 
@@ -50,7 +54,7 @@ def evidence(s: BrowserSession, ctx: StepContext) -> dict[str, Any]:
     r = s.report()
     return {
         "screenshots": [ctx.rel(x) for x in r.screenshots], "blocked_hosts": r.blocked_hosts,
-        "actions": [a.model_dump(mode="json") for a in r.actions],
+        "actions": [a.model_dump(mode="json") | ({"screenshot": ctx.rel(a.screenshot)} if a.screenshot else {}) for a in r.actions],
     }  # fmt: skip
 
 
@@ -146,7 +150,7 @@ async def perform(
         if step.action == "open":
             await navigator.goto(s, step.value)
         elif step.action == "wait_for":
-            await verify(s, Expectation(text=step.value))
+            await confirm(s, Expectation(text=step.value))
         elif step.action == "screenshot":
             await s.screenshot(step.value or f"step-{i + 1}", full_page=True)
         elif step.action == "read_table":
@@ -191,7 +195,7 @@ class BrowserAction(Node[ActionParams]):
         async with session(p, ctx) as s:
             await navigator.goto(s, p.url)
             out = await perform(s, p.steps, ctx)
-            confirmed = await verify(s, p.expect) if p.expect else {}
+            confirmed = await confirm(s, p.expect) if p.expect else {}
             text = await ui.page_text(s)
             await s.screenshot("end", full_page=True)
             return NodeResult({**out, "text": text, "url": s.page.url, "expectation": confirmed, **evidence(s, ctx)})
@@ -219,18 +223,18 @@ class BrowserCommit(Node[CommitParams]):
         }
 
     async def run(self, p: CommitParams, ctx: StepContext) -> NodeResult:
-        from ...core.errors import GeniiError, OutcomeUnknown
-
         async with session(p, ctx) as s:
             await navigator.goto(s, p.url)
             await perform(s, p.steps[:-1], ctx)
             await s.screenshot("before-commit", full_page=True)
             await perform(s, p.steps[-1:], ctx, commit_last=True)
             try:
-                confirmed = await verify(s, p.expect)
+                confirmed = await confirm(s, p.expect)
             except GeniiError as exc:
+                await s.screenshot("unconfirmed", full_page=True)
                 raise OutcomeUnknown(
-                    f"the button was pressed, but the expected result was not seen: {exc.message}"
+                    f"the button was pressed, but the expected result was not seen: {exc.message}",
+                    screenshots=evidence(s, ctx)["screenshots"],
                 ) from exc
             await s.screenshot("after-commit", full_page=True)
             return NodeResult({"url": s.page.url, "expectation": confirmed, **evidence(s, ctx)})
@@ -315,6 +319,7 @@ class PrepareWebForm(Node[PrepareFormParams]):
                 stay_on_page=p.stay_on_page,
             )
             proof = evidence(s, ctx)
+        done.screenshots = [ctx.rel(x) for x in done.screenshots]
         blocking = [q for q in questions(done.draft) if q["required"] or q["status"] in ("review", "conflict")]
         if blocking and p.ask and not ctx.test_mode:
             raise NeedInput(
@@ -363,7 +368,7 @@ class SubmitWebForm(Node[SubmitFormParams]):
         return {
             "website": p.prepared.url, "form": d.form.form_name, "subject": d.subject, "button": p.prepared.submit_button, "values": summary_rows(d),
             "attestations": attestations(d), "warnings": [i.message for i in d.issues], "already_filled": p.prepared.already_filled,
-            "screenshots": [ctx.rel(x) for x in p.prepared.screenshots],
+            "screenshots": p.prepared.screenshots,
         }  # fmt: skip
 
     def commit_key(self, p: SubmitFormParams, ctx: StepContext) -> str | None:

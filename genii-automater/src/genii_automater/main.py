@@ -286,6 +286,7 @@ def approvals_answer(
         a = desk.rt.approvals.get(desk.who.org_id, approval_id)
         show_request(a)
         given = json.loads(answers) if answers else {}
+        decision: tuple[bool, str, dict[str, Any]]
         if reject:
             decision = (False, reject, {})
         elif approve or answers:
@@ -392,7 +393,7 @@ def train_matcher(epochs: int = 0) -> None:
 
     s = get_settings()
     s.ensure_dirs()
-    kw = {"epochs": epochs} if epochs else {}
+    kw: dict[str, Any] = {"epochs": epochs} if epochs else {}
     print(json.dumps(train(s.home / "models" / "label-encoder.pt", **kw), indent=2, default=str))
 
 

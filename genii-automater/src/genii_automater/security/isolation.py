@@ -8,7 +8,6 @@ import re
 import shutil
 import socket
 from pathlib import Path
-from typing import Any
 from urllib.parse import urlsplit
 
 from ..core.errors import NotFound, PermissionDenied
@@ -182,13 +181,3 @@ def wrap_untrusted(text: str, source: str) -> str:
     body = re.sub(r"</?\s*untrusted[^>]*>", "[tag removed]", text, flags=re.I)
     label = re.sub(r"[^\w.\- ]", "_", source)[:120]
     return f'<untrusted_content source="{label}">\n{body}\n</untrusted_content>'
-
-
-def spreadsheet_safe(value: Any) -> Any:
-    """Neutralise text a spreadsheet would run as a formula (CSV/formula injection)."""
-    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
-        try:
-            float(value)
-        except ValueError:
-            return "'" + value
-    return value

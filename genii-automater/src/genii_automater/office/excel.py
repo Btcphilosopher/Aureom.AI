@@ -127,7 +127,7 @@ def read_table(path: Path, sheet: str | None = None) -> pd.DataFrame:
         if head is None:
             continue
         cols = [(i, str(v).strip()) for i, v in enumerate(rows[head]) if v not in (None, "")]
-        data = []
+        data: list[list[Any]] = []
         for r in rows[head + 1 :]:
             values = [r[i] if i < len(r) else None for i, _ in cols]
             if all(v in (None, "") for v in values):

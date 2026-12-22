@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from typing import Literal, cast
 
 from .validation import _squash
+
+FileKind = Literal["pdf", "docx", "xlsx", "pptx"]
 
 _DAYS = {"sunday": 0, "monday": 1, "tuesday": 2, "wednesday": 3, "thursday": 4, "friday": 5, "saturday": 6}
 _DAY = "|".join(_DAYS)
@@ -47,7 +50,7 @@ class Interpretation:
     emails: list[str] = field(default_factory=list)
     submit: bool = False
     review: bool = False
-    convert_to: str = "pdf"
+    convert_to: FileKind = "pdf"
     subject: str = ""
     period: str = ""
 
@@ -70,7 +73,8 @@ def interpret(instruction: str) -> Interpretation:
         re.search(r"for (my )?(approval|review)|let me (check|review|approve)|before (it|they) (is|are) sent", text)
     )
     if m := re.search(r"\b(?:to|into|as) (?:an? )?(pdf|word|docx|excel|xlsx|powerpoint|pptx)\b", text):
-        out.convert_to = {"word": "docx", "excel": "xlsx", "powerpoint": "pptx"}.get(m[1], m[1])
+        kinds: dict[str, FileKind] = {"word": "docx", "excel": "xlsx", "powerpoint": "pptx", "pdf": "pdf"}
+        out.convert_to = kinds.get(m[1], cast(FileKind, m[1]))
     if m := re.search(r"\b(daily|weekly|monthly|quarterly|annual)\b", text):
         out.period = m[1]
     if m := re.search(r"\b(sales|management|operational|operations|performance|financial|expense)\b", text):

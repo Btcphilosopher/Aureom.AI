@@ -106,3 +106,4 @@ packages = ["genii_automater"]
 mypy_path = "src"
 ignore_missing_imports = true
 check_untyped_defs = true
+plugins = ["pydantic.mypy"]

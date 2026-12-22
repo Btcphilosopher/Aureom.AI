@@ -331,7 +331,7 @@ def ask_person(a: dict[str, Any]) -> tuple[bool, str, dict[str, Any]]:
         return ask_questions(a["preview"])
     if not click.confirm("Approve exactly this?", default=False):
         return False, click.prompt("Reason"), {}
-    given = {}
+    given: dict[str, bool | str] = {}
     for d in a["preview"].get("attestations") or []:
         if d["type"] == "checkbox":
             given[d["field"]] = click.confirm(f"Declaration: {d['wording']}\nDo you declare this?", default=False)

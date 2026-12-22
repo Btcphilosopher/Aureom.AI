@@ -146,7 +146,7 @@ class UpdateSpreadsheet(Node[UpdateSheetParams]):
 
     async def verify(self, p: UpdateSheetParams, result: NodeResult, ctx: StepContext) -> list[Check]:
         now = self._current(p, ctx)
-        wrong = [c for c in now if str(c["before"]) != str(json_value(excel.spreadsheet_safe(c["after"])))]
+        wrong = [c for c in now if str(c["before"]) != str(json_value(c["after"]))]
         return [Check("every changed cell holds its new value", not wrong, wrong or None)]
 
     async def undo(self, undo: dict[str, Any], ctx: StepContext) -> str:
@@ -165,7 +165,7 @@ class PerformanceParams(Params):
     actual: str | None = Field(None, description="Column with the results; found automatically when empty")
     target: str | None = None
     currency: str = "GBP"
-    formats: list[Literal["docx", "pdf", "pptx"]] = Field(default_factory=lambda: ["docx", "pdf"])
+    formats: list[Literal["docx", "pdf", "pptx"]] = ["docx", "pdf"]
 
 
 @register
@@ -215,7 +215,7 @@ class ReportParams(Params):
     title: str
     subtitle: str = ""
     blocks: list[Block] = Field(min_length=1)
-    formats: list[Literal["docx", "pdf", "pptx"]] = Field(default_factory=lambda: ["docx"])
+    formats: list[Literal["docx", "pdf", "pptx"]] = ["docx"]
 
 
 @register
@@ -257,7 +257,7 @@ class PdfPages(Node[PdfParams]):
 
 class AuditReportParams(Params):
     title: str = "Audit report"
-    formats: list[Literal["docx", "pdf"]] = Field(default_factory=lambda: ["pdf"])
+    formats: list[Literal["docx", "pdf"]] = ["pdf"]
 
 
 @register

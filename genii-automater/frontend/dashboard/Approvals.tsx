@@ -84,7 +84,7 @@ function Decide({ request, onDone }: { request: Approval; onDone?: () => void })
 
 function Answer({ request, onDone }: { request: Approval; onDone?: () => void }) {
   const questions = (request.preview.fields as Question[]) ?? []
-  const { fields: _, summary, message, ...context } = request.preview
+  const { fields: _, ledger: _ledger, attempt: _attempt, summary, message, ...context } = request.preview
   const [answers, setAnswers] = useState<Dict>(() => Object.fromEntries(questions.filter((q) => q.found !== null && q.found !== undefined && q.found !== '').map((q) => [q.name, q.found])))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [stopping, setStopping] = useState(false)

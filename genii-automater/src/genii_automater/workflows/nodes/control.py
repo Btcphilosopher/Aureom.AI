@@ -301,8 +301,9 @@ class Transform(Node[TransformParams]):
         if p.where:
             rows = [r for r in rows if test_group(p.where, {**ctx.scope, "item": r})[0]]
         if p.sort_by:
-            present = [r for r in rows if _field(r, p.sort_by) is not None]
-            rows = sorted(present, key=lambda r: _field(r, p.sort_by), reverse=p.descending) + [
+            by = p.sort_by
+            present = [r for r in rows if _field(r, by) is not None]
+            rows = sorted(present, key=lambda r: _field(r, by), reverse=p.descending) + [
                 r for r in rows if r not in present
             ]
         rows = rows[: p.limit] if p.limit else rows

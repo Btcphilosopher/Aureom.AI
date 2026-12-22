@@ -389,7 +389,7 @@ def _flat_pdf_fields(pdf: Any) -> list[FormField]:
                     name=name, label=label, type=kind, required=bool(_REQUIRED_MARK.search(raw)), page=page.number + 1,
                     date_format=hint.group() if hint else ("dd/mm/yyyy" if kind == FieldType.DATE else None),
                     attestation=is_attestation(label, kind),
-                    locator={"kind": "rect", "page": page.number, "rect": [round(v, 2) for v in r]},
+                    locator={"kind": "rect", "page": page.number, "rect": [round(v, 2) for v in (r.x0, r.y0, r.x1, r.y1)]},
                 )
             )  # fmt: skip
     return fields

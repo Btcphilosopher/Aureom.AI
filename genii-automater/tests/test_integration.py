@@ -108,6 +108,7 @@ async def test_a_web_form_is_prepared_approved_and_submitted(
     assert ex["state"] == "completed", ex["error"]
     assert len(business.state.registrations) == before + 1
     assert ex["outputs"]["reference"] in str(business.state.registrations)
+    assert str(office.settings.home) not in str([ask["preview"], ex])  # where files live on the server stays private
     await office.dispatcher.stop()
     await office.rt.close()
 

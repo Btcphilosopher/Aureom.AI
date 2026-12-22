@@ -112,10 +112,10 @@ class _Run:
         try:
             while True:
                 state, values = await self._attempt()
-                if state.waiting and (done := self._park(state)) is None:
-                    continue  # a decision arrived while other steps were still running
-                elif state.waiting:
-                    return await self._published(done)
+                if state.waiting:
+                    if (parked := self._park(state)) is None:
+                        continue  # a decision arrived while other steps were still running
+                    return await self._published(parked)
                 return await self._published(self._finish(state, values))
         finally:
             heartbeat.cancel()
@@ -385,7 +385,8 @@ class _Run:
         self.engine.steps.save(self.ex.id, key, spec, state=StepState.RUNNING, started_at=(done.started_at if done else None) or utcnow(), progress=f"0 of {len(p.items)}")  # fmt: skip
         gate = asyncio.Semaphore(p.parallel)
         finished = 0
-        assert spec.body is not None
+        body = spec.body
+        assert body is not None
 
         async def one(i: int, item: Any) -> dict[str, Any]:
             nonlocal finished
@@ -393,14 +394,14 @@ class _Run:
                 if self.stopping:
                     raise _Stop
                 inner = {**scope, "item": item, "index": i}
-                steps = await self._graph(spec.body, inner, f"{key}[{i}]/")  # type: ignore[arg-type]
+                steps = await self._graph(body, inner, f"{key}[{i}]/")  # type: ignore[arg-type]
                 finished += 1
                 self.engine.steps.save(self.ex.id, key, spec, progress=f"{finished} of {len(p.items)}")
                 collect = spec.params.get("collect")
                 value = (
                     resolve(collect, {**inner, "steps": steps})
                     if collect is not None
-                    else {n.id: steps.get(n.id) for n in spec.body.nodes}
+                    else {n.id: steps.get(n.id) for n in body.nodes}
                 )  # type: ignore[union-attr]
                 return {"ok": True, "result": value}
 

@@ -68,7 +68,7 @@ class DocumentContent:
 
 def _text_lines(text: str) -> list[Line]:
     """Lay plain text on a character grid; runs of two or more spaces, tabs or pipes separate cells."""
-    lines = []
+    lines: list[Line] = []
     for n, raw in enumerate(text.splitlines()):
         if not raw.strip():
             continue
@@ -166,7 +166,7 @@ def _load_docx(doc: DocumentContent) -> None:
     from docx.table import Table
 
     d = Document(str(doc.path))
-    out = []
+    out: list[Any] = []
     for block in d.iter_inner_content():
         if isinstance(block, Table):
             rows = [[c.text.strip() for c in row.cells] for row in block.rows]
@@ -186,7 +186,7 @@ def _load_xlsx(doc: DocumentContent) -> None:
 
     wb = load_workbook(doc.path, data_only=True, read_only=True)
     try:
-        lines = []
+        lines: list[str] = []
         for ws in wb.worksheets:
             rows = [list(r) for r in ws.iter_rows(values_only=True) if any(v not in (None, "") for v in r)]
             if rows:

@@ -234,7 +234,7 @@ class ExtractInvoices(Node[InvoiceParams]):
 class RegisterParams(Params):
     invoices: list[dict[str, Any]] = Field(min_length=1)
     name: str = "Invoice register"
-    formats: list[Literal["docx", "pdf"]] = Field(default_factory=lambda: ["docx", "pdf"])
+    formats: list[Literal["docx", "pdf"]] = ["docx", "pdf"]
 
 
 @register

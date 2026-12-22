@@ -174,7 +174,8 @@ class ProcessIntelligence:
             })  # fmt: skip
         waits: dict[tuple[str, str], list[float]] = {}
         for i, name, asked, answered in decided:
-            waits.setdefault((i, name), []).append((answered - asked).total_seconds())
+            if answered is not None:
+                waits.setdefault((i, name), []).append((answered - asked).total_seconds())
         for (i, name), seconds in waits.items():
             typical = sorted(seconds)[len(seconds) // 2]
             if len(seconds) >= 3 and typical > 4 * 3600:

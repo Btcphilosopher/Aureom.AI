@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import select, update
 
@@ -26,7 +26,7 @@ class Scheduler:
     def __init__(self, runtime: Runtime, orchestrator: Orchestrator) -> None:
         self.rt, self.orc = runtime, orchestrator
         self._task: asyncio.Task[None] | None = None
-        self._cleaned = None  # type: ignore[var-annotated]
+        self._cleaned: datetime | None = None
 
     def start(self) -> None:
         self._task = asyncio.create_task(self._loop())

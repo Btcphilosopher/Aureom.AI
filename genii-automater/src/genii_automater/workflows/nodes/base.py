@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -110,7 +111,7 @@ class Node[P: Params](ABC):
     ports: ClassVar[tuple[str, ...]] = ("default",)
     #: Settings holding references the node resolves itself, item by item.
     deferred: ClassVar[tuple[str, ...]] = ()
-    params: ClassVar[type[Params]]
+    params: ClassVar[builtins.type[Params]]
     outputs: ClassVar[dict[str, str]] = {}
     #: Rough time in seconds, used for the estimate shown before a run.
     typical_seconds: ClassVar[float] = 2.0

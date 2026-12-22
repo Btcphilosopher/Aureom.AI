@@ -143,7 +143,8 @@ class Planner:
         notes: list[str] = []
         if unsupported_schedule(text):
             notes.append("Schedules such as 'every other week' are not supported, so no schedule was set.")
-        definition, defaults, by, manual = None, {}, "", None
+        definition, by, manual = None, "", None
+        defaults: dict[str, Any] = {}
         explanation = ""
         if self.rt.router.available:
             try:
@@ -406,7 +407,8 @@ class Planner:
     @staticmethod
     def _sort_forms(files: list[str], workspace: Any) -> tuple[list[str], list[str]]:
         """Tell blank forms from the source of information by looking at them, not by their names."""
-        forms, sources = [], []
+        forms: list[str] = []
+        sources: list[str] = []
         for f in files:
             path = workspace.resolve(f)
             try:

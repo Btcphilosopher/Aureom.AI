@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+import time
+from typing import Any, Self
 
-from pydantic import BaseModel, Field
+from playwright.async_api import Error as PageError
+from pydantic import BaseModel, Field, model_validator
 
-from ..core.errors import NotFound
+from ..core.errors import NotFound, VerificationFailed
 from .interaction import Target, locate, page_text
 from .session import BrowserSession
 
@@ -42,6 +44,14 @@ class Expectation(BaseModel):
     element: Target | None = None
     no_errors: bool = Field(False, description="No validation message is visible")
 
+    @model_validator(mode="after")
+    def _something(self) -> Self:
+        if not (self.url_contains or self.text or self.element or self.no_errors):
+            raise ValueError(
+                "say what must be true on the page: an address, a text, an element, or that no error is shown"
+            )
+        return self
+
 
 async def verify(session: BrowserSession, expected: Expectation) -> dict[str, Any]:
     checks: list[dict[str, Any]] = []
@@ -65,3 +75,19 @@ async def verify(session: BrowserSession, expected: Expectation) -> dict[str, An
         errors = await validation_errors(session)
         checks.append({"check": "no validation messages", "ok": not errors, "found": errors})
     return {"ok": bool(checks) and all(c["ok"] for c in checks), "checks": checks, "url": session.page.url}
+
+
+async def confirm(session: BrowserSession, expected: Expectation) -> dict[str, Any]:
+    """Wait until the page is as expected. It is an error if that does not happen in time."""
+    deadline = time.monotonic() + session.timeout_ms / 1000
+    while True:
+        try:
+            found = await verify(session, expected)
+        except PageError:  # the page was replaced while it was being read
+            found = {"ok": False, "checks": [{"check": "the page has finished loading", "ok": False}]}
+        if found["ok"]:
+            return found
+        if time.monotonic() >= deadline:
+            unmet = "; ".join(c["check"] for c in found["checks"] if not c["ok"])
+            raise VerificationFailed(f"the page did not show what was expected: {unmet}", checks=found["checks"])
+        await session.page.wait_for_timeout(150)
