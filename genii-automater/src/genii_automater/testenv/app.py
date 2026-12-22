@@ -488,6 +488,34 @@ class TestEnvironment:
         self._thread = threading.Thread(target=self._server.run, daemon=True)
         self._smtp: Any = None
 
+    def crm_connector(self, secret: str = "crm") -> dict[str, Any]:
+        """Settings that connect the REST adapter to this CRM."""
+        fields = [
+            {"name": "company_name", "label": "Company name"}, {"name": "registration_number", "label": "Company registration number"},
+            {"name": "address", "label": "Registered office address"}, {"name": "contact_name", "label": "Contact name"},
+            {"name": "email", "label": "Email address", "type": "email"}, {"name": "phone", "label": "Telephone", "type": "phone"},
+        ]  # fmt: skip
+        needed = {"company_name", "registration_number", "email"}
+        return {
+            "base_url": self.url, "category": "CRM", "auth": {"type": "bearer", "token": f"secret://{secret}"}, "check": "list_customers",
+            "operations": {
+                "list_customers": {"method": "GET", "path": "/crm/api/customers", "description": "Find customers"},
+                "get_customer": {"method": "GET", "path": "/crm/api/customers/{id}", "description": "Read one customer"},
+                "create_customer": {
+                    "method": "POST", "path": "/crm/api/customers", "description": "Add a customer", "key": ["registration_number"], "undo": "delete_customer",
+                    "fields": [{**f, "required": f["name"] in needed} for f in fields],
+                },
+                "update_customer": {
+                    "method": "PATCH", "path": "/crm/api/customers/{id}", "description": "Change a customer", "key": ["registration_number"],
+                    "fields": fields,
+                },
+                "delete_customer": {"method": "DELETE", "path": "/crm/api/customers/{id}", "description": "Remove a customer"},
+            },
+        }  # fmt: skip
+
+    def mail_connector(self, address: str = "operations@northgate.example") -> dict[str, Any]:
+        return {"address": address, "smtp_host": "127.0.0.1", "smtp_port": self.smtp_port, "smtp_security": "none"}
+
     async def handle_DATA(self, server: Any, session: Any, envelope: Any) -> str:
         self.state.mail.append(message_from_bytes(envelope.content, policy=policy.default))
         return "250 Message accepted for delivery"

@@ -66,7 +66,12 @@ def line_chart(path: Path, title: str, labels: list[str], series: dict[str, list
         ax.plot(len(ys) - 1, ys[-1], "o", color=SERIES[i], markersize=7, markeredgecolor="white", markeredgewidth=1.6)
     ax.yaxis.grid(True, color=GRID, linewidth=0.8)
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{prefix}{compact(v)}"))
-    ax.set_ylim(bottom=0)
+    values = [v for ys in series.values() for v in ys]
+    if values and min(values) > 0.6 * max(values):  # movement would be invisible against a zero baseline
+        pad = (max(values) - min(values)) * 0.25 or max(values) * 0.05
+        ax.set_ylim(min(values) - pad, max(values) + pad)
+    else:
+        ax.set_ylim(bottom=min(0, *values))
     ax.set_xticks(list(x), labels)
     ax.margins(x=0.03)
     if len(series) > 1:

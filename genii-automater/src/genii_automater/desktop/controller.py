@@ -104,9 +104,17 @@ class X11Backend:
         self._home = tempfile.TemporaryDirectory(prefix="genii-desktop-", ignore_cleanup_errors=True)
         if not self._private:
             return
+        try:
+            self._start_display()
+        except BaseException:
+            self.stop()  # leave nothing running behind a failed start
+            raise
+
+    def _start_display(self) -> None:
         read, write = os.pipe()
         self._spawn(
-            ["Xvfb", "-displayfd", str(write), "-screen", "0", f"{self._size}x24", "-nolisten", "tcp"],
+            # Without -noreset the server restarts when its last client leaves, which can cut off the window manager.
+            ["Xvfb", "-displayfd", str(write), "-screen", "0", f"{self._size}x24", "-nolisten", "tcp", "-noreset"],
             pass_fds=(write,),
         )
         os.close(write)

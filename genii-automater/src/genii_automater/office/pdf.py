@@ -99,8 +99,8 @@ def _styles() -> dict[str, ParagraphStyle]:
     return {
         "title": ParagraphStyle("title", parent=body, fontName="Helvetica-Bold", fontSize=20, leading=24, spaceAfter=4),
         "subtitle": ParagraphStyle("subtitle", parent=body, fontSize=10.5, textColor=_MUTED, spaceAfter=12),
-        "h1": ParagraphStyle("h1", parent=body, fontName="Helvetica-Bold", fontSize=14, leading=18, spaceBefore=12, spaceAfter=5),
-        "h2": ParagraphStyle("h2", parent=body, fontName="Helvetica-Bold", fontSize=11.5, leading=15, spaceBefore=9, spaceAfter=4),
+        "h1": ParagraphStyle("h1", parent=body, fontName="Helvetica-Bold", fontSize=14, leading=18, spaceBefore=12, spaceAfter=5, keepWithNext=1),
+        "h2": ParagraphStyle("h2", parent=body, fontName="Helvetica-Bold", fontSize=11.5, leading=15, spaceBefore=9, spaceAfter=4, keepWithNext=1),
         "body": body,
         "bullet": ParagraphStyle("bullet", parent=body, leftIndent=13, bulletIndent=2, spaceAfter=3),
         "cell": ParagraphStyle("cell", parent=body, fontSize=8.4, leading=11, spaceAfter=0),

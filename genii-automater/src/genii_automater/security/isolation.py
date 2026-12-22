@@ -47,9 +47,14 @@ class Workspace:
         return path
 
     def resolve(self, value: str | Path, *, must_exist: bool = True) -> Path:
-        """Resolve a user- or data-supplied path. Relative paths start at the project's files directory."""
+        """Resolve a user- or data-supplied path.
+
+        Relative paths start at the project's files directory, unless they begin with ``files/`` or
+        ``runs/``, the form that ``relative`` produces.
+        """
         raw = Path(value)
-        candidate = (raw if raw.is_absolute() else self.files / raw).resolve()
+        base = self.root if raw.parts[:1] in (("files",), ("runs",)) else self.files
+        candidate = (raw if raw.is_absolute() else base / raw).resolve()
         if not candidate.is_relative_to(self.root):
             raise PermissionDenied(f"'{value}' is outside this project's workspace")
         if must_exist and not candidate.exists():

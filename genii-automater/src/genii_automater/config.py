@@ -11,6 +11,8 @@ from cryptography.fernet import Fernet
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from .intelligence.genii_adapter import SubsystemConnection
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="GENII_", env_file=".env", extra="ignore")
@@ -36,7 +38,12 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-opus-5-6"
     gemini_model: str | None = None
     llm_send_documents: bool = False
+    #: Address of a running GENII service. Its token is read from GENII_PLATFORM_TOKEN.
     platform_url: str | None = None
+    #: Individually connected GENII subsystems, as JSON: {"neural_mesh": {"kind": "http", "url": "..."}}
+    subsystems: dict[str, SubsystemConnection] = Field(default_factory=dict)
+    #: Name or folder of a Sentence Transformers model for matching unfamiliar form labels.
+    sentence_model: str | None = None
 
     browser_engine: Literal["chromium", "firefox", "webkit"] = "chromium"
     browser_headless: bool = True
@@ -52,7 +59,8 @@ class Settings(BaseSettings):
     #: Off by default: desktop steps run in their own virtual display, never on the user's screen.
     desktop_allow_host_display: bool = False
     desktop_allowed_apps: list[str] = Field(
-        default_factory=lambda: ["libreoffice", "soffice", "localc", "lowriter", "limpress", "xterm"]
+        # A terminal would give a workflow the whole computer, so none is listed.
+        default_factory=lambda: ["libreoffice", "soffice", "localc", "lowriter", "limpress"]
     )
 
     auto_accept_confidence: float = 0.85
@@ -60,6 +68,10 @@ class Settings(BaseSettings):
     max_parallel_steps: int = 4
     default_step_timeout: float = 300.0
     lease_seconds: int = 60
+    #: How often schedules, triggers and interrupted runs are looked at.
+    scheduler_seconds: float = 5.0
+    #: Directory of the built control centre, when it is not the one shipped with the package.
+    frontend_dir: Path | None = None
 
     @model_validator(mode="after")
     def _production_requirements(self) -> Settings:

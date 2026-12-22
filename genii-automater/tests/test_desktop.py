@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 
 from genii_automater.config import Settings
-from genii_automater.core.errors import GeniiError, PermissionDenied
-from genii_automater.desktop.controller import create_backend
+from genii_automater.core.errors import GeniiError, PermissionDenied, TransientError
+from genii_automater.desktop.controller import X11Backend, create_backend
 from genii_automater.desktop.interaction import DesktopAction as A
 from genii_automater.desktop.interaction import DesktopSession
 
@@ -18,7 +18,8 @@ pytestmark = pytest.mark.desktop
 
 @pytest.fixture()
 def desktop(tmp_path: Path) -> Iterator[DesktopSession]:
-    settings = Settings(home=tmp_path / "home", _env_file=None)  # type: ignore[call-arg]
+    # A terminal is not among the default applications. Here it stands in for a small program to control.
+    settings = Settings(home=tmp_path / "home", _env_file=None, desktop_allowed_apps=["xterm", "soffice"])  # type: ignore[call-arg]
     with DesktopSession(create_backend(settings), tmp_path / "run", tmp_path) as session:
         yield session
 
@@ -78,9 +79,27 @@ def test_applications_do_not_inherit_secrets(
     assert "should-not-leak" not in text and "HOME=/tmp/genii-desktop-" in text
 
 
+def test_a_terminal_is_not_allowed_by_default(tmp_path: Path) -> None:
+    settings = Settings(home=tmp_path / "home", _env_file=None)  # type: ignore[call-arg]
+    with (
+        DesktopSession(create_backend(settings), tmp_path / "run", tmp_path) as session,
+        pytest.raises(PermissionDenied),
+    ):
+        session.run([A(kind="launch", app="xterm")])
+
+
 def test_consequential_words_need_level_four(desktop: DesktopSession) -> None:
     with pytest.raises(PermissionDenied, match="Level 4"):
         desktop.run([A(kind="click_text", text="Send payment")])
+
+
+def test_a_failed_start_leaves_nothing_running(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    backend = X11Backend([])
+    monkeypatch.setattr(backend, "_wait", lambda *_: False)
+    with pytest.raises(TransientError, match="window manager"):
+        backend.start()
+    display = backend.display.removeprefix(":")
+    assert display and not Path(f"/tmp/.X{display}-lock").exists() and backend._processes == []
 
 
 def test_host_display_is_off_by_default(tmp_path: Path) -> None:
