@@ -29,7 +29,7 @@ from ..storage.models import (
     new_id,
     utcnow,
 )
-from ..workflows.builder import layout, validate
+from ..workflows.builder import validate
 from ..workflows.definition import InputSpec, WorkflowDefinition
 from ..workflows.nodes import StepContext, get_node
 from .errors import Conflict, GeniiError, NotFound, PermissionDenied, ValidationFailed
@@ -98,10 +98,7 @@ class Orchestrator:
         if not report.ok:
             raise ValidationFailed("the workflow is not valid: " + "; ".join(p.message for p in report.problems if p.severity == "error"),
                                    problems=[p.model_dump() for p in report.problems])  # fmt: skip
-        d = WorkflowDefinition.model_validate(definition) if isinstance(definition, dict) else definition
-        if any(n.position is None for n in d.nodes):
-            layout(d)
-        return d
+        return WorkflowDefinition.model_validate(definition) if isinstance(definition, dict) else definition
 
     def _apply(self, row: Automation, d: WorkflowDefinition) -> None:
         row.name, row.description = d.name, d.description

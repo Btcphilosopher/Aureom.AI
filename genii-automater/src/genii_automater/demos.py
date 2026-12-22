@@ -213,7 +213,13 @@ async def onboarding(s: Stage) -> list[Check]:
         w.import_file(make(s.input / name), "templates")
     incoming = w.files / "incoming"
     incoming.mkdir(exist_ok=True)
-    made = s.desk.orc.create(s.who, templates.customer_onboarding(watch="incoming"), manual_minutes=35)
+    made = s.desk.orc.create(
+        s.who,
+        templates.customer_onboarding(
+            agreement="templates/agreement.docx", letter="templates/welcome.docx", watch="incoming"
+        ),
+        manual_minutes=35,
+    )
     scheduler = Scheduler(rt, s.desk.orc)
     await scheduler.run_triggers()  # the first look only notes what is already in the folder
     record = s.input / "new-customer.json"

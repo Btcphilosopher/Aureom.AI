@@ -348,7 +348,11 @@ class Planner:
                 self._needs(identity, name, notes)
             return (
                 templates.customer_onboarding(),
-                _known(record=single[0] if single else None),
+                _known(
+                    record=next((f for f in single if not f.lower().endswith(".docx")), None),
+                    agreement=self._template("agreement", everything, workspace),
+                    letter=self._template("welcome", everything, workspace),
+                ),
                 "Check the new customer, prepare the CRM record, agreement and welcome email, and carry them out after one approval.",
                 notes,
                 35,
@@ -426,6 +430,13 @@ class Planner:
             return ""
         notes.append(f"Uses the mail account '{c.name}' ({c.address}).")
         return c.name
+
+    @staticmethod
+    def _template(word: str, files: list[str], workspace: Any) -> str | None:
+        """A Word template for one purpose: handed over with the request, or kept in the project's templates."""
+        kept = f"templates/{word}.docx"
+        given = (f for f in files if f.lower().endswith(".docx") and word in Path(f).name.lower())
+        return next(given, kept if (workspace.files / kept).is_file() else None)
 
     def _needs(self, identity: Identity, name: str, notes: list[str]) -> None:
         try:

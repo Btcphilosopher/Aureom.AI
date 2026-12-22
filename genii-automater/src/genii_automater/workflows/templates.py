@@ -263,13 +263,27 @@ CUSTOMER_FIELDS: list[dict[str, Any]] = [
 
 
 def customer_onboarding(
-    *, crm: str = "crm", mail: str = "mail", welcome: str = "templates/welcome.docx", agreement: str = "templates/agreement.docx", watch: str | None = None,
+    *, crm: str = "crm", mail: str = "mail", agreement: str | None = None, letter: str | None = None, watch: str | None = None,
 ) -> WorkflowDefinition:  # fmt: skip
     b = Builder(
         "Customer onboarding",
         "Checks a new customer, prepares the record, documents and welcome email, and carries them out once approved",
     )
     b.input("record", "file", "New customer record")
+    b.input(
+        "agreement",
+        "file",
+        "Service agreement template",
+        default=agreement,
+        description="A Word document with places such as {{ company_name }}",
+    )
+    b.input(
+        "letter",
+        "file",
+        "Welcome letter template",
+        default=letter,
+        description="A Word document. {{ customer_reference }} is the reference from the CRM",
+    )
     b.step("start", "trigger", "New customer record")
     b.step(
         "check",
@@ -287,10 +301,10 @@ def customer_onboarding(
     )
     who = "{{ steps.check.record.company_name }}"
     b.step("agreement", "document.generate", "Write the service agreement", after="new", port="true",
-           params={"template": agreement, "values": "{{ steps.check.record }}", "name": f"Service agreement - {who}", "also_pdf": True})  # fmt: skip
+           params={"template": "{{ inputs.agreement }}", "values": "{{ steps.check.record }}", "name": f"Service agreement - {who}", "also_pdf": True})  # fmt: skip
     message = {
         "account": mail, "to": ["{{ steps.check.record.email }}"], "subject": f"Welcome, {who}", "attachments": ["{{ steps.agreement.files[1] }}"],
-        "body": "Dear {{ steps.check.record.contact_name }},\n\nThank you for choosing Northgate. Your account starts on {{ steps.check.record.start_date }} "
+        "body": "Dear {{ steps.check.record.contact_name }},\n\nThank you for choosing us. Your account starts on {{ steps.check.record.start_date }} "
                 "on the {{ steps.check.record.plan }} plan. Your service agreement is attached; please sign and return it.\n\nKind regards,\nCustomer Operations",
     }  # fmt: skip
     b.step("draft", "email.draft", "Prepare the welcome email", params=message)
@@ -315,7 +329,7 @@ def customer_onboarding(
          "check": {"left": "{{ steps.confirm.registration_number }}", "op": "eq", "right": "{{ steps.check.record.registration_number }}"}}]})  # fmt: skip
     b.step("send", "email.send", "Send the welcome email", params=message)
     b.step("letter", "document.generate", "Write the welcome letter with the reference",
-           params={"template": welcome, "values": {"customer_reference": "{{ steps.create.id }}", **{k: f"{{{{ steps.check.record.{k} }}}}" for k in ("contact_name", "company_name", "plan", "start_date")}},
+           params={"template": "{{ inputs.letter }}", "values": {"customer_reference": "{{ steps.create.id }}", **{k: f"{{{{ steps.check.record.{k} }}}}" for k in ("contact_name", "company_name", "plan", "start_date")}},
                    "name": f"Welcome letter - {who}"})  # fmt: skip
     b.step("audit", "report.audit", "Write the audit report", params={"title": f"Onboarding audit - {who}"})
     b.step("already", "notify", "Customer already exists", after="new", port="false",

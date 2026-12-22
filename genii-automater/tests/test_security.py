@@ -57,7 +57,7 @@ def test_levels_belong_to_code_not_to_definitions() -> None:
 
 def test_everything_consequential_is_level_four() -> None:
     load_all()
-    commits = {t for t, n in REGISTRY.items() if n.level == Level.COMMIT}
+    commits = {t for t, n in REGISTRY.items() if n.level == Level.COMMIT and not t.startswith("test.")}
     assert commits == {"email.send", "browser.submit_form", "browser.commit", "connector.commit", "desktop.commit"}
     for t, n in REGISTRY.items():
         assert n.scopes or n.level <= Level.PREPARE, f"{t} changes something but asks for no permission"

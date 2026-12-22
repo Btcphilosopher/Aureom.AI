@@ -20,7 +20,6 @@ from .definition import (
     Graph,
     InputSpec,
     NodeSpec,
-    Position,
     WorkflowDefinition,
     references,
 )
@@ -228,24 +227,6 @@ def ancestors(g: Graph) -> dict[str, set[str]]:
     return done
 
 
-def layout(g: Graph) -> None:
-    """Give every step a position: columns by depth, evenly spaced rows."""
-    before = ancestors(g)
-    depth: dict[str, int] = {}
-    incoming: dict[str, list[str]] = defaultdict(list)
-    for e in g.edges:
-        incoming[e.target].append(e.source)
-    for n in sorted(g.nodes, key=lambda n: len(before[n.id])):
-        depth[n.id] = 1 + max((depth[s] for s in incoming[n.id]), default=-1)
-    rows: dict[int, int] = defaultdict(int)
-    for n in g.nodes:
-        column = depth[n.id]
-        n.position = Position(x=column * 270, y=rows[column] * 130)
-        rows[column] += 1
-        if n.body:
-            layout(n.body)
-
-
 class Builder:
     """Composes a definition step by step; each step follows the previous one unless told otherwise."""
 
@@ -292,7 +273,6 @@ class Builder:
         return Graph(nodes=self.definition.nodes, edges=self.definition.edges)
 
     def build(self) -> WorkflowDefinition:
-        layout(self.definition)
         report = validate(self.definition)
         if not report.ok:
             raise ValidationFailed("the workflow is not valid: " + "; ".join(p.message for p in report.problems), problems=[p.model_dump() for p in report.problems])  # fmt: skip

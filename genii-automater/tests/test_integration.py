@@ -144,6 +144,9 @@ async def test_email_replies_become_drafts_and_nothing_is_sent(office: Office) -
     assert drafts and all(d["to"] for d in drafts)
 
 
+ONBOARDING = templates.customer_onboarding(agreement="templates/agreement.docx", letter="templates/welcome.docx")
+
+
 def onboarding(tmp_path: Path, business: TestEnvironment, sample_dir: Path, **record: Any) -> Office:
     office = Office(tmp_path / "h", allowed_private_hosts=["127.0.0.1", "localhost"])
     office.rt.secrets.put(office.org, "crm", business.state.crm_token, office.admin.user_id)
@@ -159,7 +162,7 @@ def onboarding(tmp_path: Path, business: TestEnvironment, sample_dir: Path, **re
 async def test_customer_onboarding(tmp_path: Path, business: TestEnvironment, sample_dir: Path) -> None:
     office = onboarding(tmp_path, business, sample_dir)
     mails, customers = len(business.state.mail), len(business.state.customers)
-    ex = await office.run(templates.customer_onboarding(), {"record": "customer.json"})
+    ex = await office.run(ONBOARDING, {"record": "customer.json"})
     assert ex["state"] == "waiting_approval", (ex["error"], steps(ex))
     assert (len(business.state.mail), len(business.state.customers)) == (mails, customers)
     ask = pending(ex)
@@ -175,9 +178,7 @@ async def test_customer_onboarding(tmp_path: Path, business: TestEnvironment, sa
     report = str(text_of(office.workspace.resolve(next(f for f in ex["outputs"]["audit"] if f.endswith(".pdf")))))
     assert "Ines Kaur" in report and "Create the customer in the CRM" in report
 
-    again = await office.run(
-        templates.customer_onboarding(), {"record": "customer.json"}
-    )  # the same customer a second time
+    again = await office.run(ONBOARDING, {"record": "customer.json"})  # the same customer a second time
     assert (
         again["state"] == "completed" and steps(again)["create"] == "skipped" and steps(again)["already"] == "completed"
     )
@@ -191,7 +192,7 @@ async def test_a_rejected_onboarding_changes_nothing(
 ) -> None:
     office = onboarding(tmp_path, business, sample_dir, registration_number="REJ-1")
     mails, customers = len(business.state.mail), len(business.state.customers)
-    ex = await office.run(templates.customer_onboarding(), {"record": "customer.json"})
+    ex = await office.run(ONBOARDING, {"record": "customer.json"})
     ex = await office.decide(ex, approve=False, reason="wrong plan")
     assert ex["state"] == "rejected"
     assert (len(business.state.mail), len(business.state.customers)) == (mails, customers)
