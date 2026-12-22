@@ -18,6 +18,8 @@ from .base import CallContext, Connector, Model, OperationSpec
 
 _DESTRUCTIVE = re.compile(r"^\s*(delete|drop|truncate|alter|create|grant|revoke|replace|merge)\b", re.I)
 _WRITE = re.compile(r"^\s*(insert|update)\b", re.I)
+#: How each database says that a read-only transaction stopped a change.
+_READ_ONLY = re.compile(r"read[- ]?only", re.I)
 _DRIVERS = {"postgresql": "postgresql+psycopg", "mysql": "mysql+pymysql", "sqlite": "sqlite"}
 
 
@@ -63,7 +65,7 @@ class DatabaseConnector(Connector):
     auth = "Username and password; a file path for SQLite"
     config = DatabaseConfig
     rate = (600, 60.0)
-    tested = "SQLite and PostgreSQL tested against real servers. MySQL uses the same code but has not been tested."
+    tested = "Tested against real PostgreSQL and MariaDB servers and SQLite files."
 
     def __init__(self, *args: Any) -> None:
         super().__init__(*args)
@@ -119,12 +121,12 @@ class DatabaseConnector(Connector):
                 rows = result.mappings().fetchmany(self.cfg.max_rows + 1)
                 columns = list(result.keys())
         except OperationalError as exc:
-            if "readonly" in str(exc.orig) or "read-only" in str(exc.orig):
+            if _READ_ONLY.search(str(exc.orig)):
                 raise PermissionDenied("this statement would change data; queries can only read") from exc
             raise TransientError(f"the database did not answer: {str(exc.orig).splitlines()[0]}") from exc
         except SQLAlchemyError as exc:
             message = str(getattr(exc, "orig", exc)).splitlines()[0]
-            if "read-only" in message:
+            if _READ_ONLY.search(message):
                 raise PermissionDenied("this statement would change data; queries can only read") from exc
             raise ValidationFailed(f"the database refused the query: {message}") from exc
         out = [{k: json_value(v) for k, v in r.items()} for r in rows[: self.cfg.max_rows]]

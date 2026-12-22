@@ -80,7 +80,7 @@ class ImapSmtpConnector(MailConnector):
         c: ImapSmtpConfig = self.cfg
         return ({"search", "save_draft"} if c.imap_host else set()) | ({"send"} if c.smtp_host else set())
 
-    tested = "Sending tested against a local SMTP server. IMAP has not been tested against a real server."
+    tested = "Tested against local servers: Dovecot for reading and drafts, a small SMTP receiver for sending."
 
     def provider(self) -> MailProvider:
         c: ImapSmtpConfig = self.cfg

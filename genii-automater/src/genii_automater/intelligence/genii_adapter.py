@@ -34,6 +34,9 @@ SUBSYSTEMS: dict[str, str] = {
     "model_router": "GENII Model Router",
     "data_foundry": "GENII Data Foundry",
 }
+#: What automations ask a connected GENII platform for.
+_USED = ("neural_mesh", "memory", "reasoning")
+_PLATFORM_TOKEN = "GENII_PLATFORM_TOKEN"  # noqa: S105 - a variable name
 _LOOPBACK = ("127.0.0.1", "localhost", "::1")
 #: Environment variables a child process may see. Credentials of this process are not among them.
 _ENV = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "JULIA_DEPOT_PATH", "JULIA_PROJECT")
@@ -65,6 +68,12 @@ class HttpSubsystem:
         self.c = c
 
     async def invoke(self, operation: str, payload: dict[str, Any]) -> Any:
+        return await self._send("POST", {"operation": operation, "payload": payload})
+
+    async def catalogue(self) -> Any:
+        return await self._send("GET", None)
+
+    async def _send(self, method: str, content: dict[str, Any] | None) -> Any:
         assert self.c.url
         local = urlsplit(self.c.url).hostname in _LOOPBACK
         headers = {}
@@ -79,7 +88,7 @@ class HttpSubsystem:
             async with httpx.AsyncClient(
                 timeout=self.c.timeout_seconds, headers=headers, trust_env=not local
             ) as client:
-                r = await client.post(self.c.url, json={"operation": operation, "payload": payload})
+                r = await client.request(method, self.c.url, json=content)
             r.raise_for_status()
             body = r.json()
         except httpx.HTTPStatusError as exc:
@@ -156,6 +165,7 @@ def mesh_scores(query: str, texts: list[str]) -> list[float]:
 class GeniiIntelligence:
     def __init__(self, connections: dict[str, SubsystemConnection], platform_url: str | None = None) -> None:
         self._parts: dict[str, Any] = {}
+        self._platform = platform_url.rstrip("/") if platform_url else ""
         if neural_mesh_installed():
 
             async def score(p: dict[str, Any]) -> Any:
@@ -164,15 +174,9 @@ class GeniiIntelligence:
             self._parts["neural_mesh"] = BuiltIn(
                 "GENII Neural Mesh package, in this process", {"score": score}, "package"
             )
-        if platform_url:
-            for name in ("neural_mesh", "memory", "association", "reasoning"):
-                self._parts[name] = HttpSubsystem(
-                    SubsystemConnection(
-                        kind="http",
-                        url=f"{platform_url.rstrip('/')}/subsystems/{name}",
-                        token_env="GENII_PLATFORM_TOKEN",  # noqa: S106 - a variable name
-                    )
-                )
+        for name in _USED if platform_url else ():
+            c = SubsystemConnection(kind="http", url=f"{self._platform}/subsystems/{name}", token_env=_PLATFORM_TOKEN)
+            self._parts[name] = HttpSubsystem(c)
         for name, c in connections.items():
             if name not in SUBSYSTEMS:
                 raise NotConfigured(f"unknown GENII subsystem '{name}'; known: {', '.join(SUBSYSTEMS)}")
@@ -192,12 +196,30 @@ class GeniiIntelligence:
             raise NotConfigured(f"{SUBSYSTEMS.get(name, name)} is not connected")
         return await self._parts[name].invoke(operation, payload)
 
+    async def _offered(self) -> dict[str, dict[str, Any]]:
+        """What the connected platform says about its own subsystems."""
+        if not self._platform:
+            return {}
+        c = SubsystemConnection(kind="http", url=f"{self._platform}/subsystems", token_env=_PLATFORM_TOKEN)
+        try:
+            return {s["name"]: s for s in await HttpSubsystem(c).catalogue()}
+        except (GeniiError, KeyError, TypeError):
+            return {}
+
     async def statuses(self) -> list[dict[str, Any]]:
+        offered = await self._offered()
+
         async def one(name: str, title: str) -> dict[str, Any]:
             part = self._parts.get(name)
             base = {"name": name, "title": title, "implementation": part.implementation if part else "none"}
+            there = offered.get(name)
             if part is None:
-                return {**base, "connected": False, "detail": "not connected"}
+                note = (
+                    "offered by the connected GENII platform; automations do not use it" if there else "not connected"
+                )
+                return {**base, "connected": False, "detail": note}
+            if there and isinstance(part, HttpSubsystem) and (part.c.url or "").startswith(f"{self._platform}/"):
+                return {**base, "connected": bool(there.get("connected")), "detail": str(there.get("detail", ""))}
             if isinstance(part, BuiltIn):
                 return {**base, "connected": True, "detail": part.detail}
             try:

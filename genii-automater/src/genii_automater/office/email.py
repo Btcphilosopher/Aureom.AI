@@ -13,6 +13,7 @@ import re
 import smtplib
 import ssl
 import time
+from base64 import b64encode
 from collections import Counter
 from datetime import UTC, date, datetime, timedelta
 from email import message_from_bytes, policy
@@ -224,22 +225,34 @@ class ImapSmtpProvider:
             raise NotConfigured("no IMAP server is configured for this account")
         try:
             conn = imaplib.IMAP4_SSL(*self._imap, ssl_context=ssl.create_default_context(), timeout=30)
+        except (OSError, imaplib.IMAP4.error) as exc:
+            raise TransientError(f"could not reach {self._imap[0]}: {exc}") from exc
+        try:
             conn.login(self._user, self._password)
             return conn
         except (OSError, imaplib.IMAP4.abort) as exc:
-            raise TransientError(f"could not reach {self._imap[0]}: {exc}") from exc
+            raise TransientError(f"{self._imap[0]} closed the connection: {exc}") from exc
+        except imaplib.IMAP4.error as exc:
+            conn.shutdown()
+            if "UNAVAILABLE" in str(exc):
+                raise TransientError(f"{self._imap[0]} cannot check the sign-in at the moment") from exc
+            raise NotConfigured(f"{self._imap[0]} refused the sign-in for {self._user}") from exc
+
+    @staticmethod
+    def _select(conn: imaplib.IMAP4, folder: str, *, readonly: bool) -> None:
+        if conn.select(_folder(folder), readonly=readonly)[0] != "OK":
+            raise NotFound(f"no folder '{folder}'")
 
     def search(self, query: SearchQuery) -> list[Message]:
         conn = self._open()
         try:
-            conn.select(_quote(query.folder), readonly=True)
+            self._select(conn, query.folder, readonly=True)
             criteria = ["UNSEEN"] if query.unread_only else ["ALL"]
             if query.since:
                 criteria += ["SINCE", query.since.strftime("%d-%b-%Y")]
-            if query.sender:
-                criteria += ["FROM", _quote(query.sender)]
-            if query.subject:
-                criteria += ["SUBJECT", _quote(query.subject)]
+            for key, words in (("FROM", query.sender), ("SUBJECT", query.subject)):
+                if words and words.isascii():  # the rest is compared below; not every server searches it
+                    criteria += [key, _quote(words)]
             _, data = conn.uid("SEARCH", *criteria)
             out = []
             for uid in reversed((data[0] or b"").split()):
@@ -262,10 +275,10 @@ class ImapSmtpProvider:
         conn = self._open()
         try:
             status, detail = conn.append(
-                _quote(self._drafts), r"(\Draft)", imaplib.Time2Internaldate(time.time()), mime.as_bytes()
+                _folder(self._drafts), r"(\Draft)", imaplib.Time2Internaldate(time.time()), mime.as_bytes()
             )
             if status != "OK":
-                raise ValidationFailed(f"the server refused the draft: {detail}")
+                raise ValidationFailed(f"the server refused the draft: {detail[0]!r}")
             return str(mime["Message-ID"])
         finally:
             conn.logout()
@@ -292,18 +305,27 @@ class ImapSmtpProvider:
     def move(self, message_id: str, folder: str) -> None:
         conn = self._open()
         try:
-            conn.select("INBOX")
-            status, _ = conn.uid("COPY", message_id, _quote(folder))
-            if status != "OK":
+            self._select(conn, "INBOX", readonly=False)
+            if conn.uid("COPY", message_id, _folder(folder))[0] != "OK":
                 raise NotFound(f"no folder '{folder}'")
             conn.uid("STORE", message_id, "+FLAGS", r"(\Deleted)")
-            conn.expunge()
+            if "UIDPLUS" in str(conn.capability()[1]).upper():  # a plain EXPUNGE also removes what others marked
+                conn.uid("EXPUNGE", message_id)
         finally:
             conn.logout()
 
 
 def _quote(text: str) -> str:
     return '"' + re.sub(r'[\r\n"\\]', "", text) + '"'
+
+
+def _folder(name: str) -> str:
+    """A folder name as IMAP writes it: anything but plain ASCII in modified UTF-7 (RFC 3501, 5.1.3)."""
+
+    def encode(m: re.Match[str]) -> str:
+        return "&" + b64encode(m[0].encode("utf-16-be")).decode().rstrip("=").replace("/", ",") + "-"
+
+    return _quote(re.sub(r"[^\x20-\x7e]+", encode, name.replace("&", "&-")))
 
 
 # --- understanding messages ----------------------------------------------------------------------
