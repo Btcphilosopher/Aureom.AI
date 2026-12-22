@@ -130,6 +130,14 @@ class Connector(ABC):
     @abstractmethod
     async def call(self, operation: str, params: dict[str, Any], ctx: CallContext) -> dict[str, Any]: ...
 
+    def shown(self, op: OperationSpec, params: dict[str, Any]) -> dict[str, Any]:
+        """The parameters as an approver reads them. Nothing that will be sent may be missing."""
+        return params
+
+    def undo_params(self, op: OperationSpec, params: dict[str, Any], out: dict[str, Any]) -> dict[str, Any] | None:
+        """What the reversing operation is called with. None when there is nothing to reverse."""
+        return {"id": out["id"]} if "id" in out else {}
+
     def commit_key(self, op: OperationSpec, params: dict[str, Any]) -> str | None:
         found = [str(_dig(params, k)) for k in op.key if _dig(params, k) not in (None, "")]
         return f"{self.name}:{op.name}:{'|'.join(found)}" if found and len(found) == len(op.key) else None

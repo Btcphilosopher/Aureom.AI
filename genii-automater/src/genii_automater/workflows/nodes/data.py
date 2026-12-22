@@ -7,12 +7,14 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from pydantic import Field, field_validator
+from sqlalchemy import select
 
 from ...connectors.base import CallContext, Connector, OperationSpec, validated
 from ...connectors.databases import statement_level
 from ...connectors.http import Auth, HttpClient
 from ...core.errors import PermissionDenied, ValidationFailed
 from ...security.permissions import Level, Operation, Scope
+from ...storage.models import CommitLedger
 from .base import Check, Node, NodeResult, Params, StepContext, register
 
 
@@ -60,7 +62,12 @@ class _ConnectorNode(Node[ConnectorParams]):
     async def preview(self, p: ConnectorParams, ctx: StepContext) -> dict[str, Any]:
         c, spec = self._find(p, ctx)
         validated(spec, p.params)
-        return {"connector": c.name, "operation": spec.name, "description": spec.description, "values": p.params}
+        return {
+            "connector": c.name,
+            "operation": spec.name,
+            "description": spec.description,
+            "values": c.shown(spec, p.params),
+        }
 
     def commit_key(self, p: ConnectorParams, ctx: StepContext) -> str | None:
         c, spec = self._find(p, ctx)
@@ -70,11 +77,8 @@ class _ConnectorNode(Node[ConnectorParams]):
         c, spec = self._find(p, ctx)
         validated(spec, p.params)
         out = await c.call(p.operation, p.params, call_context(ctx))
-        undo = (
-            {"connector": p.connector, "operation": spec.undo, "response": out, "params": p.params}
-            if spec.undo
-            else None
-        )
+        back = c.undo_params(spec, p.params, out) if spec.undo else None
+        undo = None if back is None else {"connector": p.connector, "operation": spec.undo, "params": back}
         return NodeResult({"result": out, **{k: v for k, v in out.items() if k != "result"}}, undo=undo)
 
     async def undo(self, undo: dict[str, Any], ctx: StepContext) -> str:
@@ -82,7 +86,7 @@ class _ConnectorNode(Node[ConnectorParams]):
         spec = c.operation(undo["operation"])
         if not ctx.identity.has(*spec.required_scopes()):
             raise PermissionDenied(f"reversing this needs permission for '{spec.name}'")
-        await c.call(spec.name, {k: v for k, v in undo["response"].items() if k == "id"}, call_context(ctx))
+        await c.call(spec.name, undo["params"], call_context(ctx))
         return f"'{spec.name}' was run on {c.name}"
 
 
@@ -109,6 +113,44 @@ class ConnectorCommit(_ConnectorNode):
     type, title = "connector.commit", "Commit in an application"
     description = "Runs an operation that cannot be undone or that others will see, always after approval"
     level, scopes, idempotent = Level.COMMIT, (Scope.CONNECTOR_COMMIT,), False
+
+
+class NewOnlyParams(Params):
+    connector: str
+    operation: str
+    items: list[dict[str, Any]] = Field(description="Records about to be entered")
+
+
+@register
+class NewOnly(Node[NewOnlyParams]):
+    type, title, category = "connector.new", "Leave out what is already entered", "Applications"
+    description = "Splits records into those still to be entered in an application and those an earlier run entered"
+    application, scopes = "GENII", (Scope.CONNECTOR_READ,)
+    params = NewOnlyParams
+    outputs = {"items": "Still to be entered", "count": "How many", "done": "Entered by an earlier run"}
+    typical_seconds = 0.2
+
+    async def run(self, p: NewOnlyParams, ctx: StepContext) -> NodeResult:
+        c = ctx.runtime.connectors.get(ctx.org_id, p.connector)
+        spec = c.operation(p.operation)
+        keys = [c.commit_key(spec, {k: v for k, v in item.items() if v is not None}) for item in p.items]
+        names = [k and f"{p.connector}.{p.operation}:{k}"[:300] for k in keys]
+        with ctx.runtime.db.session() as s:
+            earlier = set(
+                s.scalars(
+                    select(CommitLedger.key).where(
+                        CommitLedger.org_id == ctx.org_id,
+                        CommitLedger.state == "done",
+                        CommitLedger.execution_id != ctx.execution_id,
+                        CommitLedger.key.in_([n for n in names if n]),
+                    )
+                )
+            )
+        done = [n in earlier for n in names]
+        new = [item for item, d in zip(p.items, done, strict=True) if not d]
+        return NodeResult(
+            {"items": new, "count": len(new), "done": [i for i, d in zip(p.items, done, strict=True) if d]}
+        )
 
 
 class QueryParams(Params):

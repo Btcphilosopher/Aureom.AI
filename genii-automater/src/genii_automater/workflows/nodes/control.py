@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import shutil
 from typing import Any, Literal
 
@@ -15,7 +16,7 @@ from ...security.audit import canonical
 from ...security.isolation import sha256_file, unique_path
 from ...security.permissions import Level, Scope
 from ...security.secrets import redact
-from ..definition import Condition, ConditionGroup, resolve, test, test_group
+from ..definition import Condition, ConditionGroup, NodeSpec, resolve, test, test_group
 from .base import Check, NeedInput, Node, NodeResult, Params, StepContext, get_node, register
 
 
@@ -98,7 +99,8 @@ class ApprovalParams(Params):
     show: Any = Field(None, description="Values the approver should see")
     files: list[str] = Field(default_factory=list, description="Files the approver should open")
     covers: list[str] = Field(
-        default_factory=list, description="Later steps this one decision approves, shown exactly as they will run"
+        default_factory=list,
+        description="Later steps this one decision approves, shown exactly as they will run. For a loop, every item",
     )
 
 
@@ -120,11 +122,11 @@ class ApprovalNode(Node[ApprovalParams]):
         grants, steps, level = {ctx.step_key: own}, [], int(Level.PREPARE)
         attestations: list[dict[str, Any]] = []
         for name in p.covers:
-            key, digest, view, op_level = await self._covered(name, ctx)
-            grants[key] = digest
-            attestations += view.pop("attestations", None) or []
-            steps.append(view)
-            level = max(level, op_level)
+            for key, digest, view, op_level in await self._covered(name, ctx):
+                grants[key] = digest
+                attestations += view.pop("attestations", None) or []
+                steps.append(view)
+                level = max(level, op_level)
         last = ctx.runtime.approvals.latest(ctx.execution_id, ctx.step_key, "approval")
         if last and last.grants == grants:
             if last.state == "pending":
@@ -143,7 +145,7 @@ class ApprovalNode(Node[ApprovalParams]):
             "summary": p.message or p.title,
             "show": p.show,
             "files": list(files),
-            "steps": steps,
+            "steps": _together(steps),
             "attestations": attestations,
         }
         approval_id = ctx.runtime.approvals.request(
@@ -154,14 +156,32 @@ class ApprovalNode(Node[ApprovalParams]):
         raise Suspended("approval", approval_id)
 
     @staticmethod
-    async def _covered(name: str, ctx: StepContext) -> tuple[str, str, dict[str, Any], int]:
+    async def _covered(name: str, ctx: StepContext) -> list[tuple[str, str, dict[str, Any], int]]:
+        """Each step the decision covers, exactly as it will run. For a loop, those of every item that change something."""
         spec = ctx.graph.node(name) if ctx.graph else None
         if spec is None:
             raise ValidationFailed(f"the approval covers '{name}', which does not exist")
+        if spec.type != "loop":
+            return [await ApprovalNode._exact(spec, ctx.scope, f"{ctx.prefix}{name}", ctx)]
+        assert spec.body is not None
+        items = resolve(spec.params.get("items"), ctx.scope)
+        steps = [n for n in spec.body.nodes if get_node(n.type).level >= Level.MODIFY]
+        return [
+            await ApprovalNode._exact(
+                n, {**ctx.scope, "item": item, "index": i}, f"{ctx.prefix}{name}[{i}]/{n.id}", ctx
+            )
+            for i, item in enumerate(items)
+            for n in steps
+        ]
+
+    @staticmethod
+    async def _exact(
+        spec: NodeSpec, scope: dict[str, Any], key: str, ctx: StepContext
+    ) -> tuple[str, str, dict[str, Any], int]:
         node = get_node(spec.type)
         try:
             params = node.params.model_validate(
-                {k: v if k in node.deferred else resolve(v, ctx.scope) for k, v in spec.params.items()}
+                {k: v if k in node.deferred else resolve(v, scope) for k, v in spec.params.items()}
             )
         except GeniiError as exc:
             raise ValidationFailed(
@@ -170,19 +190,38 @@ class ApprovalNode(Node[ApprovalParams]):
         op = node.operation(params, ctx)
         digest = payload_hash(op, params.model_dump(mode="json"), node.digests(params, ctx))
         view = {
-            "step": name,
+            "step": spec.id,
             "title": spec.name or node.title,
             "level": int(op.level),
             "application": op.application,
             **await node.preview(params, ctx),
         }
-        return f"{ctx.prefix}{name}", digest, view, int(op.level)
+        return key, digest, view, int(op.level)
+
+
+def _together(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The same act for many items reads as one entry with a row for each item."""
+    out: list[dict[str, Any]] = []
+    rows: dict[str, list[Any]] = {}
+    for view in steps:
+        common = {k: v for k, v in view.items() if k != "values"}
+        kind = canonical(common)
+        if not isinstance(view.get("values"), dict):
+            out.append(view)
+        elif kind in rows:
+            rows[kind].append(view["values"])
+        else:
+            rows[kind] = [view["values"]]
+            out.append({**common, "values": rows[kind]})
+    return [
+        {**v, "values": v["values"][0]} if isinstance(v.get("values"), list) and len(v["values"]) == 1 else v
+        for v in out
+    ]
 
 
 def _json(value: Any) -> Any:
-    import json
-
-    return json.loads(canonical(redact(value)))
+    """Plain JSON, in the order given: a person reads this."""
+    return json.loads(json.dumps(redact(value), default=str, ensure_ascii=False))
 
 
 class Question(Params):

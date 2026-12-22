@@ -21,7 +21,8 @@ _DAY = "|".join(_DAYS)
 INTENTS: dict[str, tuple[str, list[str]]] = {
     "email_replies": ("find emails that need a reply and prepare drafts", [r"e-?mails?|messages|inbox|mailbox", r"repl(y|ies)|respon(se|d)|draft|answer"]),
     "invoices": ("extract and check invoices into a workbook and report", [r"\binvoices?\b"]),
-    "forms": ("complete forms from approved information", [r"\bforms?\b|\bregistration\b|\bquestionnaires?\b|\bapplications?\b", r"complete|fill|populate|prepare|submit"]),
+    "forms": ("complete forms from approved information", [r"\bforms?\b|\bregistration\b(?! numbers?)|\bquestionnaires?\b|\bapplications?\b", r"complete|fill|populate|prepare|submit"]),
+    "complete_records": ("fill gaps in database records from approved files", [r"\bdatabases?\b|\brecords?\b|\btables?\b", r"\bincomplete\b|\bmissing\b|\bgaps?\b|\bblanks?\b"]),
     "crm_update": ("update customer records from an approved file", [r"\bcrm\b|customer (records?|information|data|details)", r"update|sync|enter|correct"]),
     "onboarding": ("onboard a new customer", [r"onboard"]),
     "report": ("consolidate workbooks into a performance report", [r"\breport(s|ing)?\b|\bsummary\b", r"sales|management|operation(al|s)?|performance|weekly|monthly|quarterly|workbooks?|spreadsheets?"]),
@@ -53,6 +54,9 @@ class Interpretation:
     convert_to: FileKind = "pdf"
     subject: str = ""
     period: str = ""
+    #: What messages or documents are about, in the person's own words: "Project Atlas".
+    topic: str = ""
+    summarise: bool = False
 
 
 def interpret(instruction: str) -> Interpretation:
@@ -75,6 +79,13 @@ def interpret(instruction: str) -> Interpretation:
     if m := re.search(r"\b(?:to|into|as) (?:an? )?(pdf|word|docx|excel|xlsx|powerpoint|pptx)\b", text):
         kinds: dict[str, FileKind] = {"word": "docx", "excel": "xlsx", "powerpoint": "pptx", "pdf": "pdf"}
         out.convert_to = kinds.get(m[1], cast(FileKind, m[1]))
+    if m := re.search(
+        r"\b(?:relating to|related to|regarding|concerning|about) (?:the )?[\"'“]?(.+?)[\"'”]?(?=[,.;:]|$| (?:and|then) (?:summar|prepare|draft|reply|answer|write))",
+        " ".join(instruction.split()),
+        re.I,
+    ):
+        out.topic = m[1].strip()
+    out.summarise = bool(re.search(r"\bsummar", text))
     if m := re.search(r"\b(daily|weekly|monthly|quarterly|annual)\b", text):
         out.period = m[1]
     if m := re.search(r"\b(sales|management|operational|operations|performance|financial|expense)\b", text):

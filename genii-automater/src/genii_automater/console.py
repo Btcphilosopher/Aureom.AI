@@ -232,6 +232,10 @@ def _cell(value: Any) -> str:
     return "" if value is None else str(value)
 
 
+def _has_parts(value: Any) -> bool:
+    return isinstance(value, dict) or (isinstance(value, list) and any(isinstance(v, dict) for v in value))
+
+
 def show_value(name: str, value: Any, indent: str = "  ") -> None:
     """A readable form of any part of a preview. Nothing is left out without saying so."""
     label = name if "/" in name else name.replace("_", " ").capitalize()
@@ -248,14 +252,17 @@ def show_value(name: str, value: Any, indent: str = "  ") -> None:
             if any(v.get(k) not in (None, "", [], {}) for v in value)
         ]
         if {"label", "value", "source"} <= set(columns):
-            columns = [c for c in ("label", "value", "source", "confidence", "status", "reason") if c in columns]
-        nested = any(isinstance(v.get(c), dict) or "\n" in _cell(v.get(c)) for v in value for c in columns)
-        if nested or len(columns) > 7:  # too much for a table: one block per row
+            columns = [
+                c for c in ("record", "label", "value", "source", "confidence", "status", "reason") if c in columns
+            ]
+        nested = any(_has_parts(v.get(c)) or "\n" in _cell(v.get(c)) for v in value for c in columns)
+        if nested or len(columns) > max(7, out.width // 13):  # too much for a table: one block per row
             for v in value:
                 title = v.get("title") or v.get("name") or v.get("file") or label
                 out.print(f"{indent}[bold]{escape(str(title))}[/]")
                 for k in columns:
-                    if k != "title":
+                    repeated = k == "connector" and v.get(k) == v.get("application")
+                    if k not in ("title", "step") and not repeated:
                         show_value(k, v.get(k), indent + "  ")
             return
         t = Table(box=box.SIMPLE_HEAD, title=escape(label), title_justify="left", title_style="bold")

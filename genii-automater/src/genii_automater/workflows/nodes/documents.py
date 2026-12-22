@@ -192,6 +192,7 @@ class ExtractInvoices(Node[InvoiceParams]):
     params = InvoiceParams
     outputs = {
         "invoices": "Records",
+        "passed": "Records that passed every check",
         "count": "How many",
         "checked": "Passed",
         "review": "Need a look",
@@ -223,7 +224,7 @@ class ExtractInvoices(Node[InvoiceParams]):
         counts = {s: sum(i.status == s for i in out) for s in ("ok", "review", "exception")}
         return NodeResult({
             "invoices": [i.model_dump(mode="json") | {"status": i.status} for i in out], "count": len(out), "checked": counts["ok"],
-            "review": counts["review"], "exceptions": counts["exception"],
+            "passed": [i.model_dump(mode="json", exclude={"fields", "issues"}) for i in out if i.status == "ok"], "review": counts["review"], "exceptions": counts["exception"],
             "anomalies": [{"file": i.source_document, "supplier": i.supplier, "invoice": i.invoice_number, "severity": x.severity, "message": x.message} for i in out for x in i.issues],
         })  # fmt: skip
 

@@ -101,6 +101,12 @@ CONCEPTS: dict[str, tuple[FieldType, list[str]]] = {
         "products services supplied", "services provided", "description of services", "goods services offered"]),
     "certifications": (FieldType.TEXT, ["certifications", "accreditations", "quality certifications", "iso certifications"]),
     "purchase_order": (FieldType.TEXT, ["purchase order number", "po number", "purchase order"]),
+    "invoice_number": (FieldType.TEXT, ["invoice number", "invoice no", "invoice reference", "bill number", "invoice id"]),
+    "invoice_date": (FieldType.DATE, ["invoice date", "date of invoice", "date of issue", "bill date"]),
+    "due_date": (FieldType.DATE, ["due date", "payment due", "payment due date", "date due"]),
+    "net_amount": (FieldType.CURRENCY, ["net amount", "net total", "amount before tax", "subtotal"]),
+    "tax_amount": (FieldType.CURRENCY, ["tax amount", "vat amount", "total vat", "total tax"]),
+    "gross_amount": (FieldType.CURRENCY, ["gross amount", "gross total", "total due", "amount due", "invoice total", "total amount"]),
     "customer_reference": (FieldType.TEXT, ["customer reference", "reference", "your reference", "account reference"]),
 }  # fmt: skip
 

@@ -96,7 +96,7 @@ export interface ConnectorKind {
 
 /** One mapped value of a form, with where it came from. */
 export interface Review {
-  field: string; label: string; value: Json; status: string; confidence: number; source: string; reason: string; required: boolean; section?: string
+  field: string; label: string; value: Json; status: string; confidence: number; source: string; reason: string; required: boolean; section?: string; record?: string
 }
 export interface DocumentRow {
   id: string; name: string; type: string; kind: string; status: string; confidence: number; data: Dict | null; execution_id: string | null; at: string

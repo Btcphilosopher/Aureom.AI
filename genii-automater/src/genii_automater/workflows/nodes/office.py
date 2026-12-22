@@ -70,7 +70,8 @@ class WriteSpreadsheet(Node[WriteSheetParams]):
     async def run(self, p: WriteSheetParams, ctx: StepContext) -> NodeResult:
         import pandas as pd
 
-        frame = pd.DataFrame(p.rows, dtype=object)
+        rows = [{k: ", ".join(map(str, v)) if isinstance(v, list) else v for k, v in r.items()} for r in p.rows]
+        frame = pd.DataFrame(rows, dtype=object)
         if p.columns:
             frame = frame.reindex(columns=p.columns)
         if gaps := [t for t in p.totals if t not in frame.columns]:

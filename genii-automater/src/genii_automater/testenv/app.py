@@ -100,6 +100,7 @@ class State:
 
     registrations: list[dict[str, Any]] = field(default_factory=list)
     customers: dict[str, dict[str, Any]] = field(default_factory=dict)
+    bills: dict[str, dict[str, Any]] = field(default_factory=dict)
     requests: list[str] = field(default_factory=list)
     mail: list[Any] = field(default_factory=list)
     crm_token: str = field(default_factory=lambda: secrets.token_urlsafe(18))
@@ -463,6 +464,31 @@ def create_app(state: State) -> FastAPI:
         crm_auth(request)
         return {"count": len(state.customers)}
 
+    # --- accounting ---
+
+    @app.get("/accounting/api/bills")
+    def bills(request: Request) -> dict[str, Any]:
+        crm_auth(request)
+        return {"items": [{"id": k, **v} for k, v in state.bills.items()]}
+
+    @app.post("/accounting/api/bills")
+    async def enter_bill(request: Request) -> JSONResponse:
+        crm_auth(request)
+        body = await request.json()
+        for k, v in state.bills.items():
+            if (v["vendor"], v["invoice_no"]) == (body["vendor"], body["invoice_no"]):
+                raise HTTPException(409, f"bill {k} already has this invoice number")
+        ref = f"BILL-{len(state.bills) + 1:04d}"
+        state.bills[ref] = body
+        return JSONResponse({"id": ref, **body}, 201)
+
+    @app.delete("/accounting/api/bills/{ref}")
+    def remove_bill(ref: str, request: Request) -> dict[str, Any]:
+        crm_auth(request)
+        if state.bills.pop(ref, None) is None:
+            raise HTTPException(404)
+        return {"deleted": ref}
+
     return app
 
 
@@ -510,6 +536,27 @@ class TestEnvironment:
                     "fields": fields,
                 },
                 "delete_customer": {"method": "DELETE", "path": "/crm/api/customers/{id}", "description": "Remove a customer"},
+            },
+        }  # fmt: skip
+
+    def accounting_connector(self, secret: str = "accounting") -> dict[str, Any]:
+        """Settings that connect the REST adapter to the accounting service. Its field names differ from ours."""
+        fields = [
+            {"name": "vendor", "label": "Supplier name", "required": True}, {"name": "invoice_no", "label": "Invoice number", "required": True},
+            {"name": "issued", "label": "Invoice date", "type": "date", "required": True}, {"name": "payable_by", "label": "Due date", "type": "date"},
+            {"name": "currency", "label": "Currency", "required": True}, {"name": "net", "label": "Net amount", "type": "number"},
+            {"name": "vat", "label": "Tax amount", "type": "number"}, {"name": "total", "label": "Gross amount", "type": "number", "required": True},
+            {"name": "po", "label": "Purchase order"},
+        ]  # fmt: skip
+        return {
+            "base_url": self.url, "category": "Accounting", "auth": {"type": "bearer", "token": f"secret://{secret}"}, "check": "list_bills",
+            "operations": {
+                "list_bills": {"method": "GET", "path": "/accounting/api/bills", "description": "List supplier bills"},
+                "enter_bill": {
+                    "method": "POST", "path": "/accounting/api/bills", "description": "Enter a supplier bill", "key": ["vendor", "invoice_no"], "undo": "remove_bill",
+                    "fields": fields,
+                },
+                "remove_bill": {"method": "DELETE", "path": "/accounting/api/bills/{id}", "description": "Remove a supplier bill"},
             },
         }  # fmt: skip
 

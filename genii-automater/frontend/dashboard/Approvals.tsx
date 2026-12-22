@@ -38,11 +38,15 @@ function Preview({ preview }: { preview: Dict }) {
     <div className="stack">
       {lead.map((k) => (k === 'summary' || k === 'message' ? <p key={k} style={{ fontSize: 15 }}>{String(rest[k])}</p> : <Note key={k} kind="warning">{String(rest[k])}</Note>))}
       {Array.isArray(steps) && steps.map((s, i) => {
-        const { title: name, level, step: _step, ...content } = s as Dict
+        const { title: name, level, step: _step, connector, values, ...content } = s as Dict
+        const many = Array.isArray(values)
+        if (connector !== content.application) content.connector = connector
+        if (!many) content.values = values
         return (
           <div key={i} className="paper stack s">
             <div className="row between"><h3>{String(name)}</h3><LevelMark level={Number(level)} /></div>
             <Value value={content} />
+            {many && <><h3>{values.length} items</h3><div className="panel"><Value value={values} /></div></>}
           </div>
         )
       })}

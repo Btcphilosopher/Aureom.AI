@@ -15,9 +15,11 @@ import openpyxl
 import pytest
 import uvicorn
 from playwright.sync_api import Browser, Page, expect, sync_playwright
+from sqlalchemy import select
 
 from genii_automater.api.app import create_app
 from genii_automater.config import Settings
+from genii_automater.storage.models import Organisation
 from genii_automater.testenv import samples
 from genii_automater.testenv.app import TestEnvironment
 from genii_automater.workflows.definition import WorkflowDefinition
@@ -300,3 +302,32 @@ def test_a_viewer_can_look_but_not_act(page: Page, site: Site, browser: Browser)
     expect(other.get_by_role("tab", name="Rules")).to_be_visible()
     expect(other.get_by_role("tab", name="People")).to_have_count(0)
     other.close()
+
+
+def test_a_batch_is_approved_as_one_table(page: Page, site: Site, sample_dir: Path) -> None:
+    put(page, *sorted((sample_dir / "invoices").iterdir()), folder="invoices")
+    with TestEnvironment() as env:
+        rt, me = site.app.state.rt, call(page, "GET", "/auth/me")["user_id"]
+        with rt.db.session() as db:
+            org = db.scalars(select(Organisation.id)).one()
+        rt.secrets.put(org, "accounting", env.state.crm_token, me)
+        rt.connectors.add(org, me, "books", "rest", env.accounting_connector())
+        say = "Extract the information from these invoices and enter it into our accounting system."
+        made = call(page, "POST", "/automations", {"instruction": say, "files": ["invoices"]})
+        call(page, "POST", f"/automations/{made['id']}/plan/approve")
+        call(page, "POST", f"/automations/{made['id']}/run", {"inputs": made["default_inputs"]})
+        page.goto(f"{site.url}/approvals")
+        page.get_by_text("Enter the checked invoices").first.click(timeout=60_000)
+        table = page.locator("table.dense")
+        expect(table.locator("tbody tr")).to_have_count(5)
+        # The amount to be paid is in view without scrolling sideways.
+        panel, amount = page.locator(".scroll:has(table.dense)").bounding_box(), table.get_by_text("5578.1").bounding_box()  # fmt: skip
+        assert panel and amount and amount["x"] + amount["width"] <= panel["x"] + panel["width"]
+        assert not env.state.bills
+        page.get_by_role("button", name="Approve").click()
+        expect(page.get_by_text("Nothing is waiting", exact=False).first).to_be_visible(timeout=30_000)
+        for _ in range(100):
+            if len(env.state.bills) == 5:
+                break
+            page.wait_for_timeout(100)
+        assert len(env.state.bills) == 5

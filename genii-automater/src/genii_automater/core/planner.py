@@ -6,8 +6,10 @@ shows are read from the blocks themselves, never from the planner's own words.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
+from collections import Counter
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -18,14 +20,75 @@ from rapidfuzz.utils import default_process
 
 from ..documents.classification import classify
 from ..documents.extraction import load_document
+from ..forms.engine import FormEngine
+from ..forms.ontology import CONCEPTS, concept_of
+from ..forms.recognizer import recognise_file
+from ..forms.sources import load_source
 from ..intelligence.task_interpreter import INTENTS, Interpretation, interpret, unsupported_schedule
-from ..security.permissions import Identity, Level
+from ..security.permissions import Identity, Level, Scope
 from ..workflows import templates
 from ..workflows.builder import validate
-from ..workflows.definition import ScheduleSpec, WorkflowDefinition
+from ..workflows.definition import NodeSpec, ScheduleSpec, WorkflowDefinition
 from ..workflows.nodes import catalogue
+from ..workflows.nodes.forms import must_answer, questions
 from .errors import GeniiError, NotConfigured, PlanningFailed
 from .runtime import Runtime
+
+#: Where an instruction may want something to go: how it is said, the blocks that reach it, and what to say if none does.
+_DESTINATIONS: dict[str, tuple[re.Pattern[str], tuple[str, ...], str]] = {
+    "accounting": (
+        re.compile(r"\b(accounting|bookkeeping|ledger|erp|finance system|accounts (system|software|package))\b", re.I),
+        ("connector.", "db.", "browser.", "desktop."),
+        "Nothing is entered in an accounting system: none that takes invoices is connected. Add one under Integrations and plan this again.",
+    ),
+    "crm": (
+        re.compile(r"\bcrm\b", re.I),
+        ("connector.", "browser.", "desktop."),
+        "The CRM is not changed by this plan.",
+    ),
+    "database": (
+        re.compile(r"\bdatabase\b", re.I),
+        ("connector.", "db."),
+        "No database is read or changed by this plan.",
+    ),
+    "sending": (
+        re.compile(r"\b(send|e-?mail) (it|them|this|these|the|a|an|to|me|us|out)\b", re.I),
+        ("email.", "approval", "connector."),
+        "Nothing is sent by this plan.",
+    ),
+    "payment": (
+        re.compile(r"\bpay (them|it|the|these|each|all)\b|\bmake (the )?payments?\b", re.I),
+        ("connector.commit", "browser.commit"),
+        "Nothing is paid by this plan.",
+    ),
+}  # fmt: skip
+#: What tells who a record is about, the surest first.
+_IDENTIFIES = ("company_number", "vat_number", "contact_email", "company_name", "full_name")
+
+
+def _left_out(text: str, d: WorkflowDefinition) -> list[str]:
+    """What the instruction mentions and the workflow does not do. Silence would look like a promise."""
+    types = [n.type for n in d.walk()]
+    return [
+        note
+        for wanted, able, note in _DESTINATIONS.values()
+        if wanted.search(text) and not any(t.startswith(able) for t in types)
+    ]
+
+
+def _covers(d: WorkflowDefinition, approval: NodeSpec) -> set[str]:
+    """Ids of the steps an approval covers, with those inside a covered loop."""
+    named = set(approval.params.get("covers") or [])
+    return named | {b.id for n in d.walk() if n.id in named and n.body for b in n.body.walk()}
+
+
+def _singular(word: str) -> str:
+    return word[:-3] + "y" if word.endswith("ies") else word[:-1] if word.endswith("s") and len(word) > 3 else word
+
+
+def _field_type(concept: str, column: str) -> str:
+    """The column's own type decides; for text, the meaning says how to check it."""
+    return column if column in ("date", "number", "integer", "checkbox") else str(CONCEPTS[concept][0])
 
 
 class PlannedAction(BaseModel):
@@ -156,8 +219,10 @@ class Planner:
                     raise
                 notes.append(f"The language model could not plan this ({exc.message}), so built-in rules were used.")
         if definition is None:
-            definition, defaults, explanation, more, manual = self._with_rules(identity, text, found, given, project_id)
-            notes += more
+            definition, defaults, explanation, more, manual = await self._with_rules(
+                identity, text, found, given, project_id
+            )
+            notes += more + _left_out(text, definition)
             by = "built-in rules"
         if found.schedule and not definition.schedule:
             definition.schedule = ScheduleSpec(cron=found.schedule.cron, timezone=timezone)
@@ -182,7 +247,7 @@ class Planner:
         defaults, notes = defaults or {}, list(notes or [])
         blocks = {c["type"]: c for c in catalogue()}
         learned = self.rt.typical_seconds(identity.org_id)
-        covered = {c for n in d.walk() for c in (n.params.get("covers") or []) if n.type == "approval"}
+        covered = {x for n in d.walk() if n.type == "approval" for x in _covers(d, n)}
         inside = {b.id for n in d.nodes if n.body for b in n.body.walk()}
         files = next((len(v) for v in defaults.values() if isinstance(v, list)), 1)
         actions, seconds = [], 0.0
@@ -190,7 +255,7 @@ class Planner:
             block = blocks[n.type]
             level = block["level"]
             if n.type == "approval" and n.params.get("covers"):
-                level = max([level, *(blocks[x.type]["level"] for x in d.walk() if x.id in n.params["covers"])])
+                level = max([level, *(blocks[x.type]["level"] for x in d.walk() if x.id in _covers(d, n))])
             asks = n.type == "approval" or (
                 n.id not in covered
                 and (level >= Level.COMMIT or (level == Level.MODIFY and self.rt.settings.approve_level3))
@@ -239,7 +304,7 @@ class Planner:
 
     # --- rules ---
 
-    def _with_rules(self, identity: Identity, text: str, found: Interpretation, files: list[str], project_id: str) -> tuple[WorkflowDefinition, dict[str, Any], str, list[str], float | None]:  # fmt: skip
+    async def _with_rules(self, identity: Identity, text: str, found: Interpretation, files: list[str], project_id: str) -> tuple[WorkflowDefinition, dict[str, Any], str, list[str], float | None]:  # fmt: skip
         """A workflow, input values, an explanation, notes, and roughly how many minutes the work takes by hand."""
         if found.kind is None:
             options = "; ".join(words for words, _ in INTENTS.values())
@@ -268,20 +333,23 @@ class Planner:
         notes: list[str] = []
         kind = found.kind
         if kind == "invoices":
-            return (
-                templates.invoice_processing(),
-                _known(folder=folder),
-                "Read every invoice in the folder, check its figures, and write one workbook and a summary of what needs attention.",
-                notes,
-                45,
-            )
+            entry = self._accounting(identity) if _DESTINATIONS["accounting"][0].search(text) else None
+            words = "Read every invoice in the folder, check its figures, and write one workbook and a summary of what needs attention."
+            if entry:
+                words += f" Enter those that pass every check in '{entry['connector']}' after one approval."
+            return templates.invoice_processing(entry=entry), _known(folder=folder), words, notes, 90 if entry else 45
         if kind == "email_replies":
             account = self._mail(identity, notes, "save_draft")
             notes.append("Drafts are saved for you to check. Nothing is sent.")
+            about = found.topic
+            if re.match(r"(this|that|these|those|it|my|our)\b", about, re.I):
+                notes.append(f"'{about}' does not say which one. Name it under 'Only messages about' to limit the search; as planned, the whole inbox is searched.")  # fmt: skip
+                about = ""
+            which = f"messages about {about}" if about else "the inbox"
             return (
-                templates.email_replies(account=account),
+                templates.email_replies(account=account, about=about, summary=found.summarise),
                 {},
-                "Go through the inbox, find messages that expect a reply, and save a draft reply to each.",
+                f"Go through {which}, {'list what each one says, ' if found.summarise else ''}find messages that expect a reply, and save a draft reply to each.",
                 notes,
                 40,
             )
@@ -333,15 +401,36 @@ class Planner:
                 notes.append(
                     "These forms are files, so there is nothing to submit online. The completed copies are left for you to sign and send."
                 )
+            people = self._records_in(sources[0], workspace) if sources else []
+            named = [n for n in people if n and n.lower() in text.lower()]
+            if len(people) > 1 and len(forms) == 1 and not named:
+                notes.append(
+                    f"The file holds {len(people)} records, so {len(people)} forms are completed, one for each."
+                )
+                if gaps := await asyncio.to_thread(self._gaps_in_forms, identity, project_id, forms[0], sources[0], workspace):  # fmt: skip
+                    notes.append(f"You will be asked for what the file does not settle: {gaps}. Adding it to the file first saves answering form by form.")  # fmt: skip
+                return (
+                    templates.form_for_each_record(),
+                    _known(form=forms[0], source=sources[0]),
+                    "Complete one copy of the form for every record in the file, show the source of every value, and leave declarations and signatures to a person.",
+                    notes,
+                    25.0 * len(people),
+                )
+            if len(people) > 1 and not named:
+                notes.append(f"The file holds {len(people)} records. Say under 'Whose record to use' which one these forms are for.")  # fmt: skip
             if len(sources) > 1:
                 notes.append(f"Several files could be the source of information; '{sources[0]}' was chosen.")
             return (
                 templates.file_forms(),
-                _known(forms=forms, source=sources[0] if sources else None),
+                _known(
+                    forms=forms, source=sources[0] if sources else None, subject=named[0] if len(named) == 1 else None
+                ),
                 "Complete a copy of each form from the approved information, show the source of every value, and leave declarations and signatures to a person.",
                 notes,
                 25.0 * max(len(forms), 1),
             )
+        if kind == "complete_records":
+            return await self._gaps(identity, text, everything, sheets, notes)
         if kind == "crm_update":
             return self._crm(identity, sheets, notes)
         if kind == "onboarding":
@@ -388,10 +477,10 @@ class Planner:
                 10,
             )
         if kind == "batch_documents":
-            words = [f for f in everything if f.lower().endswith(".docx")]
+            letters = [f for f in everything if f.lower().endswith(".docx")]
             return (
                 templates.batch_documents(),
-                _known(template=words[0] if words else None, records=sheets[0] if sheets else None),
+                _known(template=letters[0] if letters else None, records=sheets[0] if sheets else None),
                 "Complete the Word template once for every record in the spreadsheet.",
                 notes,
                 60,
@@ -421,6 +510,90 @@ class Planner:
             (forms if is_form else sources).append(f)
         sources.sort(key=lambda f: (not f.lower().endswith((".xlsx", ".csv", ".json")), f))
         return forms, sources
+
+    @staticmethod
+    def _records_in(source: str, workspace: Any) -> list[str]:
+        """Whom the records of a file are about."""
+        try:
+            return [r.name for r in load_source(workspace.resolve(source))]
+        except GeniiError:
+            return []
+
+    def _gaps_in_forms(self, identity: Identity, project_id: str, form: str, source: str, workspace: Any) -> str:
+        """Which fields will need a person, and for how many of the records."""
+        s = self.rt.settings
+        engine = FormEngine(auto_accept=s.auto_accept_confidence, review=s.review_confidence, similarity=self.rt.label_matcher)  # fmt: skip
+        try:
+            blank = recognise_file(workspace.resolve(form))
+            records = load_source(workspace.resolve(source))[:200]
+        except GeniiError:
+            return ""
+        known = self.rt.memory.mappings(identity.org_id, project_id)
+        counts: Counter[str] = Counter()
+        for r in records:
+            draft = engine.prepare(blank, r, approved_mappings=known)
+            counts.update(q["label"] for q in questions(draft) if must_answer(q))
+        return ", ".join(f"{x} ({'every form' if n == len(records) else f'{n} of {len(records)} forms'})" for x, n in counts.most_common(8))  # fmt: skip
+
+    def _accounting(self, identity: Identity) -> dict[str, Any] | None:
+        """A connected system with an operation that takes an invoice."""
+        for c in self.rt.connectors.list(identity.org_id):
+            if c["kind"] != "rest" or c["category"].lower() not in ("accounting", "erp", "finance"):
+                continue
+            for name, o in c["config"]["operations"].items():
+                labels = {concept_of(f.get("label") or f["name"])[0] for f in o.get("fields") or []}
+                if o["method"] == "POST" and "invoice_number" in labels:
+                    return {"connector": c["name"], "operation": name, "fields": o["fields"]}
+        return None
+
+    async def _gaps(self, identity: Identity, text: str, files: list[str], sheets: list[str], notes: list[str]) -> tuple[WorkflowDefinition, dict[str, Any], str, list[str], float | None]:  # fmt: skip
+        """Find the table the instruction means, the columns GENII understands, and what identifies a record."""
+        found = [c for c in self.rt.connectors.list(identity.org_id) if c["kind"] == "database"]
+        if not found:
+            if any(c["category"] == "CRM" for c in self.rt.connectors.list(identity.org_id)):
+                return self._crm(identity, sheets, notes)
+            raise NotConfigured("no database is connected. Add one under Integrations; GENII can then find the gaps")
+        if not identity.has(Scope.DATA_READ):
+            raise PlanningFailed("your role cannot read databases")
+        words = {_singular(w) for w in re.findall(r"[a-z]+", text.lower())}
+        choices: list[tuple[int, str, str, dict[str, Any]]] = []
+        for c in found:
+            here = await self.rt.connectors.get(identity.org_id, c["name"]).call("tables", {}, None)  # type: ignore[arg-type]
+            named = c["name"].lower() in text.lower()
+            for t in here["tables"]:
+                hits = len({_singular(w) for w in re.findall(r"[a-z]+", t.lower())} & words)
+                choices.append((2 * hits + named if hits else 0, c["name"], t, here))
+        best = max((s for s, *_ in choices), default=0)
+        top = [x for x in choices if x[0] == best]
+        if len(top) != 1:
+            raise PlanningFailed(f"say which table holds the records: {', '.join(sorted({t for _, _, t, _ in choices})[:12]) or 'the database has none'}")  # fmt: skip
+        _, name, table, here = top[0]
+        key, types = here["keys"][table], here["types"][table]
+        meaning = {
+            c: concept_of(c)[0]
+            for c in here["tables"][table]
+            if c not in key and types[c] not in ("other", "uuid", "datetime") and concept_of(c)[1] >= 0.8
+        }
+        people = {"employee", "contact", "person", "people", "staff", "applicant", "member", "user"}
+        if "company_name" not in meaning.values() and not people & {_singular(w) for w in table.lower().split("_")}:
+            # A bare 'name' in a table of customers or suppliers is the name of a company.
+            meaning = {c: "company_name" if c == "name" else m for c, m in meaning.items()}
+        match_on = [c for wanted in _IDENTIFIES for c, m in meaning.items() if m == wanted]
+        if not key or not match_on:
+            raise PlanningFailed(f"the records in '{table}' cannot be recognised in other files: it needs {'a primary key' if not key else 'a column such as a company number, an email address or a name'}")  # fmt: skip
+        fields = [{"name": c, "label": "Company name" if m == "company_name" else c.replace("_", " ").capitalize(), "type": _field_type(m, types[c])} for c, m in meaning.items() if m]  # fmt: skip
+        if other := [c for c in here["tables"][table] if c not in meaning and c not in key]:
+            notes.append(f"Not looked at, because the names say too little: {', '.join(other)}.")
+        notes.append("Only blank fields are filled, and only from the files given. What they do not say stays open and is listed.")  # fmt: skip
+        d = templates.complete_records(connector=name, table=table, fields=fields, match_on=match_on, key=key)
+        looked = ", ".join(c.replace("_", " ") for c in meaning)
+        return (
+            d,
+            _known(sources=files),
+            f"Find records in '{table}' ('{name}') with a blank {looked}, look the missing values up in the approved files, and fill them in after one approval.",
+            notes,
+            60,
+        )
 
     def _mail(self, identity: Identity, notes: list[str], able: str) -> str:
         """The account to use, named in the plan so that a later connection cannot change it."""

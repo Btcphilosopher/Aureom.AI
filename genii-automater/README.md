@@ -59,7 +59,18 @@ genii automate "complete these supplier registration forms using the company spr
 genii automate "create a recurring monthly management report" -f ./sales --timezone Europe/London
 ```
 
-[`examples`](examples) has a guide, sample files and an importable workflow for each kind of work. The control centre does
+Without a language model, the built-in rules understand requests such as these, and say in the plan what they leave out:
+
+| Say | What happens |
+|---|---|
+| "Complete these 40 application forms using the information in this spreadsheet" | One copy of the form for each row. The plan names the fields the spreadsheet does not cover |
+| "Extract the information from these invoices and enter it into our accounting system" | Invoices that pass every check are entered after one approval, never twice. Needs a [connected accounting system](examples/invoice_processing) |
+| "Take the figures from this workbook and create a monthly financial report" | A consolidated workbook with a Word and PDF report |
+| "Find all emails relating to Project Atlas, summarise them and prepare responses" | A summary workbook and saved drafts. Nothing is sent |
+| "Open the customer database, identify incomplete records and populate the missing fields from the approved source documents" | Blank fields only, each with its source, after one approval. What no source settles stays open. Needs a [connected database](examples/customer_records) |
+| "Every Friday, prepare the weekly operational report and send it to me for approval" | The report on a schedule, waiting for your review |
+
+[`examples`](examples) has a guide for each kind of work, most with sample files and an importable workflow. The control centre does
 the same with a visual workflow builder, the approval queue, run history with screenshots, documents, integrations,
 memory and settings. Every operation is also in the REST API; its reference is at `/api/docs` of a running server.
 

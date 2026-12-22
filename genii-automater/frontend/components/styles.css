@@ -118,7 +118,10 @@ textarea.input { resize: vertical; line-height: 1.5; }
 .tabs button[aria-selected='true'] { color: var(--ink); font-weight: 600; border-color: var(--accent); }
 
 /* Tables */
-.scroll { overflow-x: auto; }
+/* A shadow at an edge says that there is more to see on that side. */
+.scroll { overflow-x: auto; background: linear-gradient(to right, var(--panel) 30%, transparent) left / 32px 100%, linear-gradient(to left, var(--panel) 30%, transparent) right / 32px 100%, linear-gradient(to right, var(--line-strong), transparent) left / 10px 100%, linear-gradient(to left, var(--line-strong), transparent) right / 10px 100%; background-repeat: no-repeat; background-attachment: local, local, scroll, scroll; }
+.dense { font-size: 12.5px; } .dense th, .dense td { padding-left: 5px; padding-right: 5px; } .dense th:first-child, .dense td:first-child { padding-left: 12px; } .dense th:last-child, .dense td:last-child { padding-right: 12px; }
+.dense .words { min-width: 104px; } .dense .words .pre { white-space: normal; overflow-wrap: normal; }
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font-weight: 560; font-size: 12.5px; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; background: var(--panel); }
 td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -248,7 +251,7 @@ fieldset.plain { border: 0; margin: 0; padding: 0; min-width: 0; }
 @media (max-width: 860px) { .btn.menu-button { display: inline-flex; } }
 .panel > header .input { font-weight: 400; }
 .panel > header .tabs { border-bottom: 0; margin: -6px 0; }
-.nowrap { white-space: nowrap; }
+.nowrap, .nowrap .pre { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
 .canvas .react-flow {
   --xy-edge-stroke: var(--line-strong); --xy-edge-stroke-selected: var(--accent); --xy-background-color: var(--ground, transparent); --xy-attribution-background-color: transparent;
   --xy-controls-button-background-color: var(--panel); --xy-controls-button-color: var(--ink); --xy-controls-button-border-color: var(--line); --xy-controls-button-background-color-hover: var(--sunken); --xy-controls-button-color-hover: var(--ink);

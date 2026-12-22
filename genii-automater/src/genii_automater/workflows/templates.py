@@ -12,8 +12,9 @@ from .definition import WorkflowDefinition
 
 
 def invoice_processing(
-    *, known_suppliers: list[str] | None = None, archive: bool = False, name: str = "Invoice processing"
-) -> WorkflowDefinition:
+    *, known_suppliers: list[str] | None = None, archive: bool = False, entry: dict[str, Any] | None = None, name: str = "Invoice processing",
+) -> WorkflowDefinition:  # fmt: skip
+    """``entry`` names where checked invoices are entered: {"connector", "operation", "fields"}."""
     b = Builder(name, "Reads every invoice in a folder, checks it, and writes a consolidated workbook and a report")
     b.input("folder", "folder", "Folder of invoices")
     b.step("find", "files.list", "Find the invoices", params={"folder": "{{ inputs.folder }}"})
@@ -36,6 +37,38 @@ def invoice_processing(
             "Archive the originals",
             params={"files": "{{ steps.find.files }}", "folder": "archive/invoices"},
         )
+    if entry:
+        b.step("any", "condition", "Did any pass every check?", after="write", params={"when": {"all": [{"left": "{{ steps.read.passed }}", "op": "not_empty"}]}})  # fmt: skip
+        body = Builder("One invoice").step(
+            "map",
+            "record.prepare",
+            "Match the fields",
+            params={"record": "{{ item }}", "fields": entry["fields"], "name": "Invoice"},
+        )
+        b.step("prepare", "loop", "Prepare each entry", port="true", body=body,
+               params={"items": "{{ steps.read.passed }}", "collect": "{{ steps.map.record }}"})  # fmt: skip
+        b.step("new", "connector.new", "Leave out what is already entered", params={
+            "connector": entry["connector"], "operation": entry["operation"], "items": "{{ steps.prepare.results }}",
+        })  # fmt: skip
+        b.step("some", "condition", "Is anything new?", params={"when": {"all": [{"left": "{{ steps.new.items }}", "op": "not_empty"}]}})  # fmt: skip
+        b.step("approve", "approval", "Approve the entries", port="true", params={
+            "title": "Enter the checked invoices", "message": f"Each invoice below is entered in '{entry['connector']}'. Those that need attention are left out; the workbook lists them.",
+            "files": ["{{ steps.write.workbook }}"], "covers": ["enter"],
+        })  # fmt: skip
+        body = Builder("One entry").step(
+            "save",
+            "connector.write",
+            "Enter the invoice",
+            params={"connector": entry["connector"], "operation": entry["operation"], "params": "{{ item }}"},
+        )
+        b.step("enter", "loop", "Enter each invoice", body=body,
+               params={"items": "{{ steps.new.items }}", "collect": "{{ steps.save.result }}", "on_item_error": "continue"})  # fmt: skip
+        b.output(
+            entered="{{ steps.enter.results? }}",
+            entered_before="{{ steps.new.done? }}",
+            not_entered="{{ steps.enter.errors? }}",
+        )
+        b.complete_when("every approved invoice was entered", "{{ steps.enter.errors? }}", "empty")
     b.output(
         workbook="{{ steps.write.workbook }}",
         reports="{{ steps.write.reports }}",
@@ -82,6 +115,27 @@ def performance_reporting(
     )
     if review:
         b.complete_when("a person approved the report", "{{ steps.review.approved }}", "is_true")
+    return b.build()
+
+
+def form_for_each_record(*, name: str = "Complete a form for each record") -> WorkflowDefinition:
+    b = Builder(name, "Completes one copy of a form for every record in a file. Nothing is submitted")
+    b.input("form", "file", "Blank form").input("source", "file", "Approved information, one record per row")
+    b.step("read", "record.read", "Read the records", params={"file": "{{ inputs.source }}"})
+    body = Builder("One record").step(
+        "fill",
+        "form.fill",
+        "Complete the form",
+        params={"form": "{{ inputs.form }}", "sources": ["{{ inputs.source }}"], "number": "{{ item }}"},
+    )
+    b.step("each", "loop", "For each record", body=body,
+           params={"items": "{{ steps.read.numbers }}", "collect": "{{ steps.fill }}", "on_item_error": "continue"})  # fmt: skip
+    b.step("check", "approval", "Review the completed forms", params={
+        "title": "Review the completed forms", "message": "Check every value and its source. Declarations and signatures are still open.", "show": "{{ steps.each.results }}",
+    })  # fmt: skip
+    b.output(forms="{{ steps.each.results }}", problems="{{ steps.each.errors }}")
+    b.complete_when("there is a form for every record", "{{ steps.each.succeeded }}", "eq", "{{ steps.read.count }}")
+    b.complete_when("a person checked them", "{{ steps.check.approved }}", "is_true")
     return b.build()
 
 
@@ -166,13 +220,28 @@ def web_form(
     return b.build()
 
 
-def email_replies(*, account: str = "", name: str = "Prepare email replies") -> WorkflowDefinition:
+def email_replies(
+    *, account: str = "", about: str = "", summary: bool = False, name: str = "Prepare email replies"
+) -> WorkflowDefinition:
     b = Builder(name, "Finds messages that need a reply and prepares drafts. Nothing is sent")
-    b.step("search", "email.search", "Find messages that need a reply", params={"limit": 100, "account": account})
+    b.input("about", "text", "Only messages about", required=False, default=about, description="Every word must occur in the message")  # fmt: skip
+    b.step("search", "email.search", "Find the messages" if about or summary else "Find messages that need a reply",
+           params={"text": "{{ inputs.about }}", "limit": 100, "account": account})  # fmt: skip
+    if summary:
+        row = {
+            "From": "{{ item.sender }}", "Subject": "{{ item.subject }}", "What it says": "{{ item.summary }}",
+            "By when": "{{ item.deadlines }}", "Needs a reply": "{{ item.needs_reply }}",
+        }  # fmt: skip
+        b.step("points", "transform", "Keep the main points", params={"items": "{{ steps.search.triage }}", "map": row})
+        b.step("found", "condition", "Was anything found?", params={"when": {"all": [{"left": "{{ steps.points.items }}", "op": "not_empty"}]}})  # fmt: skip
+        b.step("list", "spreadsheet.write", "Write the summary", port="true",
+               params={"rows": "{{ steps.points.items }}", "name": "Message summary", "columns": list(row)})  # fmt: skip
+        b.output(summary="{{ steps.list.workbook? }}")
     b.step(
         "any",
         "condition",
         "Is anything waiting?",
+        after="search",
         params={"when": {"all": [{"left": "{{ steps.search.needs_reply }}", "op": "not_empty"}]}},
     )
     b.step(
@@ -245,6 +314,41 @@ def crm_update(
     )
     b.output(updated="{{ steps.each.results }}", problems="{{ steps.each.errors }}")
     b.complete_when("every record was handled", "{{ steps.each.failed }}", "eq", 0)
+    return b.build()
+
+
+def complete_records(
+    *, connector: str, table: str, fields: list[dict[str, Any]], match_on: list[str], key: list[str], name: str = "Fill gaps in records",
+) -> WorkflowDefinition:  # fmt: skip
+    b = Builder(name, f"Fills blank fields in '{table}' from approved files. Existing values are never replaced")
+    b.input("sources", "files", "Approved source documents")
+    gaps = {"connector": connector, "operation": "incomplete_records", "params": {"table": table, "columns": [f["name"] for f in fields]}}  # fmt: skip
+    b.step("find", "connector.read", "Find the incomplete records", params=gaps)
+    b.step("any", "condition", "Is anything missing?", params={"when": {"all": [{"left": "{{ steps.find.rows }}", "op": "not_empty"}]}})  # fmt: skip
+    b.step("match", "record.complete", "Look for the missing values", port="true", params={
+        "records": "{{ steps.find.rows }}", "key": key, "fields": fields, "match_on": match_on, "sources": "{{ inputs.sources }}",
+    })  # fmt: skip
+    b.step("list", "spreadsheet.write", "List what was found and what stays open", params={
+        "rows": "{{ steps.match.review }}", "name": "Missing information", "columns": ["record", "label", "value", "source", "confidence", "status", "reason"],
+    })  # fmt: skip
+    b.step("some", "condition", "Was anything found?", params={"when": {"all": [{"left": "{{ steps.match.updates }}", "op": "not_empty"}]}})  # fmt: skip
+    b.step("approve", "approval", "Approve the new values", port="true", params={
+        "title": f"Fill gaps in '{table}'", "message": "Only blank fields are filled. Check each value and its source.", "show": "{{ steps.match.review }}", "covers": ["each"],
+    })  # fmt: skip
+    change = {k: f"{{{{ item.{k} }}}}" for k in ("key", "values", "expect")}
+    body = Builder("One record").step("save", "connector.write", "Fill the gaps", params={
+        "connector": connector, "operation": "update_record", "params": {"table": table, **change},
+    })  # fmt: skip
+    b.step("each", "loop", "For each record", body=body,
+           params={"items": "{{ steps.match.updates }}", "collect": "{{ item.record }}", "on_item_error": "continue"})  # fmt: skip
+    b.output(
+        completed="{{ steps.each.results? }}",
+        problems="{{ steps.each.errors? }}",
+        still_open="{{ steps.match.open? }}",
+        list="{{ steps.list.workbook? }}",
+    )
+    b.complete_when("every record was looked at", "{{ steps.find.truncated }}", "is_false")
+    b.complete_when("every approved change was made", "{{ steps.each.errors? }}", "empty")
     return b.build()
 
 
@@ -458,7 +562,7 @@ def batch_documents(*, name: str = "Documents from a template") -> WorkflowDefin
 def catalogue() -> list[dict[str, Any]]:
     """Templates that need no settings of their own, for the control centre."""
     ready = {
-        "invoice_processing": invoice_processing(), "performance_report": performance_reporting(), "file_forms": file_forms(),
+        "invoice_processing": invoice_processing(), "performance_report": performance_reporting(), "file_forms": file_forms(), "form_for_each_record": form_for_each_record(),
         "email_replies": email_replies(), "customer_onboarding": customer_onboarding(), "read_documents": read_documents(),
         "batch_documents": batch_documents(), "compare_files": compare_files(), "merge_pdfs": merge_pdfs(),
     }  # fmt: skip

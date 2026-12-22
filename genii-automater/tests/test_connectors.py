@@ -214,11 +214,58 @@ async def _database_round_trip(o: Office, config: dict[str, Any]) -> None:
     assert (await c.call("tables", {}, ctx(o)))["tables"]["orders"] == ["name", "amount"]
 
 
+async def _records_round_trip(o: Office) -> None:
+    """One record is changed if it still holds what was approved, and changed back on undo."""
+    c = o.rt.connectors.get(o.org, "ledger")
+    info = await c.call("tables", {}, ctx(o))
+    assert info["keys"]["customers"] == ["id"] and info["types"]["customers"]["staff"] == "integer"
+    ask = {"table": "customers", "columns": ["phone", "staff", "incorporated"]}
+    found = await c.call("incomplete_records", ask, ctx(o))
+    assert [r["name"] for r in found["rows"]] == ["Ferncastle Ltd"] and not found["truncated"]
+    key = {"id": found["rows"][0]["id"]}
+    json.dumps(found)
+    change = {
+        "table": "customers",
+        "key": key,
+        "values": {"phone": "0117 1", "staff": "12", "incorporated": "2019-05-06"},
+        "expect": {"phone": None, "staff": None, "incorporated": None},
+    }
+    out = await c.call("update_record", change, ctx(o))
+    assert out["row_count"] == 1 and out["before"] == {"phone": " ", "staff": None, "incorporated": None}
+    assert (await c.call("update_record", change, ctx(o)))["unchanged"]  # the same change again does nothing
+    assert (await c.call("incomplete_records", ask, ctx(o)))["rows"] == []
+    late = {**change, "values": {"phone": "other"}, "expect": {"phone": None}}
+    with pytest.raises(ValidationFailed, match="changed by someone else"):
+        await c.call("update_record", late, ctx(o))
+    for wrong, words in [
+        ({"key": {"name": "Nobody"}}, "no record matches"),
+        ({"values": {"phone; DROP TABLE customers": "x"}}, "no column called"),
+        ({"table": "customers; DROP TABLE customers"}, "no table called"),
+        ({"values": {"staff": "a dozen"}, "expect": {}}, "does not fit"),
+    ]:
+        with pytest.raises(ValidationFailed, match=words):
+            await c.call("update_record", {**change, **wrong}, ctx(o))
+    undo = c.undo_params(c.operation("update_record"), change, out)
+    assert undo and (await c.call("update_record", undo, ctx(o)))["row_count"] == 1
+    assert len((await c.call("incomplete_records", ask, ctx(o)))["rows"]) == 1
+
+
 async def test_sqlite(local: Office, tmp_path: Path) -> None:
     path = tmp_path / "ledger.db"
     with sqlite3.connect(path) as db:
         db.execute("CREATE TABLE orders (name TEXT, amount REAL)")
+        db.execute(
+            "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, registration_number TEXT, phone TEXT, staff INTEGER, incorporated DATE)"
+        )
+        db.execute("INSERT INTO customers VALUES (1, 'Ferncastle Ltd', 'R-1', ' ', NULL, NULL), (2, 'Full Ltd', 'R-2', '1', 2, '2020-01-02')")  # fmt: skip
     await _database_round_trip(local, {"dialect": "sqlite", "database": str(path)})
+    await _records_round_trip(local)
+    with sqlite3.connect(path, isolation_level=None) as other:  # someone else is writing
+        other.execute("BEGIN IMMEDIATE")
+        c = local.rt.connectors.get(local.org, "ledger")
+        with pytest.raises(TransientError):
+            await c.call("update_record", {"table": "customers", "key": {"id": 1}, "values": {"phone": "2"}}, ctx(local))  # fmt: skip
+        other.execute("ROLLBACK")
 
 
 @pytest.mark.postgres
@@ -246,6 +293,15 @@ async def test_postgresql(local: Office) -> None:
         "password": "secret://pg",
     }
     await _database_round_trip(local, config)
+    with psycopg.connect(u.set(drivername="postgresql").render_as_string(hide_password=False), autocommit=True) as db:
+        db.execute("DROP TABLE IF EXISTS customers")
+        db.execute(
+            "CREATE TABLE customers (id uuid PRIMARY KEY, name varchar(80), registration_number text, phone text, staff int, incorporated date)"
+        )
+        db.execute(
+            "INSERT INTO customers VALUES (gen_random_uuid(), 'Ferncastle Ltd', 'R-1', ' ', NULL, NULL), (gen_random_uuid(), 'Full Ltd', 'R-2', '1', 2, '2020-01-02')"
+        )
+    await _records_round_trip(local)
     # A SELECT can hide a write inside a function. The read-only transaction stops it.
     with pytest.raises(PermissionDenied):
         await local.rt.connectors.get(local.org, "ledger").call("query", {"sql": "SELECT sneaky()"}, ctx(local))

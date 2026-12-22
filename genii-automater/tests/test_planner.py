@@ -36,6 +36,11 @@ from .test_connectors import connect_crm
     ("every weekday at 7:30am read the documents in this folder and summarise them", "read_documents", "30 7 * * 1-5"),
     ("On the 15th of every month at 5pm extract the invoices", "invoices", "0 17 15 * *"),
     ("merge these pdfs", "merge_pdf", None),
+    ("Complete these 40 application forms using the information in this spreadsheet.", "forms", None),
+    ("Extract the information from these invoices and enter it into our accounting system.", "invoices", None),
+    ("Take the figures from this workbook and create a monthly financial report.", "report", None),
+    ("Find all emails relating to this project, summarise them and prepare responses.", "email_replies", None),
+    ("Open the customer database, identify incomplete records and populate the missing fields from the approved source documents.", "complete_records", None),
     ("write a poem about the sea", None, None),
 ])  # fmt: skip
 def test_instructions_are_understood(words: str, kind: str | None, cron: str | None) -> None:

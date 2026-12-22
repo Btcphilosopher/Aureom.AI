@@ -5,6 +5,7 @@
       "type": "email.search",
       "name": "Find messages that need a reply",
       "params": {
+        "text": "{{ inputs.about }}",
         "limit": 100,
         "account": ""
       }
@@ -60,6 +61,15 @@
   ],
   "name": "Prepare email replies",
   "description": "Finds messages that need a reply and prepares drafts. Nothing is sent",
+  "inputs": [
+    {
+      "name": "about",
+      "label": "Only messages about",
+      "required": false,
+      "default": "",
+      "description": "Every word must occur in the message"
+    }
+  ],
   "outputs": {
     "drafts": "{{ steps.draft.drafts? }}",
     "triage": "{{ steps.search.triage }}"

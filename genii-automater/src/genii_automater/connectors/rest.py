@@ -63,6 +63,10 @@ class RestConnector(Connector):
     def standard_operations(cls) -> list[OperationSpec]:
         return []
 
+    def shown(self, op: OperationSpec, params: dict[str, Any]) -> dict[str, Any]:
+        order = [f.name for f in self.cfg.operations[op.name].fields]
+        return {k: params[k] for k in [*(n for n in order if n in params), *(n for n in params if n not in order)]}
+
     def operations(self) -> dict[str, OperationSpec]:
         out = {}
         for name, o in self.cfg.operations.items():

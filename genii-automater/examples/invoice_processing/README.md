@@ -20,4 +20,44 @@ genii-automater import examples/invoice_processing/workflow.json
 genii-automater run AUTOMATION_ID -f folder=./invoices
 ```
 
+## Entering them in your accounting system
+
+Connect the system's REST API once. `category` tells GENII what it is, `fields` how your system names each value, and
+`key` what makes an invoice the same invoice, so that it is never entered twice:
+
+```bash
+genii-automater secret set accounting-token
+```
+
+```json
+{
+  "base_url": "https://accounting.example.com",
+  "category": "Accounting",
+  "auth": {"type": "bearer", "token": "secret://accounting-token"},
+  "operations": {
+    "enter_bill": {
+      "method": "POST",
+      "path": "/api/bills",
+      "description": "Enter a supplier bill",
+      "key": ["vendor", "invoice_no"],
+      "fields": [
+        {"name": "vendor", "label": "Supplier name", "required": true},
+        {"name": "invoice_no", "label": "Invoice number", "required": true},
+        {"name": "issued", "label": "Invoice date", "type": "date", "required": true},
+        {"name": "currency", "label": "Currency", "required": true},
+        {"name": "total", "label": "Gross amount", "type": "number", "required": true}
+      ]
+    }
+  }
+}
+```
+
+```bash
+genii-automater connector add books rest accounting.json
+genii automate "extract the information from these invoices and enter it into our accounting system" -f ./invoices
+```
+
+One approval shows every entry as it will be sent. Invoices that failed a check are not entered; the workbook lists
+them. This has been tested with a local accounting service, not with a commercial product.
+
 Demonstration B does the same and then checks the files outside the engine: `genii-automater demo b --approve`.

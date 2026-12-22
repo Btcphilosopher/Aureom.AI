@@ -30,6 +30,12 @@ Without `smtp_host` the account can read and save drafts but cannot send.
 genii automate "identify emails requiring a response and prepare drafts"
 ```
 
+Name a subject to limit the search, and ask for a summary to get a workbook of what each message says:
+
+```bash
+genii automate "find all emails relating to Project Atlas, summarise them and prepare responses"
+```
+
 The drafts are in the account's Drafts folder and, as `.eml` files, in the run's folder. Without a language model the
 replies are short acknowledgements that name the question and the deadline; with one they are written out.
 
