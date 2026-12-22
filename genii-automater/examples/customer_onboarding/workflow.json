@@ -1,0 +1,350 @@
+{
+  "nodes": [
+    {
+      "id": "start",
+      "type": "trigger",
+      "name": "New customer record"
+    },
+    {
+      "id": "check",
+      "type": "record.prepare",
+      "name": "Check the record",
+      "params": {
+        "sources": [
+          "{{ inputs.record }}"
+        ],
+        "fields": [
+          {
+            "name": "company_name",
+            "label": "Company name",
+            "required": true
+          },
+          {
+            "name": "registration_number",
+            "label": "Company registration number",
+            "required": true
+          },
+          {
+            "name": "address",
+            "label": "Registered office address",
+            "required": true
+          },
+          {
+            "name": "country",
+            "label": "Country"
+          },
+          {
+            "name": "contact_name",
+            "label": "Contact name",
+            "required": true
+          },
+          {
+            "name": "email",
+            "label": "Email address",
+            "type": "email",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "Telephone",
+            "type": "phone"
+          },
+          {
+            "name": "plan",
+            "label": "Plan",
+            "required": true
+          },
+          {
+            "name": "start_date",
+            "label": "Start date",
+            "type": "date",
+            "required": true
+          },
+          {
+            "name": "credit_limit",
+            "label": "Credit limit",
+            "type": "currency"
+          }
+        ],
+        "name": "New customer"
+      }
+    },
+    {
+      "id": "existing",
+      "type": "connector.read",
+      "name": "Look for the customer in the CRM",
+      "params": {
+        "connector": "crm",
+        "operation": "list_customers",
+        "params": {
+          "registration_number": "{{ steps.check.record.registration_number }}"
+        }
+      }
+    },
+    {
+      "id": "new",
+      "type": "condition",
+      "name": "Is the customer new?",
+      "params": {
+        "when": {
+          "all": [
+            {
+              "left": "{{ steps.existing.items }}",
+              "op": "empty"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "agreement",
+      "type": "document.generate",
+      "name": "Write the service agreement",
+      "params": {
+        "template": "{{ inputs.agreement }}",
+        "values": "{{ steps.check.record }}",
+        "name": "Service agreement - {{ steps.check.record.company_name }}",
+        "also_pdf": true
+      }
+    },
+    {
+      "id": "draft",
+      "type": "email.draft",
+      "name": "Prepare the welcome email",
+      "params": {
+        "account": "mail",
+        "to": [
+          "{{ steps.check.record.email }}"
+        ],
+        "subject": "Welcome, {{ steps.check.record.company_name }}",
+        "attachments": [
+          "{{ steps.agreement.files[1] }}"
+        ],
+        "body": "Dear {{ steps.check.record.contact_name }},\n\nThank you for choosing us. Your account starts on {{ steps.check.record.start_date }} on the {{ steps.check.record.plan }} plan. Your service agreement is attached; please sign and return it.\n\nKind regards,\nCustomer Operations"
+      }
+    },
+    {
+      "id": "approve",
+      "type": "approval",
+      "name": "Approve the onboarding",
+      "params": {
+        "title": "Onboard {{ steps.check.record.company_name }}",
+        "message": "This creates the customer in the CRM and sends the welcome email with the agreement.",
+        "show": "{{ steps.check.review }}",
+        "files": "{{ steps.agreement.files }}",
+        "covers": [
+          "create",
+          "send"
+        ]
+      }
+    },
+    {
+      "id": "create",
+      "type": "connector.write",
+      "name": "Create the customer in the CRM",
+      "params": {
+        "connector": "crm",
+        "operation": "create_customer",
+        "params": "{{ steps.check.record }}"
+      }
+    },
+    {
+      "id": "confirm",
+      "type": "connector.read",
+      "name": "Read the record back",
+      "params": {
+        "connector": "crm",
+        "operation": "get_customer",
+        "params": {
+          "id": "{{ steps.create.id }}"
+        }
+      }
+    },
+    {
+      "id": "same",
+      "type": "verify",
+      "name": "The CRM holds what was approved",
+      "params": {
+        "checks": [
+          {
+            "description": "the registration number in the CRM is the approved one",
+            "check": {
+              "left": "{{ steps.confirm.registration_number }}",
+              "op": "eq",
+              "right": "{{ steps.check.record.registration_number }}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "send",
+      "type": "email.send",
+      "name": "Send the welcome email",
+      "params": {
+        "account": "mail",
+        "to": [
+          "{{ steps.check.record.email }}"
+        ],
+        "subject": "Welcome, {{ steps.check.record.company_name }}",
+        "attachments": [
+          "{{ steps.agreement.files[1] }}"
+        ],
+        "body": "Dear {{ steps.check.record.contact_name }},\n\nThank you for choosing us. Your account starts on {{ steps.check.record.start_date }} on the {{ steps.check.record.plan }} plan. Your service agreement is attached; please sign and return it.\n\nKind regards,\nCustomer Operations"
+      }
+    },
+    {
+      "id": "letter",
+      "type": "document.generate",
+      "name": "Write the welcome letter with the reference",
+      "params": {
+        "template": "{{ inputs.letter }}",
+        "values": {
+          "customer_reference": "{{ steps.create.id }}",
+          "contact_name": "{{ steps.check.record.contact_name }}",
+          "company_name": "{{ steps.check.record.company_name }}",
+          "plan": "{{ steps.check.record.plan }}",
+          "start_date": "{{ steps.check.record.start_date }}"
+        },
+        "name": "Welcome letter - {{ steps.check.record.company_name }}"
+      }
+    },
+    {
+      "id": "audit",
+      "type": "report.audit",
+      "name": "Write the audit report",
+      "params": {
+        "title": "Onboarding audit - {{ steps.check.record.company_name }}"
+      }
+    },
+    {
+      "id": "already",
+      "type": "notify",
+      "name": "Customer already exists",
+      "params": {
+        "title": "{{ steps.check.record.company_name }} is already a customer",
+        "message": "Nothing was created. Existing reference: {{ steps.existing.items[0].id }}",
+        "level": "warning"
+      }
+    },
+    {
+      "id": "end",
+      "type": "complete",
+      "name": "Finished",
+      "params": {
+        "summary": "Onboarding of {{ steps.check.record.company_name }}",
+        "result": {
+          "reference": "{{ steps.create.id? }}"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "start",
+      "target": "check"
+    },
+    {
+      "source": "check",
+      "target": "existing"
+    },
+    {
+      "source": "existing",
+      "target": "new"
+    },
+    {
+      "source": "new",
+      "target": "agreement",
+      "port": "true"
+    },
+    {
+      "source": "agreement",
+      "target": "draft"
+    },
+    {
+      "source": "draft",
+      "target": "approve"
+    },
+    {
+      "source": "approve",
+      "target": "create",
+      "port": "approved"
+    },
+    {
+      "source": "create",
+      "target": "confirm"
+    },
+    {
+      "source": "confirm",
+      "target": "same"
+    },
+    {
+      "source": "same",
+      "target": "send"
+    },
+    {
+      "source": "send",
+      "target": "letter"
+    },
+    {
+      "source": "letter",
+      "target": "audit"
+    },
+    {
+      "source": "new",
+      "target": "already",
+      "port": "false"
+    },
+    {
+      "source": "audit",
+      "target": "end"
+    },
+    {
+      "source": "already",
+      "target": "end"
+    }
+  ],
+  "name": "Customer onboarding",
+  "description": "Checks a new customer, prepares the record, documents and welcome email, and carries them out once approved",
+  "inputs": [
+    {
+      "name": "record",
+      "label": "New customer record",
+      "type": "file"
+    },
+    {
+      "name": "agreement",
+      "label": "Service agreement template",
+      "type": "file",
+      "description": "A Word document with places such as {{ company_name }}"
+    },
+    {
+      "name": "letter",
+      "label": "Welcome letter template",
+      "type": "file",
+      "description": "A Word document. {{ customer_reference }} is the reference from the CRM"
+    }
+  ],
+  "outputs": {
+    "reference": "{{ steps.create.id? }}",
+    "documents": "{{ steps.agreement.files? }}",
+    "letter": "{{ steps.letter.file? }}",
+    "audit": "{{ steps.audit.files? }}"
+  },
+  "completion": [
+    {
+      "description": "the customer record was checked",
+      "check": {
+        "left": "{{ steps.check.ready }}",
+        "op": "is_true"
+      }
+    },
+    {
+      "description": "the run reached its end",
+      "check": {
+        "left": "{{ steps.end.summary }}",
+        "op": "not_empty"
+      }
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "nodes": [
+    {
+      "id": "search",
+      "type": "email.search",
+      "name": "Find messages that need a reply",
+      "params": {
+        "text": "{{ inputs.about }}",
+        "limit": 100,
+        "account": ""
+      }
+    },
+    {
+      "id": "any",
+      "type": "condition",
+      "name": "Is anything waiting?",
+      "params": {
+        "when": {
+          "all": [
+            {
+              "left": "{{ steps.search.needs_reply }}",
+              "op": "not_empty"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "draft",
+      "type": "email.replies",
+      "name": "Prepare the drafts",
+      "params": {
+        "messages": "{{ steps.search.needs_reply }}",
+        "account": ""
+      }
+    },
+    {
+      "id": "tell",
+      "type": "notify",
+      "name": "Tell me",
+      "params": {
+        "title": "Replies are ready to check",
+        "message": "{{ steps.draft.count }} drafts are in your Drafts folder."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "search",
+      "target": "any"
+    },
+    {
+      "source": "any",
+      "target": "draft",
+      "port": "true"
+    },
+    {
+      "source": "draft",
+      "target": "tell"
+    }
+  ],
+  "name": "Prepare email replies",
+  "description": "Finds messages that need a reply and prepares drafts. Nothing is sent",
+  "inputs": [
+    {
+      "name": "about",
+      "label": "Only messages about",
+      "required": false,
+      "default": "",
+      "description": "Every word must occur in the message"
+    }
+  ],
+  "outputs": {
+    "drafts": "{{ steps.draft.drafts? }}",
+    "triage": "{{ steps.search.triage }}"
+  },
+  "completion": [
+    {
+      "description": "messages were searched",
+      "check": {
+        "left": "{{ steps.search.count }}",
+        "op": "exists"
+      }
+    }
+  ]
+}

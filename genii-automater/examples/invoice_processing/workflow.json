@@ -1,0 +1,71 @@
+{
+  "nodes": [
+    {
+      "id": "find",
+      "type": "files.list",
+      "name": "Find the invoices",
+      "params": {
+        "folder": "{{ inputs.folder }}"
+      }
+    },
+    {
+      "id": "read",
+      "type": "invoice.extract",
+      "name": "Read and check each invoice",
+      "params": {
+        "files": "{{ steps.find.files }}",
+        "known_suppliers": []
+      }
+    },
+    {
+      "id": "write",
+      "type": "invoice.register",
+      "name": "Write the workbook and report",
+      "params": {
+        "invoices": "{{ steps.read.invoices }}",
+        "name": "Invoice register"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "find",
+      "target": "read"
+    },
+    {
+      "source": "read",
+      "target": "write"
+    }
+  ],
+  "name": "Invoice processing",
+  "description": "Reads every invoice in a folder, checks it, and writes a consolidated workbook and a report",
+  "inputs": [
+    {
+      "name": "folder",
+      "label": "Folder of invoices",
+      "type": "folder"
+    }
+  ],
+  "outputs": {
+    "workbook": "{{ steps.write.workbook }}",
+    "reports": "{{ steps.write.reports }}",
+    "anomalies": "{{ steps.read.anomalies }}"
+  },
+  "completion": [
+    {
+      "description": "every file in the folder has a record",
+      "check": {
+        "left": "{{ steps.read.count }}",
+        "op": "eq",
+        "right": "{{ steps.find.count }}"
+      }
+    },
+    {
+      "description": "the workbook was written",
+      "check": {
+        "left": "{{ steps.write.workbook }}",
+        "op": "not_empty"
+      }
+    }
+  ]
+}
