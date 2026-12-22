@@ -97,8 +97,8 @@ async def examine(settings: Settings) -> list[Finding]:
             )
         add(
             "Label encoder",
-            importlib.util.find_spec("torch") is not None,
-            rt.label_matcher.encoder.name,
+            True,
+            f"{rt.label_matcher.encoder.name}{'' if importlib.util.find_spec('torch') else '; for a trained one install genii-automater[neural]'}",
             "optional: pip install 'genii-automater[neural]', then genii-automater train-matcher",
         )
     finally:

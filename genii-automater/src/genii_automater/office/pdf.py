@@ -12,6 +12,7 @@ from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.platypus import Image, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from ..core.errors import ValidationFailed
@@ -113,13 +114,29 @@ def _styles() -> dict[str, ParagraphStyle]:
     }  # fmt: skip
 
 
+def _column_widths(rows: list[list[Any]], cols: int, width: float) -> list[float]:
+    """Room in proportion to the text, but at least enough for the longest word of each column where that fits."""
+    texts = [[cell_text(r[c]) for r in rows if c < len(r)] for c in range(cols)]
+    weights = [min(34, max(7, *map(len, column))) for column in texts]
+    words = [
+        max(stringWidth(w, "Helvetica-Bold" if i == 0 else "Helvetica", 8.4) for i, t in enumerate(column) for w in t.split() or [""]) + 9
+        for column in texts
+    ]  # fmt: skip
+    least = [min(w, width / 3) for w in words]
+    spare = width - sum(least)
+    if spare < 0:
+        return [width * w / sum(least) for w in least]
+    wish = [max(0.0, width * w / sum(weights) - m) for w, m in zip(weights, least, strict=True)]
+    return [m + (spare * w / sum(wish) if sum(wish) else spare / cols) for m, w in zip(least, wish, strict=True)]
+
+
 def _esc(text: Any) -> str:
     return cell_text(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def render_pdf(report: Report, path: Path) -> Path:
     s = _styles()
-    width = A4[0] - 4 * cm
+    width = A4[0] - 4 * cm - 12  # the frame keeps 6 points free on each side
     flow: list[Any] = [Paragraph(_esc(report.title), s["title"])]
     if report.subtitle:
         flow.append(Paragraph(_esc(report.subtitle), s["subtitle"]))
@@ -145,8 +162,7 @@ def render_pdf(report: Report, path: Path) -> Path:
                 ]
                 for i, r in enumerate(b.rows)
             ]  # fmt: skip
-            weights = [min(34, max(7, *(len(cell_text(r[c])) for r in b.rows if c < len(r)))) for c in range(cols)]
-            table = Table(data, colWidths=[width * w / sum(weights) for w in weights], repeatRows=1)
+            table = Table(data, colWidths=_column_widths(b.rows, cols, width), repeatRows=1)
             table.setStyle(
                 TableStyle(
                     [

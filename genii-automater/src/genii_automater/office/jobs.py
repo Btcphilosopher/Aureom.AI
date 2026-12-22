@@ -68,7 +68,7 @@ def invoice_register(invoices: list[Invoice], path: Path) -> dict[str, float]:
 
     expected: dict[str, float] = {}
     excel.set_cell(summary["A1"], "Invoice summary")
-    summary["A1"].font = excel.Font(bold=True, size=14)
+    summary["A1"].font = excel.Font(name=excel.FONT, bold=True, size=14)
     excel.set_cell(
         summary["A2"],
         "Totals are formulas over the Invoices sheet. Only invoices that passed every check are counted as payable.",
@@ -234,7 +234,7 @@ def performance_workbook(p: Performance, path: Path) -> dict[str, float]:
     n = len(p.frame)
     letters = {str(c): excel.get_column_letter(i + 1) for i, c in enumerate(p.frame.columns)}
     excel.set_cell(summary["A1"], "Performance summary")
-    summary["A1"].font = excel.Font(bold=True, size=14)
+    summary["A1"].font = excel.Font(name=excel.FONT, bold=True, size=14)
     excel.set_cell(summary["A2"], "All figures are formulas over the Data sheet.")
     expected = {f"Data!{letters[m]}{n + 2}": v for m, v in p.totals.items()}
     row = 4
@@ -287,9 +287,8 @@ def performance_report(p: Performance, chart_dir: Path, *, title: str, sources: 
         if p.target:
             weak = t.sort_values("Achieved").iloc[0]
             if weak["Achieved"] < 1:
-                line += (
-                    f" {weak[g]} was furthest behind, at {weak['Achieved']:.1%} of {(p.target or 'target').lower()}."
-                )
+                who = "It was also" if weak[g] == best[g] else f"{weak[g]} was"
+                line += f" {who} furthest behind, at {weak['Achieved']:.1%} of {(p.target or 'target').lower()}."
         points.append(line)
     if p.by_period is not None and len(p.by_period) > 1:
         first, last = p.by_period.iloc[0], p.by_period.iloc[-1]

@@ -1,4 +1,4 @@
-import { ChevronRight, CircleCheck, CircleX, FlaskConical, History, LayoutTemplate, ListOrdered, LoaderCircle, Network, Play, Plus, Redo2, Save, Undo2 } from 'lucide-react'
+import { ChevronRight, CircleCheck, CircleX, Download, FlaskConical, History, LayoutTemplate, ListOrdered, LoaderCircle, Network, Play, Plus, Redo2, Save, Undo2, Upload } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -9,7 +9,7 @@ import { Button, Dialog, Empty, Facts, LevelMark, Loaded, Loading, Note, useActi
 import { InputFields, ready } from '../dashboard/inputs'
 import { Canvas } from './Canvas'
 import { FlowPanel } from './FlowPanel'
-import { arrange, EMPTY, freeId, inOrder, inside, placed, references, rename, replaceInside } from './graph'
+import { arrange, complete, EMPTY, freeId, inOrder, inside, placed, references, rename, replaceInside } from './graph'
 import { StepPanel } from './StepPanel'
 
 type Open = 'versions' | 'preview' | 'templates' | 'run' | 'test' | 'problems' | null
@@ -128,6 +128,7 @@ function Editor({ automation, start, inputs, instruction, fresh }: { automation:
         {editable && <Button look="quiet" small icon={<Network size={15} />} aria-label="Arrange the steps" title="Arrange the steps" onClick={() => change((g) => arrange(g))} />}
         {editable && !automation && <Button small icon={<LayoutTemplate size={14} />} onClick={() => setOpen('templates')}>Templates</Button>}
         {automation && <Button small icon={<History size={14} />} onClick={() => setOpen('versions')}>Versions</Button>}
+        <Button look="quiet" small icon={<Download size={15} />} aria-label="Save as a file" title="Save as a file" disabled={!d.nodes.length} onClick={() => download(d)} />
         <Button small icon={<ListOrdered size={14} />} disabled={!d.nodes.length} onClick={() => setOpen('preview')}>Preview</Button>
         {can('automation:run') && <><Button small icon={<FlaskConical size={14} />} disabled={!d.nodes.length || errors.length > 0} onClick={() => setOpen('test')}>Test</Button><Button small icon={<Play size={14} />} disabled={!d.nodes.length || errors.length > 0} onClick={() => setOpen('run')}>Run</Button></>}
         {editable && <Button small look="primary" icon={<Save size={14} />} busy={save.isPending} disabled={!d.nodes.length || (Boolean(automation) && !dirty)} onClick={() => void saveNow()}>Save</Button>}
@@ -207,12 +208,36 @@ function Start({ test, d, initial, changed, approved, keep, onClose, onStarted }
   )
 }
 
+function download(d: Definition) {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2) + '\n'], { type: 'application/json' }))
+  link.download = `${d.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'workflow'}.json`
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
+
+function OpenFile({ onChoose }: { onChoose: (d: Definition) => void }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [wrong, setWrong] = useState('')
+  const read = async (file?: File) => {
+    try {
+      onChoose(complete(JSON.parse(await file!.text()) as Partial<Definition>))
+    } catch { setWrong('This file does not hold a workflow') }
+  }
+  return (
+    <li><span className="grow"><strong style={{ fontWeight: 580 }}>A workflow file</strong>{wrong && <><br /><span style={{ color: 'var(--critical-ink)' }} role="alert">{wrong}</span></>}</span>
+      <input ref={input} type="file" accept=".json,application/json" hidden onChange={(e) => { void read(e.target.files?.[0]); e.target.value = '' }} />
+      <Button small icon={<Upload size={14} />} onClick={() => input.current?.click()}>Open a file</Button></li>
+  )
+}
+
 function Templates({ onClose, onChoose }: { onClose: () => void; onChoose: (d: Definition) => void }) {
   const query = useApi<Template[]>('/workflows/templates', { staleTime: Infinity })
   return (
     <Dialog wide title="Start from" onClose={onClose}>
       <div className="panel"><div className="list">
         <li><span className="grow"><strong style={{ fontWeight: 580 }}>An empty workflow</strong></span><Button small icon={<Plus size={14} />} onClick={onClose}>Start empty</Button></li>
+        <OpenFile onChoose={onChoose} />
         <Loaded query={query}>{(all) => all.map((t) => <li key={t.id}><span className="grow"><strong style={{ fontWeight: 580 }}>{t.name}</strong><br /><span className="muted">{t.description}</span></span><Button small onClick={() => onChoose(t.definition)}>Use</Button></li>)}</Loaded>
       </div></div>
     </Dialog>

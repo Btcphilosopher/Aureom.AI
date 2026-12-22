@@ -16,7 +16,7 @@ from rich.markup import escape
 from rich.table import Table
 
 from .config import Settings, get_settings
-from .core.errors import GeniiError
+from .core.errors import GeniiError, ValidationFailed
 from .security.permissions import ROLE_SCOPES
 
 app = typer.Typer(
@@ -222,6 +222,75 @@ def show(execution_id: str, as_json: Annotated[bool, typer.Option("--json")] = F
         show_result(ex, desk)
 
     _run(work)
+
+
+@app.command("export")
+def export_workflow(automation_id: str, target: Annotated[Path | None, typer.Argument()] = None) -> None:
+    """Write a saved workflow to a file, or to the screen, to keep it or to use it elsewhere."""
+
+    async def work(desk: Any) -> str:
+        return json.dumps(desk.orc.automation(desk.who, automation_id)["definition"], indent=2, ensure_ascii=False)
+
+    text = _run(work)
+    if target is None:
+        print(text)
+        return
+    if target.exists() and not click.confirm(f"{target} exists. Replace it?", default=False):
+        raise typer.Exit(1)
+    target.write_text(text + "\n", encoding="utf-8")
+
+
+@app.command("import")
+def import_workflow(
+    source: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    yes: Annotated[bool, typer.Option("--yes", "-y", help="Approve the workflow as it is shown")] = False,
+    project: Project = "default",
+) -> None:
+    """Save a workflow from a file. It shows what the workflow does and runs nothing."""
+    from .console import out, show_plan
+    from .workflows.definition import WorkflowDefinition
+
+    async def work(desk: Any) -> None:
+        try:
+            definition = WorkflowDefinition.model_validate_json(source.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            raise ValidationFailed(f"{source.name} is not a workflow: {str(exc).splitlines()[0]}") from exc
+        show_plan(await desk.planner.describe(desk.who, definition, interpretation=definition.description or definition.name, by="the file", project_id=project))  # fmt: skip
+        approved = yes or (sys.stdin.isatty() and click.confirm("Approve this workflow?", default=False))
+        saved = desk.orc.create(desk.who, definition, project_id=project, approved=approved)
+        wait = "" if approved else ", waiting for you to approve it. Its first run needs --approve-plan."
+        out.print(f"\nSaved as {saved['id']}{wait}", soft_wrap=True)
+
+    _run(work)
+
+
+@app.command()
+def samples(
+    kind: Annotated[str, typer.Argument(help="invoices, forms, sales or customer")],
+    folder: Annotated[Path, typer.Argument(help="A new or empty folder")],
+) -> None:
+    """Write fictional sample files to try the examples with."""
+    from .testenv import samples as make
+
+    if folder.exists() and any(folder.iterdir()):
+        raise click.ClickException(f"{folder} is not empty")
+    folder.mkdir(parents=True, exist_ok=True)
+    if kind == "invoices":
+        make.invoices(folder)
+    elif kind == "sales":
+        make.sales_workbooks(folder)
+    elif kind == "forms":
+        make.company_workbook(folder / "company-information.xlsx")
+        make.supplier_form_pdf(folder / "supplier-registration.pdf")
+        make.supplier_form_docx(folder / "vendor-onboarding.docx")
+    elif kind == "customer":
+        (folder / "new-customer.json").write_text(json.dumps(make.CUSTOMER, indent=2) + "\n", encoding="utf-8")
+        make.agreement_template(folder / "agreement.docx")
+        make.welcome_template(folder / "welcome.docx")
+    else:
+        raise click.ClickException(f"there are no samples called '{kind}'")
+    for p in sorted(folder.iterdir()):
+        print(p)
 
 
 def _control(action: str) -> Callable[[str], None]:

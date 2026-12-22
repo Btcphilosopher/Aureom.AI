@@ -1,0 +1,89 @@
+{
+  "nodes": [
+    {
+      "id": "find",
+      "type": "files.list",
+      "name": "Find the workbooks",
+      "params": {
+        "folder": "{{ inputs.folder }}",
+        "pattern": "*.xls*"
+      }
+    },
+    {
+      "id": "report",
+      "type": "report.performance",
+      "name": "Consolidate and write the report",
+      "params": {
+        "files": "{{ steps.find.files }}",
+        "title": "Monthly management report {{ today }}",
+        "formats": [
+          "docx",
+          "pdf"
+        ]
+      }
+    },
+    {
+      "id": "review",
+      "type": "approval",
+      "name": "Review the report",
+      "params": {
+        "title": "Review: Monthly management report",
+        "message": "Check the figures before the report is used.",
+        "show": "{{ steps.report.totals }}",
+        "files": "{{ steps.report.reports }}"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "find",
+      "target": "report"
+    },
+    {
+      "source": "report",
+      "target": "review"
+    }
+  ],
+  "name": "Monthly management report",
+  "description": "Consolidates workbooks, calculates performance against target and writes a report",
+  "inputs": [
+    {
+      "name": "folder",
+      "label": "Folder with the workbooks",
+      "type": "folder"
+    }
+  ],
+  "outputs": {
+    "workbook": "{{ steps.report.workbook }}",
+    "reports": "{{ steps.report.reports }}",
+    "totals": "{{ steps.report.totals }}"
+  },
+  "completion": [
+    {
+      "description": "the report files were written",
+      "check": {
+        "left": "{{ steps.report.reports }}",
+        "op": "not_empty"
+      }
+    },
+    {
+      "description": "consolidated totals agree with the source files",
+      "check": {
+        "left": "{{ steps.report.totals }}",
+        "op": "eq",
+        "right": "{{ steps.report.control_totals }}"
+      }
+    },
+    {
+      "description": "a person approved the report",
+      "check": {
+        "left": "{{ steps.review.approved }}",
+        "op": "is_true"
+      }
+    }
+  ],
+  "schedule": {
+    "cron": "13 8 1 * *",
+    "timezone": "Europe/London"
+  }
+}

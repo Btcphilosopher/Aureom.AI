@@ -120,6 +120,7 @@ class MaildirConfig(Model):
 
 class MaildirConnector(MailConnector):
     kind, title = "maildir", "Local mailbox folder"
+    tested = "Tested with real mailbox folders."
     mail = {"search": "search", "save_draft": "save_draft"}
     auth = "None"
     config = MaildirConfig

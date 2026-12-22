@@ -89,10 +89,12 @@ def questions(draft: FormDraft) -> list[dict[str, Any]]:
     for m in draft.needs_input:
         f = draft.form.field(m.field)
         assert f is not None
-        problems = [i.message for i in draft.issues if i.field == m.field]
+        # An issue that only repeats the reason of the mapping adds nothing.
+        problems = [i.message.removeprefix(f"{f.label}: ") for i in draft.issues if i.field == m.field]
+        why = [w for w in [m.reason, *(p for p in problems if not m.reason or m.reason not in p)] if w]
         out.append({
             "name": f.name, "label": f.label, "type": _question_type(f), "required": f.required and m.status != "review", "section": f.section,
-            "options": [o.model_dump() for o in f.options], "status": m.status, "reason": "; ".join([m.reason, *problems]) if m.reason else "; ".join(problems),
+            "options": [o.model_dump() for o in f.options], "status": m.status, "reason": "; ".join(why),
             "found": m.raw_value if m.raw_value is not None else m.value, "confidence": m.confidence, "source": m.source.describe() if m.source else "",
             "alternatives": m.alternatives, "help": f.help,
         })  # fmt: skip

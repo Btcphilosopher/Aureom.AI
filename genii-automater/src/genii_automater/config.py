@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Literal
 
 from cryptography.fernet import Fernet
+from dotenv import dotenv_values
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -114,4 +115,9 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
+    # API keys and tokens are read from the environment by name, by us and by the vendors' SDKs, so those
+    # written in .env are put there. A variable that is already set wins, as it does for the settings.
+    for name, value in dotenv_values(".env").items():
+        if value and name.lower().removeprefix("genii_") not in Settings.model_fields:
+            os.environ.setdefault(name, value)
     return Settings()

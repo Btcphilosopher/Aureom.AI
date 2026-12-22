@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 from genii_automater.config import Settings
-from genii_automater.console import Desk, wants_current_folder
+from genii_automater.console import Desk, ask_questions, wants_current_folder
 from genii_automater.demos import DEMOS, run_demos
 from genii_automater.doctor import examine
 from genii_automater.testenv import samples
@@ -104,3 +104,64 @@ async def test_folders_are_copied_not_moved(tmp_path: Path) -> None:
 @pytest.mark.parametrize("which", sorted(DEMOS))
 async def test_demonstrations(which: str, tmp_path: Path) -> None:
     assert await run_demos(which, approve=True, home=tmp_path) == 0
+
+
+def test_the_examples_match_the_templates_and_run(genii: Any, tmp_path: Path) -> None:
+    root = Path(__file__).parents[1]
+    sys.path.insert(0, str(root / "scripts"))
+    try:
+        from export_examples import text, workflows  # type: ignore[import-not-found]
+    finally:
+        sys.path.pop(0)
+    for name, d in workflows().items():
+        assert (root / "examples" / name / "workflow.json").read_text() == text(d), "run scripts/export_examples.py"
+        assert (root / "examples" / name / "README.md").is_file()
+
+    genii("samples", "invoices", "invoices")
+    assert "is not empty" in genii("samples", "invoices", "invoices", expect=1)
+    source = str(root / "examples" / "invoice_processing" / "workflow.json")
+    shown = genii("import", source)
+    saved = next(w.rstrip(",") for w in shown.split() if w.startswith("aut_"))
+    assert "Highest level" in shown and "waiting for you to approve it" in shown
+    assert "plan" in genii("run", saved, "-f", "folder=invoices", expect=1)
+    done = genii("run", saved, "--approve-plan", "-f", "folder=invoices")
+    assert "Completed" in done
+    genii("export", saved, "mine.json")
+    assert json.loads((tmp_path / "mine.json").read_text())["name"] == "Invoice processing"
+    (tmp_path / "broken.json").write_text('{"nodes": 1}')
+    assert "is not a workflow" in genii("import", "broken.json", expect=1)
+
+
+@pytest.mark.parametrize("kind", ["forms", "sales", "customer"])
+def test_sample_files_are_written(genii: Any, tmp_path: Path, kind: str) -> None:
+    genii("samples", kind, kind)
+    assert len(list((tmp_path / kind).iterdir())) == 3
+
+
+def test_keys_in_the_env_file_reach_the_libraries_that_read_them(tmp_path: Path) -> None:
+    (tmp_path / ".env").write_text("GENII_HOME=here\nGEMINI_API_KEY=from-file\nMESH_TOKEN=from-file\n")
+    code = (
+        "import os; from genii_automater.config import get_settings; s = get_settings();"
+        "print(s.home, os.environ['GEMINI_API_KEY'], os.environ['MESH_TOKEN'], 'GENII_HOME' in os.environ)"
+    )
+    env = {"PATH": os.environ["PATH"], "MESH_TOKEN": "already-set"}
+    done = subprocess.run([sys.executable, "-c", code], cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert done.stdout.split() == ["here", "from-file", "already-set", "False"], done.stderr
+
+
+def test_an_answer_that_does_not_fit_is_asked_for_again(monkeypatch: pytest.MonkeyPatch, capsys: Any) -> None:
+    typed = iter(["yes", "", "31 March 2027", ""])
+    monkeypatch.setattr("click.prompt", lambda *_a, **_k: next(typed))
+    monkeypatch.setattr("click.confirm", lambda *_a, **_k: False)
+    fields = [
+        {
+            "name": "expiry",
+            "label": "Insurance expiry",
+            "type": "date",
+            "required": True,
+            "reason": "not in the source",
+        },
+        {"name": "website", "label": "Website", "type": "text", "required": False},
+    ]
+    assert ask_questions({"fields": fields}) == (True, "", {"expiry": "31 March 2027"})
+    assert "enter a date" in capsys.readouterr().out

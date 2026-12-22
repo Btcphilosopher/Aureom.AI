@@ -1,0 +1,86 @@
+{
+  "nodes": [
+    {
+      "id": "each",
+      "type": "loop",
+      "name": "For each form",
+      "params": {
+        "items": "{{ inputs.forms }}",
+        "collect": "{{ steps.fill }}"
+      },
+      "body": {
+        "nodes": [
+          {
+            "id": "fill",
+            "type": "form.fill",
+            "name": "Complete the form",
+            "params": {
+              "form": "{{ item }}",
+              "sources": [
+                "{{ inputs.source }}"
+              ],
+              "subject": "{{ inputs.subject }}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "check",
+      "type": "approval",
+      "name": "Review the completed forms",
+      "params": {
+        "title": "Review the completed forms",
+        "message": "Check every value and its source. Declarations and signatures are still open.",
+        "show": "{{ steps.each.results }}"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "each",
+      "target": "check"
+    }
+  ],
+  "name": "Complete supplier registration forms",
+  "description": "Completes forms from approved information and leaves them for signature. Nothing is submitted",
+  "inputs": [
+    {
+      "name": "forms",
+      "label": "Blank forms",
+      "type": "files"
+    },
+    {
+      "name": "source",
+      "label": "Approved information",
+      "type": "file"
+    },
+    {
+      "name": "subject",
+      "label": "Whose record to use",
+      "required": false,
+      "default": "",
+      "description": "Needed when the source holds several records"
+    }
+  ],
+  "outputs": {
+    "forms": "{{ steps.each.results }}"
+  },
+  "completion": [
+    {
+      "description": "every form was completed",
+      "check": {
+        "left": "{{ steps.each.succeeded }}",
+        "op": "eq",
+        "right": "{{ inputs.forms.count }}"
+      }
+    },
+    {
+      "description": "a person checked them",
+      "check": {
+        "left": "{{ steps.check.approved }}",
+        "op": "is_true"
+      }
+    }
+  ]
+}

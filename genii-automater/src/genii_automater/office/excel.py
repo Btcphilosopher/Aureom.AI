@@ -21,6 +21,7 @@ from ..core.errors import ValidationFailed, VerificationFailed
 from ..documents.values import parse_date, parse_number
 
 INK = "1F2933"
+FONT = "Calibri"
 HEADER_FILL = PatternFill("solid", fgColor="E8ECF1")
 FLAG_FILLS = {"error": PatternFill("solid", fgColor="F9D9D6"), "warning": PatternFill("solid", fgColor="FCEFC7")}
 _THIN = Side(style="thin", color="C9D1DA")
@@ -305,7 +306,12 @@ def autosize(ws: Any, limit: int = 46) -> None:
     for column in ws.columns:
         longest = max((len(f"{c.value:,.2f}" if isinstance(c.value, float) else str(c.value)) for c in column
                        if c.value is not None and not str(c.value).startswith("=")), default=8)  # fmt: skip
-        ws.column_dimensions[get_column_letter(column[0].column)].width = min(max(longest + 3, 11), limit)
+        formula = any(str(c.value).startswith("=") for c in column)
+        ws.column_dimensions[get_column_letter(column[0].column)].width = min(
+            max(longest + 3, 15 if formula else 11), limit
+        )
+    ws.page_setup.orientation, ws.page_setup.paperSize = "landscape", ws.PAPERSIZE_A4
+    ws.page_setup.fitToWidth, ws.page_setup.fitToHeight, ws.sheet_properties.pageSetUpPr.fitToPage = 1, 0, True
 
 
 def write_table(
@@ -317,9 +323,10 @@ def write_table(
     for j, col in enumerate(df.columns):
         cell = ws.cell(top, left + j)
         set_cell(cell, str(col))
-        cell.font, cell.fill = Font(bold=True, color=INK), HEADER_FILL
+        cell.font, cell.fill = Font(name=FONT, bold=True, color=INK), HEADER_FILL
         cell.border = Border(bottom=_THIN)
-        cell.alignment = Alignment(vertical="center", wrap_text=True)
+        numeric = len(df) > 0 and all(isinstance(v, int | float | Formula) or v is None for v in df.iloc[:, j])
+        cell.alignment = Alignment(vertical="center", wrap_text=True, horizontal="right" if numeric else None)
     for i, row in enumerate(df.itertuples(index=False), start=top + 1):
         for j, value in enumerate(row):
             cell = ws.cell(i, left + j)
@@ -327,7 +334,7 @@ def write_table(
             col = str(df.columns[j])
             if col in formats:
                 cell.number_format = formats[col]
-            elif isinstance(cell.value, float):
+            elif isinstance(cell.value, float) or isinstance(value, Formula):
                 cell.number_format = MONEY
             elif isinstance(cell.value, datetime | date):
                 cell.number_format = "dd mmm yyyy"
@@ -340,13 +347,13 @@ def write_table(
     if totals and len(df):
         last += 1
         label = ws.cell(last, left, "Total")
-        label.font = Font(bold=True)
+        label.font = Font(name=FONT, bold=True)
         for col in totals:
             j = left + list(df.columns).index(col)
             letter = get_column_letter(j)
             cell = ws.cell(last, j)
             set_cell(cell, Formula(f"=SUM({letter}{top + 1}:{letter}{last - 1})"))
-            cell.font = Font(bold=True)
+            cell.font = Font(name=FONT, bold=True)
             cell.number_format = formats.get(col, MONEY)
         for j in range(left, left + len(df.columns)):
             ws.cell(last, j).border = Border(top=_THIN)

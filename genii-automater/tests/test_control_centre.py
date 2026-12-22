@@ -20,6 +20,7 @@ from genii_automater.api.app import create_app
 from genii_automater.config import Settings
 from genii_automater.testenv import samples
 from genii_automater.testenv.app import TestEnvironment
+from genii_automater.workflows.definition import WorkflowDefinition
 
 DIST = Path(__file__).parents[1] / "frontend" / "dist" / "index.html"
 pytestmark = pytest.mark.skipif(not DIST.exists(), reason="the control centre has not been built (npm run build)")
@@ -171,7 +172,7 @@ def test_building_changing_and_testing_a_workflow(page: Page, sample_dir: Path) 
     expect(page.get_by_role("dialog")).to_contain_text("Highest level")
     page.keyboard.press("Escape")
 
-    page.get_by_role("button", name="Save").click()
+    page.get_by_role("button", name="Save", exact=True).click()
     expect(page.get_by_text("Version 1", exact=True)).to_be_visible()
     title.fill("Sort the morning post")
     expect(page.get_by_text("Version 1, changed")).to_be_visible()
@@ -197,6 +198,28 @@ def test_building_changing_and_testing_a_workflow(page: Page, sample_dir: Path) 
     page.get_by_role("dialog", name="Test run").get_by_role("button", name="Test", exact=True).click()
     expect(page.locator(".page-head").get_by_text("Completed")).to_be_visible()
     expect(page.locator(".page-head").get_by_text("Test run")).to_be_visible()
+
+
+def test_a_workflow_file_is_opened_and_saved(page: Page, tmp_path: Path) -> None:
+    example = Path(__file__).parents[1] / "examples" / "invoice_processing" / "workflow.json"
+    broken = tmp_path / "broken.json"
+    broken.write_text("{}")
+    page.goto(page.url.rstrip("/") + "/builder")
+    dialog = page.get_by_role("dialog", name="Start from")
+    dialog.locator("input[type=file]").set_input_files(broken)
+    expect(dialog.get_by_role("alert")).to_have_text("This file does not hold a workflow")
+    dialog.locator("input[type=file]").set_input_files(example)
+    expect(page.locator(".react-flow__node")).to_have_count(3)
+    expect(page.get_by_text("Ready to run")).to_be_visible()
+    page.locator(".react-flow__node").filter(has_text="Read and check each invoice").click()
+    expect(page.get_by_role("complementary", name="Settings").get_by_label("Name")).to_have_value(
+        "Read and check each invoice"
+    )
+    with page.expect_download() as d:
+        page.get_by_role("button", name="Save as a file").click()
+    assert d.value.suggested_filename == "Invoice processing.json"
+    kept = json.loads(Path(d.value.path()).read_text())
+    assert WorkflowDefinition.model_validate(kept).nodes[1].type == "invoice.extract"
 
 
 def test_nothing_is_changed_before_the_shown_content_is_approved(

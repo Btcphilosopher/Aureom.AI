@@ -4,6 +4,18 @@ export const EMPTY: Definition = {
   name: 'New workflow', description: '', nodes: [], edges: [], inputs: [], outputs: {}, completion: [], timeout: 3600, concurrency: 4, schedule: null, trigger: null,
 }
 
+/** A workflow from a file, where whatever has its usual value may have been left out. */
+export function complete(d: Partial<Definition>): Definition {
+  const graph = (g: Partial<Graph>): Graph => ({
+    nodes: g.nodes!.map((n) => ({ ...n, name: n.name || n.type, params: n.params ?? {}, body: n.body ? graph(n.body) : null })),
+    edges: (g.edges ?? []).map((e) => ({ ...e, port: e.port ?? 'default' })),
+  })
+  const inputs = (d.inputs ?? []).map((i) => ({ ...i, label: i.label ?? i.name, type: i.type ?? 'text', required: i.required ?? true, default: i.default ?? null, description: i.description ?? '' }))
+  const schedule = d.schedule ? { ...d.schedule, timezone: d.schedule.timezone ?? 'UTC' } : null
+  const trigger = d.trigger ? { ...d.trigger, config: d.trigger.config ?? {}, input: d.trigger.input ?? null } : null
+  return { ...EMPTY, ...d, ...graph(d), inputs, schedule, trigger }
+}
+
 /** The graph inside the loops that are open, outermost first. */
 export const inside = (d: Definition, path: string[]): Graph =>
   path.reduce<Graph>((g, id) => g.nodes.find((n) => n.id === id)?.body ?? { nodes: [], edges: [] }, d)

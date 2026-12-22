@@ -291,7 +291,7 @@ def _totals(lines: list[tuple[str, float, float, float]], rate: float = 0.2) -> 
 
 
 def invoices(folder: Path) -> list[Path]:
-    """Eight invoices: five clean in different layouts, and four seeded problems (one is a clean scan)."""
+    """Eight invoices in different layouts, one of them a scan; three of them have a seeded problem."""
     folder.mkdir(parents=True, exist_ok=True)
     out = []
     a = _lines(("A4 copier paper, box of 5 reams", 24, 18.5), ("Kraft envelopes C4", 10, 12.4))

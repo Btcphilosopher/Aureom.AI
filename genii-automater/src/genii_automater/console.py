@@ -17,8 +17,10 @@ from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 
+from .approvals.decisions import check_answers
 from .config import Settings
 from .core.dispatch import CeleryDispatcher, LocalDispatcher
+from .core.errors import ValidationFailed
 from .core.orchestrator import Orchestrator
 from .core.planner import Plan, Planner
 from .core.runtime import Runtime
@@ -288,7 +290,7 @@ def show_request(a: dict[str, Any]) -> None:
     )
     if a["kind"] == "input":
         for q in a["preview"].get("fields") or []:
-            out.print(f"  {escape(q['label'])}: {escape(q.get('reason') or 'needed')}")
+            out.print(f"  {escape(q['label'])}")
         return
     for k, v in a["preview"].items():
         show_value(k, v)
@@ -358,7 +360,14 @@ def ask_questions(preview: dict[str, Any]) -> tuple[bool, str, dict[str, Any]]:
             text = click.prompt("  Answer", default=default, show_default=bool(default)).strip()
             if options and text.isdigit() and 1 <= int(text) <= len(options):
                 text = options[int(text) - 1]["value"]
-            if text or not q.get("required"):
+            if text:
+                try:
+                    check_answers([q], {q["name"]: text})
+                    break
+                except ValidationFailed as exc:
+                    out.print(f"  [red]{escape(exc.detail['fields'][q['name']])}[/]")
+                    continue
+            if not q.get("required"):
                 break
             if click.confirm("This is needed. Stop the run instead?", default=False):
                 return False, "the information is not available", {}
