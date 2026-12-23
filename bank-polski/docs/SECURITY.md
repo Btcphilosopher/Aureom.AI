@@ -4,7 +4,7 @@
 
 | Area | Implementation |
 |---|---|
-| Sign-in | Argon2id passwords and a time-based code (TOTP). A code works once. Five failures lock the account for 15 minutes; the gateway also limits attempts per address. |
+| Sign-in | Argon2id passwords and a time-based code (TOTP). A code works once. Five failures lock the account for 15 minutes; attempts are also limited per user and, more generously because a branch shares one, per address. |
 | Sessions | Random tokens, stored only as a hash. They end after 20 minutes without use or after 8 hours. Changing a password ends all other sessions of the user; administrators see all sessions and can end them. |
 | Sensitive actions | Customer payments, approvals, disbursements, the end of day and changes of rights require a fresh code, valid for five minutes (step-up). |
 | Permissions | 25 roles. Every endpoint names the permission it needs; a customer sees only their own records. The interface hides what the API would refuse, it does not decide. |

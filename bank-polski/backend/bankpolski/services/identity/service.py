@@ -12,7 +12,7 @@ from ...shared.events import rate_limit
 
 def login(username: str, password: str, code: str | None, ip: str | None, user_agent: str | None) -> dict:
     username = username.strip().lower()
-    rate_limit(f"login:{ip}", 30, 60)
+    rate_limit(f"login:{ip}", 300, 60)  # a whole branch can share one address; the limits below protect the single user
     rate_limit(f"login-user:{username}", 10, 60)
     failure = None
     with transaction(service="identity") as db:  # commits even when the login fails, so that attempts are counted
