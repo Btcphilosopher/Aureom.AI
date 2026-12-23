@@ -170,7 +170,7 @@ private fun Heading(store: Store, record: RunRecord) {
                 StateMark(record.synthesis?.verdict ?: record.status)
             }
             Figure("Cycles", "${maxOf(0, record.root.cycles.size - 1)}", Modifier.weight(0.7f))
-            Figure("Active branches", "$working", Modifier.weight(1.2f), "of ${record.nodes.values.sumOf { it.branches.size }}")
+            Figure("Branches", "$working", Modifier.weight(1.2f), "of ${record.nodes.values.sumOf { it.branches.size }} active")
             Figure("Candidates", "$candidates", Modifier.weight(0.9f))
             val tokens = record.usage.tokens
             Figure("Tokens", compact(tokens), Modifier.weight(1.2f), "of ${compact(record.budget.maxTokens)}", tokens.toDouble() / record.budget.maxTokens)

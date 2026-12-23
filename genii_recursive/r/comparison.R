@@ -68,6 +68,9 @@ draw_cost <- function(table) function() {
   o <- order(table$accuracy)
   place <- table$accuracy[o]
   for (i in seq_along(place)[-1]) place[i] <- max(place[i], place[i - 1] + 0.055)
+  # A little of the background behind each name, so that no line runs through it.
+  wide <- strwidth(NAMES[table$system[o]], cex = 0.85)
+  rect(table$tokens[o] + top * 0.014, place - 0.022, table$tokens[o] + top * 0.022 + wide, place + 0.022, col = INK["surface"], border = NA)
   text(table$tokens[o] + top * 0.018, place, NAMES[table$system[o]], adj = 0, col = INK["text"], cex = 0.85, xpd = NA)
   title_of("What the accuracy costs", "share of problems solved, against the computation used")
 }

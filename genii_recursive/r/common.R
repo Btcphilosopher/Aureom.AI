@@ -1,7 +1,8 @@
 # What the analyses share: reading the tables, tables in Markdown, and one look for all figures.
 
-NAMES <- c(single = "A single pass", multi_pass = "B self-revision", vote = "V majority vote",
-           recursive = "C recursive", parallel = "D parallel", full = "E full")
+# Not written as c(single = ..., recursive = ...): `recursive` is an argument of c() itself.
+NAMES <- setNames(c("A single pass", "B self-revision", "V majority vote", "C recursive", "D parallel", "E full"),
+                  c("single", "multi_pass", "vote", "recursive", "parallel", "full"))
 INK <- c(surface = "#ffffff", text = "#191919", quiet = "#666666", grid = "#e6e6e6")
 SERIES <- c("#257de0", "#f47230", "#00b894")
 

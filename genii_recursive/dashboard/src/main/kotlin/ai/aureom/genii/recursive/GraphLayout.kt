@@ -9,11 +9,11 @@ data class Placed(val node: GraphNode, val x: Float, val y: Float, val width: Fl
 
 data class Layout(val nodes: Map<String, Placed>, val width: Float, val height: Float)
 
-private const val GAP = 34f
+private const val GAP = 28f
 private const val ROW = 78f
 private const val HEIGHT = 58f
 private const val INDENT = 36f
-private val WIDTHS = mapOf("problem" to 210f, "memory" to 210f, "branch" to 158f, "candidate" to 158f, "critique" to 104f, "synthesis" to 170f)
+private val WIDTHS = mapOf("problem" to 184f, "memory" to 184f, "branch" to 144f, "candidate" to 144f, "critique" to 92f, "synthesis" to 150f)
 
 /**
  * Time runs to the right and the branches lie below each other. Every problem has its own block, with the parts of a problem

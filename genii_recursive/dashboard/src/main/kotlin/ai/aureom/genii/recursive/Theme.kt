@@ -1,5 +1,7 @@
 package ai.aureom.genii.recursive
 
+import androidx.compose.foundation.LocalScrollbarStyle
+import androidx.compose.foundation.defaultScrollbarStyle
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -74,5 +76,6 @@ fun GeniiTheme(dark: Boolean? = null, content: @Composable () -> Unit) {
         secondaryContainer = colors.raised, onSecondaryContainer = colors.text, surfaceVariant = colors.raised,
         surfaceTint = colors.surface,
     )
-    CompositionLocalProvider(LocalPalette provides colors) { MaterialTheme(scheme, typography = Type, content = content) }
+    val bars = defaultScrollbarStyle().copy(unhoverColor = colors.line.copy(alpha = 0.6f), hoverColor = colors.quiet)
+    CompositionLocalProvider(LocalPalette provides colors, LocalScrollbarStyle provides bars) { MaterialTheme(scheme, typography = Type, content = content) }
 }

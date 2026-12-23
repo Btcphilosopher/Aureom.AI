@@ -8,12 +8,10 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.future.await
+import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -99,8 +97,7 @@ class Client(address: String, private val token: String? = null) {
             if (response.statusCode() != 200) throw ApiError("The events of this run are not available")
             var kind = ""
             while (true) {
-                currentCoroutineContext().ensureActive()
-                val line = reader.readLine() ?: throw ApiError("The connection to the engine was lost")
+                val line = runInterruptible(Dispatchers.IO) { reader.readLine() } ?: throw ApiError("The connection to the engine was lost")
                 when {
                     line.startsWith("event: ") -> kind = line.removePrefix("event: ")
                     line.startsWith("data: ") -> {
@@ -110,7 +107,7 @@ class Client(address: String, private val token: String? = null) {
                 }
             }
         }
-    }.flowOn(Dispatchers.IO)
+    }
 }
 
 fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.content != "null" }?.content
