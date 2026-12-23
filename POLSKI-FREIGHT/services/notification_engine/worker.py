@@ -44,7 +44,7 @@ def _send_email(recipients: list[User], code: str, data: dict[str, str]) -> None
             subject, body = render(code, data, person.locale)
             message = EmailMessage()
             message["Subject"], message["To"] = subject, person.email
-            message["From"] = os.environ.get("PF_SMTP_FROM", "POLSKI FREIGHT <no-reply@localhost>")
+            message["From"] = os.environ.get("PF_SMTP_FROM") or "POLSKI FREIGHT <no-reply@localhost>"
             message.set_content(body)
             server.send_message(message)
 

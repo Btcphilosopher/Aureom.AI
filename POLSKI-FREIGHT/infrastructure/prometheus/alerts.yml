@@ -1,0 +1,12 @@
+groups:
+  - name: polski-freight
+    rules:
+      - alert: ApiDown
+        expr: up{job="polski-freight-api"} == 0
+        for: 2m
+      - alert: ApiErrors
+        expr: sum(rate(pf_requests_total{status=~"5.."}[5m])) / sum(rate(pf_requests_total[5m])) > 0.02
+        for: 5m
+      - alert: ApiSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(pf_request_seconds_bucket[5m]))) > 1.5
+        for: 10m

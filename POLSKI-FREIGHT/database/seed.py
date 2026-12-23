@@ -20,6 +20,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from geoalchemy2.shape import to_shape
+from sqlalchemy import event as sa_event
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -638,6 +639,14 @@ def demo_market(db: Session, seed: int = 2026) -> None:
             )
         )
 
+    # Events written by the shared contract code are dated in the past here; the table cannot be corrected later.
+    clock: dict[str, dt.datetime | None] = {"at": None}
+
+    @sa_event.listens_for(ShipmentEvent, "before_insert")
+    def backdate(_mapper, _connection, row: ShipmentEvent) -> None:
+        if row.created_at is None and clock["at"]:
+            row.created_at = clock["at"]
+
     S = ShipmentStatus
     path = [
         S.awaiting_collection,
@@ -705,6 +714,7 @@ def demo_market(db: Session, seed: int = 2026) -> None:
                 created_at=ordered + H,
             )
         )
+        clock["at"] = ordered + 3 * H
         contract = conclude(
             db,
             lock_open_listing(db, listing.id),
@@ -723,6 +733,7 @@ def demo_market(db: Session, seed: int = 2026) -> None:
         )
         contract.created_at = ordered + 3 * H
         db.flush()
+        clock["at"] = None
         if stop_at == S.contract_accepted:
             return s
         if stop_at == S.cancelled:
@@ -745,10 +756,11 @@ def demo_market(db: Session, seed: int = 2026) -> None:
             if late
             else min(collect + (1 + transit) * H, listing.deliver_by - 0.5 * H)
         )
+        collected = collect + rng.uniform(-0.6, 0.8 if not late else 2.5) * H
         times = {
             S.awaiting_collection: ordered + 5 * H,
-            S.collected: collect + rng.uniform(-0.6, 0.8 if not late else 2.5) * H,
-            S.in_transit: collect + 1 * H,
+            S.collected: collected,
+            S.in_transit: collected + 0.4 * H,
             S.at_destination: arrive - 0.6 * H,
             S.delivered: arrive,
             S.awaiting_documentation: arrive + 0.01 * H,
@@ -1167,6 +1179,7 @@ def demo_market(db: Session, seed: int = 2026) -> None:
         )
     # Seeding is not news: nothing here should be delivered.
     db.query(Notification).update({"sent_at": now(), "read_at": now()})
+    sa_event.remove(ShipmentEvent, "before_insert", backdate)
 
 
 def main() -> None:
