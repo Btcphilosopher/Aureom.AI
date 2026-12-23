@@ -4,7 +4,9 @@
 //! score whose components are returned, so each proposal can be explained.
 
 use rayon::prelude::*;
-use route_engine::network::{Costs, Network, Objective, Point, Totals, Vehicle as RoadVehicle, rest_plan};
+use route_engine::network::{
+    Costs, DAILY_REST_MINUTES, Network, Objective, Point, Totals, Vehicle as RoadVehicle, rest_plan,
+};
 use route_engine::planner::{cents, round};
 use serde::{Deserialize, Serialize};
 
@@ -88,7 +90,13 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { fuel_eur_l: 1.40, driver_eur_h: 15.0, target_margin: 0.15, max_empty_km: 400.0, weights: Weights::default() }
+        Self {
+            fuel_eur_l: 1.40,
+            driver_eur_h: 15.0,
+            target_margin: 0.15,
+            max_empty_km: 400.0,
+            weights: Weights::default(),
+        }
     }
 }
 
@@ -106,7 +114,14 @@ pub struct Weights {
 
 impl Default for Weights {
     fn default() -> Self {
-        Self { empty_running: 25.0, price: 20.0, utilisation: 15.0, schedule: 15.0, reliability: 15.0, route: 10.0 }
+        Self {
+            empty_running: 25.0,
+            price: 20.0,
+            utilisation: 15.0,
+            schedule: 15.0,
+            reliability: 15.0,
+            route: 10.0,
+        }
     }
 }
 
@@ -191,12 +206,19 @@ pub enum Exclusion {
 }
 
 pub fn run(network: &Network, request: &MatchRequest) -> Vec<CargoResult> {
-    request.cargo.par_iter().map(|cargo| match_one(network, cargo, request)).collect()
+    request
+        .cargo
+        .par_iter()
+        .map(|cargo| match_one(network, cargo, request))
+        .collect()
 }
 
 fn match_one(network: &Network, cargo: &Cargo, request: &MatchRequest) -> CargoResult {
-    let outcomes: Vec<Result<Match, Exclusion>> =
-        request.vehicles.par_iter().map(|v| evaluate(network, cargo, v, &request.settings)).collect();
+    let outcomes: Vec<Result<Match, Exclusion>> = request
+        .vehicles
+        .par_iter()
+        .map(|v| evaluate(network, cargo, v, &request.settings))
+        .collect();
     let mut excluded = Exclusions::default();
     let mut matches = Vec::new();
     for outcome in outcomes {
@@ -212,14 +234,26 @@ fn match_one(network: &Network, cargo: &Cargo, request: &MatchRequest) -> CargoR
             Err(Exclusion::NoRoute) => excluded.no_route += 1,
         }
     }
-    matches.sort_by(|a, b| b.score.total_cmp(&a.score).then_with(|| a.vehicle_id.cmp(&b.vehicle_id)));
+    matches.sort_by(|a, b| {
+        b.score
+            .total_cmp(&a.score)
+            .then_with(|| a.vehicle_id.cmp(&b.vehicle_id))
+    });
     matches.truncate(request.limit);
-    CargoResult { cargo_id: cargo.id.clone(), matches, considered: request.vehicles.len(), excluded }
+    CargoResult {
+        cargo_id: cargo.id.clone(),
+        matches,
+        considered: request.vehicles.len(),
+        excluded,
+    }
 }
 
 /// Checks that need no routing, cheapest first.
 fn requirements(cargo: &Cargo, v: &Candidate) -> Result<(), Exclusion> {
-    if cargo.weight_kg > v.weight_kg || cargo.volume_m3 > v.volume_m3 || cargo.pallets > v.pallet_places {
+    if cargo.weight_kg > v.weight_kg
+        || cargo.volume_m3 > v.volume_m3
+        || cargo.pallets > v.pallet_places
+    {
         return Err(Exclusion::Capacity);
     }
     if !cargo.vehicle_types.is_empty() && !cargo.vehicle_types.contains(&v.vehicle_type) {
@@ -231,7 +265,10 @@ fn requirements(cargo: &Cargo, v: &Candidate) -> Result<(), Exclusion> {
     }
     if cargo.temp_min_c.is_some() || cargo.temp_max_c.is_some() {
         // The unit must be able to hold some temperature inside the cargo's range.
-        let wanted = (cargo.temp_min_c.unwrap_or(-60.0), cargo.temp_max_c.unwrap_or(60.0));
+        let wanted = (
+            cargo.temp_min_c.unwrap_or(-60.0),
+            cargo.temp_max_c.unwrap_or(60.0),
+        );
         match (v.temp_min_c, v.temp_max_c) {
             (Some(low), Some(high)) if low <= wanted.1 && high >= wanted.0 => {}
             _ => return Err(Exclusion::Temperature),
@@ -243,7 +280,12 @@ fn requirements(cargo: &Cargo, v: &Candidate) -> Result<(), Exclusion> {
     Ok(())
 }
 
-pub fn evaluate(network: &Network, cargo: &Cargo, v: &Candidate, s: &Settings) -> Result<Match, Exclusion> {
+pub fn evaluate(
+    network: &Network,
+    cargo: &Cargo,
+    v: &Candidate,
+    s: &Settings,
+) -> Result<Match, Exclusion> {
     requirements(cargo, v)?;
     // Straight-line distance is a lower bound, so this never discards a reachable vehicle.
     if v.at.km_to(&cargo.origin) > s.max_empty_km {
@@ -266,14 +308,20 @@ pub fn evaluate(network: &Network, cargo: &Cargo, v: &Candidate, s: &Settings) -
     }
     let loaded = leg(cargo.origin, cargo.destination)?;
 
-    let approach = empty.driving_minutes + empty.ferry_minutes + rest_plan(empty.driving_minutes).rest_minutes;
+    let approach =
+        empty.driving_minutes + empty.ferry_minutes + rest_plan(empty.driving_minutes).rest_minutes;
     let arrive_collection = v.available_from + approach;
     if arrive_collection > cargo.collect_at {
         return Err(Exclusion::TooLate);
     }
     let driving = empty.driving_minutes + loaded.driving_minutes;
-    // Rest is planned over the whole duty, then the part already taken on the approach is removed.
-    let rest = rest_plan(driving).rest_minutes - rest_plan(empty.driving_minutes).rest_minutes;
+    let rest = if cargo.collect_at - arrive_collection >= DAILY_REST_MINUTES {
+        // Early enough for a full daily rest before loading: the driver starts afresh.
+        rest_plan(loaded.driving_minutes).rest_minutes
+    } else {
+        // Rest is planned over the whole duty, then the part already taken on the approach is removed.
+        rest_plan(driving).rest_minutes - rest_plan(empty.driving_minutes).rest_minutes
+    };
     let transit = loaded.driving_minutes + loaded.ferry_minutes + rest;
     let arrive_delivery = cargo.collect_at + cargo.handling_minutes / 2.0 + transit;
     let slack = cargo.deliver_by - arrive_delivery;
@@ -287,8 +335,9 @@ pub fn evaluate(network: &Network, cargo: &Cargo, v: &Candidate, s: &Settings) -
     let driver = (driving + cargo.handling_minutes) / 60.0 * s.driver_eur_h;
     let vehicle = km * v.running_cost_eur_km;
     let operating = fuel + toll + driver + vehicle;
-    let suggested =
-        (operating * (1.0 + s.target_margin)).max(v.minimum_charge_eur).max(v.rate_eur_km * loaded.km);
+    let suggested = (operating * (1.0 + s.target_margin))
+        .max(v.minimum_charge_eur)
+        .max(v.rate_eur_km * loaded.km);
     let price = cargo.price_eur.unwrap_or(suggested);
     let margin = price - operating;
 
@@ -297,7 +346,8 @@ pub fn evaluate(network: &Network, cargo: &Cargo, v: &Candidate, s: &Settings) -
     let volume_utilisation = share(cargo.volume_m3, v.volume_m3);
 
     let w = &s.weights;
-    let scale = 100.0 / (w.empty_running + w.price + w.utilisation + w.schedule + w.reliability + w.route);
+    let scale =
+        100.0 / (w.empty_running + w.price + w.utilisation + w.schedule + w.reliability + w.route);
     let part = |name, max: f64, value: f64| Component {
         name,
         points: round(max * scale * value.clamp(0.0, 1.0)),
@@ -305,14 +355,30 @@ pub fn evaluate(network: &Network, cargo: &Cargo, v: &Candidate, s: &Settings) -
     };
     let components = vec![
         // Nothing left once empty kilometres reach half of the loaded distance.
-        part("empty_running", w.empty_running, 1.0 - share(empty.km, loaded.km.max(1.0)) / 0.5),
+        part(
+            "empty_running",
+            w.empty_running,
+            1.0 - share(empty.km, loaded.km.max(1.0)) / 0.5,
+        ),
         // Full points at twice the target margin, none when the job only covers its costs.
-        part("price", w.price, share(margin, operating) / (2.0 * s.target_margin)),
-        part("utilisation", w.utilisation, weight_utilisation.max(volume_utilisation)),
+        part(
+            "price",
+            w.price,
+            share(margin, operating) / (2.0 * s.target_margin),
+        ),
+        part(
+            "utilisation",
+            w.utilisation,
+            weight_utilisation.max(volume_utilisation),
+        ),
         // Six hours in hand is comfortable.
         part("schedule", w.schedule, slack / 360.0),
         // A carrier without history gets the midpoint rather than a penalty or a bonus.
-        part("reliability", w.reliability, v.reliability.unwrap_or(50.0) / 100.0),
+        part(
+            "reliability",
+            w.reliability,
+            v.reliability.unwrap_or(50.0) / 100.0,
+        ),
         part("route", w.route, route_fit(cargo, v)),
     ];
     Ok(Match {

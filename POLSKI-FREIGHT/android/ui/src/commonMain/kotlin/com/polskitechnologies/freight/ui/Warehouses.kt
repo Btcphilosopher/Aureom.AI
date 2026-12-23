@@ -2,6 +2,7 @@ package com.polskitechnologies.freight.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.polskitechnologies.freight.data.fields
 import com.polskitechnologies.freight.domain.*
@@ -91,12 +92,12 @@ private fun Bookings(w: Warehouse) {
                 Col(tr(Res.string.starts_at), 1.3f) { Stacked(f.dateTime(it.start), it.shipment) },
                 Col(tr(Res.string.direction), 1.1f) { Stacked(code("direction", it.direction), "${tr(Res.string.dock)} ${it.dock}") },
                 textCol(tr(Res.string.pallets), .7f, end = true) { f.number(it.pallets) },
-                Col(tr(Res.string.status), 1.3f) { b ->
+                Col(tr(Res.string.status), 1.6f) { b ->
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Tag(code("booking", b.status), if (b.status == "arrived") Tone.Active else Tone.Neutral)
                         if (writes) when (b.status) {
-                            "planned" -> LinkText(code("booking", "arrived")) { set(b, "arrived") }
-                            "arrived" -> LinkText(code("booking", "completed")) { set(b, "completed") }
+                            "planned" -> LinkText(tr(Res.string.set_status, code("booking", "arrived"))) { set(b, "arrived") }
+                            "arrived" -> LinkText(tr(Res.string.set_status, code("booking", "completed"))) { set(b, "completed") }
                         }
                     }
                 },
@@ -150,7 +151,7 @@ private fun Stock(w: Warehouse, onChanged: () -> Unit) {
                     if (writes) Check(unit.code, unit.id in chosen) { on -> chosen = if (on) chosen + unit.id else chosen - unit.id } else Words(unit.code, style = Type.Strong)
                 },
                 Col(tr(Res.string.description), 1.4f) { Stacked(it.description, it.group) },
-                Col(tr(Res.string.pallets), 1f, end = true) { Column { Words(f.number(it.pallets)); Words(f.kilograms(it.weightKg), style = Type.Small) } },
+                Col(tr(Res.string.pallets), 1f, end = true) { Column(horizontalAlignment = Alignment.End) { Words(f.number(it.pallets)); Words(f.kilograms(it.weightKg), style = Type.Small) } },
                 Col(tr(Res.string.status), 1.2f) { u -> Stacked(code("stock", u.status), u.receivedAt?.let { f.date(it) }) },
                 empty = tr(Res.string.no_stock),
             )

@@ -515,7 +515,11 @@ data class Invoice(
     val status: String,
     val overdue: Boolean,
     @SerialName("factoring_ref") val factoring: String? = null,
+    val lines: List<InvoiceLine> = emptyList(),
 )
+
+@Serializable
+data class InvoiceLine(val description: String, val net: Double)
 
 @Serializable
 data class Payment(

@@ -3,6 +3,7 @@
 
     <!-- brand -->
     <string name="slogan">Polski transport. Europejski zasięg.</string>
+    <string name="synthetic_short">Demo</string>
     <string name="synthetic_data">Dane demonstracyjne</string>
     <string name="synthetic_note">Firmy, ładunki i stawki na tej platformie są przykładowe.</string>
     <string name="simulated">symulacja</string>
@@ -28,11 +29,12 @@
     <string name="offline_kept">Brak połączenia. Dane zapisane %1$s.</string>
     <string name="error_internal">Serwer nie wykonał żądania. Spróbuj ponownie za chwilę.</string>
     <string name="required">Uzupełnij to pole.</string>
+    <string name="fix_fields">Popraw: %1$s</string>
     <string name="not_a_number">Wpisz liczbę.</string>
-    <string name="not_a_time">Wpisz datę i godzinę, np. 2026-12-24 08:00.</string>
-    <string name="not_a_date">Wpisz datę, np. 2026-12-24.</string>
-    <string name="time_hint">rrrr-mm-dd gg:mm, czas polski</string>
-    <string name="date_hint">rrrr-mm-dd</string>
+    <string name="not_a_time">Wpisz datę i godzinę, np. 24.12.2026 08:00.</string>
+    <string name="not_a_date">Wpisz datę, np. 24.12.2026.</string>
+    <string name="time_hint">dd.mm.rrrr gg:mm, czas polski</string>
+    <string name="date_hint">dd.mm.rrrr</string>
     <string name="nothing_found">Nic nie znaleziono.</string>
     <string name="details">Szczegóły</string>
     <string name="status">Status</string>
@@ -414,7 +416,7 @@
     <string name="languages_hint">np. pl, de, en</string>
     <string name="hourly_cost">Koszt godziny, €</string>
     <string name="available">Dostępny</string>
-    <string name="busy">W trasie</string>
+    <string name="busy">Ma zlecenie</string>
     <string name="delivered_count">Dostawy</string>
     <string name="on_time">Terminowość</string>
     <string name="driving_time">Czas pracy</string>
@@ -1065,9 +1067,22 @@
     <!-- codes: duty_source -->
     <string name="code_duty_source_tachograph">Tachograf</string>
     <string name="code_duty_source_manual">Wpis ręczny</string>
+    <string name="code_duty_source_simulated">Symulacja</string>
 
     <!-- codes: revenue_basis -->
     <string name="code_revenue_basis_none">brak przychodu</string>
-    <string name="code_revenue_basis_contracted">wartość umowy</string>
+    <string name="code_revenue_basis_contracted">wartość umowy, koszty niepełne</string>
     <string name="code_revenue_basis_invoiced">zafakturowano</string>
+
+    <!-- codes: item -->
+    <string name="code_item_fuel">Paliwo</string>
+    <string name="code_item_toll">Opłaty drogowe</string>
+    <string name="code_item_driver">Kierowca</string>
+    <string name="code_item_vehicle">Pojazd</string>
+    <string name="code_item_operating_cost">Koszt transportu</string>
+    <string name="code_item_price">Cena</string>
+    <string name="code_item_gross_contribution">Marża brutto (pokrycie)</string>
+    <string name="code_item_overheads">Koszty ogólne</string>
+    <string name="code_item_marketplace_fee">Prowizja platformy</string>
+    <string name="code_item_estimated_net_profit">Szacowany zysk netto przed podatkiem</string>
 </resources>

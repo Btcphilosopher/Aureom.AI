@@ -107,10 +107,10 @@ private fun Offers(cargo: Cargo, mine: Boolean, onChanged: () -> Unit) {
                         Column(horizontalAlignment = Alignment.End) {
                             Words(f.money(offer.price, offer.currency), style = Type.Heading)
                             offer.pricePerKmEur?.let { Words(f.money(it, "EUR") + "/km", style = Type.Small) }
-                            OfferState(offer)
+                            OfferState(offer, Alignment.End)
                         }
                     }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                         if (offer.awaits(app.me.companyId)) {
                             ActionButton(tr(Res.string.accept_offer), Look.Primary) { action.problem = null; accepting = offer }
                             ActionButton(tr(Res.string.counter_offer)) { countering = offer }

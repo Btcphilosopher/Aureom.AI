@@ -202,7 +202,7 @@ fun DriversScreen() {
                 Col(tr(Res.string.status), 1.1f) { Stacked(tr(if (it.available) Res.string.available else Res.string.busy), it.shipment) },
                 textCol(tr(Res.string.vehicle), .9f) { it.registration ?: "–" },
                 textCol(tr(Res.string.licence_categories), .8f) { it.categories.joinToString() },
-                Col(tr(Res.string.left_today), .9f) { row -> row.compliance?.let { Column { Words(tr(Res.string.hours, f.number(it.leftToday, 1))); Meter(it.leftToday / 10) } } },
+                Col(tr(Res.string.left_today), .9f) { row -> row.compliance?.let { Column { Words(tr(Res.string.hours, f.number(it.leftToday, 1))); Meter(it.leftToday / 9) } } },
                 textCol(tr(Res.string.on_time), .8f, end = true) { row -> row.onTime?.let { f.percent(it) } ?: "–" },
                 Col("", 1.1f) { row -> row.compliance?.findings?.lastOrNull()?.let { Tag(code("finding", it.code), if (it.severity == "infringement") Tone.Alert else Tone.Neutral) } },
             ) { app.navigator.open(Route.DriverDetails(it.id)) }
@@ -260,7 +260,7 @@ fun DriverScreen(id: String) {
                     Loaded(duty) { rows ->
                         val replaced = rows.mapNotNull { it.supersedes }.toSet()
                         Table(
-                            rows.take(30),
+                            rows.sortedByDescending { it.start }.take(30),
                             Col(tr(Res.string.activity), 1.1f) { Stacked(code("duty", it.kind) + if (it.id in replaced) " (${tr(Res.string.corrected)})" else "", it.reason) },
                             Col(tr(Res.string.starts_at), 1.3f) { Stacked(f.dateTime(it.start), "– ${f.dateTime(it.end)}") },
                             textCol(tr(Res.string.source), .9f) { code("duty_source", it.source) },

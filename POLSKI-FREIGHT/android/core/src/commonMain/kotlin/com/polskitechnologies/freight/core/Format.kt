@@ -72,6 +72,9 @@ class Format(val language: Language, private val zone: TimeZone = TimeZone.of("E
         return if (polish) "${two(d)}.${two(m)}.${day.year}" else "$d ${ENGLISH_MONTHS[m - 1]} ${day.year}"
     }
 
+    /** "2026-09" as "09.2026" or "Sep 2026". */
+    fun month(iso: String): String = date(LocalDate.parse("$iso-01")).drop(if (polish) 3 else 2)
+
     private fun time(at: LocalDateTime) = "${two(at.hour)}:${two(at.minute)}"
 
     /** Reads what a person typed: "1 250,50", "1,250.50" and "1250.5" are the same number. */
@@ -85,17 +88,27 @@ class Format(val language: Language, private val zone: TimeZone = TimeZone.of("E
         return normal.toDoubleOrNull()?.takeIf { it.isFinite() }
     }
 
-    /** Turns "2026-12-24 08:00", read in the platform's time zone, into the instant the API expects. */
+    /** A date as people enter it: "24.12.2026" in Polish, "2026-12-24" in English. Both are read in both. */
+    fun dayInput(iso: String): String = if (polish) date(LocalDate.parse(iso)) else iso
+
+    /** The date for the API, or null when [text] is not one. */
+    fun dayFromInput(text: String): String? = runCatching {
+        val parts = text.trim().split('.')
+        if (parts.size == 3) LocalDate(parts[2].toInt().also { require(it > 1900) }, parts[1].toInt(), parts[0].toInt()) else LocalDate.parse(text.trim())
+    }.getOrNull()?.toString()
+
+    /** Turns a typed date and time, read in the platform's time zone, into the instant the API expects. */
     fun instantFromInput(text: String): String? = runCatching {
-        LocalDateTime.parse(text.trim().replace(' ', 'T')).toInstant(zone).toString()
+        val (day, time) = text.trim().split(Regex("[ T]+"), limit = 2)
+        LocalDateTime.parse("${dayFromInput(day)}T${time.padStart(5, '0')}").toInstant(zone).toString()
     }.getOrNull()
 
     fun inputIn(hours: Int): String {
         val at = (Clock.System.now() + hours.hours).toLocalDateTime(zone)
-        return "${at.date} ${two(at.hour)}:00"
+        return "${dayInput(at.date.toString())} ${two(at.hour)}:00"
     }
 
-    fun inputOf(iso: String): String = Instant.parse(iso).toLocalDateTime(zone).let { "${it.date} ${time(it)}" }
+    fun inputOf(iso: String): String = Instant.parse(iso).toLocalDateTime(zone).let { "${dayInput(it.date.toString())} ${time(it)}" }
 
     fun today(plusDays: Int = 0): String = Clock.System.now().toLocalDateTime(zone).date.plus(plusDays, DateTimeUnit.DAY).toString()
 

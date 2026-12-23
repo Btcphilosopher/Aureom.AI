@@ -1,14 +1,27 @@
-use axum::{Json, Router, extract::DefaultBodyLimit, extract::State, http::StatusCode, response::IntoResponse, response::Response, routing};
+use axum::{
+    Json, Router, extract::DefaultBodyLimit, extract::State, http::StatusCode,
+    response::IntoResponse, response::Response, routing,
+};
 use matching_engine::{MatchRequest, run};
 use route_engine::network::Network;
 use serde_json::json;
 use std::sync::Arc;
 
-async fn match_freight(State(network): State<Arc<Network>>, Json(request): Json<MatchRequest>) -> Response {
-    let points_valid = request.cargo.iter().all(|c| c.origin.is_valid() && c.destination.is_valid())
+async fn match_freight(
+    State(network): State<Arc<Network>>,
+    Json(request): Json<MatchRequest>,
+) -> Response {
+    let points_valid = request
+        .cargo
+        .iter()
+        .all(|c| c.origin.is_valid() && c.destination.is_valid())
         && request.vehicles.iter().all(|v| v.at.is_valid());
     if !points_valid {
-        return (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "error": "invalid_points" }))).into_response();
+        return (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(json!({ "error": "invalid_points" })),
+        )
+            .into_response();
     }
     match tokio::task::spawn_blocking(move || run(&network, &request)).await {
         Ok(results) => Json(json!({ "results": results })).into_response(),

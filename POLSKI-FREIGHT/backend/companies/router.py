@@ -79,7 +79,9 @@ def directory(
         query = query.where(Company.kind == kind)
     if q:
         query = query.where(Company.legal_name.icontains(q, autoescape=True))
-    return [CompanyOut.model_validate(c) for c in db.scalars(query.limit(page.limit).offset(page.offset))]
+    found = db.scalars(query.limit(page.limit).offset(page.offset))
+    # Verification needs the licence and the insurance next to each other.
+    return [_detail(db, c, private=True) if me.is_admin else CompanyOut.model_validate(c) for c in found]
 
 
 @router.get("/me")

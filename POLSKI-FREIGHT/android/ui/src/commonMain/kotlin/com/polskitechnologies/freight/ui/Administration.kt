@@ -142,7 +142,7 @@ private fun Revenue() {
             tr(Res.string.contract_volume) to f.money(r.volume, r.currency, 0),
             tr(Res.string.effective_rate) to (r.rate?.let { f.percent(it, 2) } ?: "–"),
         )
-        if (r.monthly.size > 1) LineChart(tr(Res.string.platform_revenue), r.monthly.map { it.month }, tr(Res.string.date), listOf(Series(tr(Res.string.earned), Palette.SeriesA, r.monthly.map { it.amount })), { f.money(it, r.currency) }, { f.number(it) })
+        if (r.monthly.size > 1) LineChart(tr(Res.string.platform_revenue), r.monthly.map { f.month(it.month) }, tr(Res.string.date), listOf(Series(tr(Res.string.earned), Palette.SeriesA, r.monthly.map { it.amount })), { f.money(it, r.currency) }, { f.number(it) })
     }
     Section(tr(Res.string.fees)) {
         // The example from the revenue model: 3 % of 1500 € is 45 €.

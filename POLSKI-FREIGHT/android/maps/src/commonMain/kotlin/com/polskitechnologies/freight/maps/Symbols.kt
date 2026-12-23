@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,14 +50,14 @@ fun SymbolIcon(symbol: Symbol, modifier: Modifier = Modifier) {
     Canvas(modifier.size(18.dp)) { drawShape(symbol, center) }
 }
 
-internal fun DrawScope.drawSymbol(symbol: Symbol, count: Int, selected: Boolean, at: Offset, measurer: TextMeasurer) {
+internal fun DrawScope.drawSymbol(symbol: Symbol, count: Int, selected: Boolean, at: Offset, measurer: TextMeasurer, font: FontFamily?) {
     if (selected) {
         drawCircle(MapColors.Navy.copy(alpha = .18f), 15.dp.toPx(), at)
         drawCircle(MapColors.Navy, 15.dp.toPx(), at, style = Stroke(1.5.dp.toPx()))
     }
     drawShape(symbol, at)
     if (count > 1) {
-        val text = measurer.measure(if (count > 99) "99+" else "$count", CountStyle)
+        val text = measurer.measure(if (count > 99) "99+" else "$count", CountStyle.copy(fontFamily = font))
         val size = Size(text.size.width + 6.dp.toPx(), text.size.height + 0f)
         val corner = at + Offset(3.dp.toPx(), -13.dp.toPx())
         drawRoundRect(Color.White, corner - Offset(1f, 1f), Size(size.width + 2, size.height + 2), CornerRadius(size.height / 2))

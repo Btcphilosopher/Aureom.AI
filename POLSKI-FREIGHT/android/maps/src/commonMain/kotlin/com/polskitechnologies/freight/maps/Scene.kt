@@ -2,8 +2,10 @@ package com.polskitechnologies.freight.maps
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 
 @Immutable
 data class GeoPoint(val lat: Double, val lon: Double)
@@ -38,7 +40,8 @@ data class Tiles(val url: String, val attribution: String)
 /**
  * The map. Country outlines are part of the application, so it works without any map service.
  *
- * [focus] is brought into view when it changes; with an empty list the map shows Poland and its neighbours.
+ * [focus] is brought into view when it changes; with an empty list the map shows Poland and its
+ * neighbours, and marks in the same town are drawn next to each other instead of on their exact place.
  */
 @Composable
 expect fun FreightMap(
@@ -51,6 +54,12 @@ expect fun FreightMap(
 )
 
 internal val CentralEurope = listOf(GeoPoint(46.5, 3.5), GeoPoint(56.0, 25.0))
+
+/** On a tall screen Europe would shrink to a strip, so it starts closer to Poland. */
+internal val Poland = listOf(GeoPoint(48.6, 12.4), GeoPoint(55.2, 24.6))
+
+/** The application's typeface for names on the map. */
+val LocalMapFont = staticCompositionLocalOf<FontFamily?> { null }
 
 internal object MapColors {
     val Sea = Color(0xFFDFE6EC)

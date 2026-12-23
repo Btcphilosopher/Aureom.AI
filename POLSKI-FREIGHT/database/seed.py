@@ -58,6 +58,11 @@ ZONES = {
 H, D = dt.timedelta(hours=1), dt.timedelta(days=1)
 
 
+def loading_time(at: dt.datetime) -> dt.datetime:
+    """The same day during loading hours, on the half hour."""
+    return at.replace(hour=5 + at.hour % 11, minute=30 * (at.minute // 30), second=0, microsecond=0)
+
+
 def eur(value: float) -> Decimal:
     return Decimal(str(round(value, 2)))
 
@@ -453,6 +458,18 @@ class Demo:
                     )
                 )
 
+    def driving(self, driver: Driver, minutes: float) -> None:
+        """Today's record of a driver who is on the road now, with the break that long driving requires."""
+        end, first = now() - dt.timedelta(minutes=2), min(minutes, 255)
+        spans = [(DutyKind.driving, first)] + (
+            [(DutyKind.rest, 45), (DutyKind.driving, minutes - first)] if minutes > first else []
+        )
+        start = end - dt.timedelta(minutes=sum(length for _, length in spans))
+        for kind, length in spans:
+            stop = start + dt.timedelta(minutes=length)
+            self.db.add(DutyRecord(driver_id=driver.id, kind=kind, starts_at=start, ends_at=stop, source="simulated"))
+            start = stop
+
     def lane(self) -> tuple[Location, Location]:
         a, b, _ = self.rng.choices(LANES, [w for *_, w in LANES])[0]
         return self.place[a], self.place[b]
@@ -483,7 +500,7 @@ class Demo:
             origin_id=origin.id,
             destination_id=destination.id,
             collect_at=collect,
-            deliver_by=collect + (transit + rng.uniform(5, 14)) * H,
+            deliver_by=(collect + (transit + rng.uniform(5, 14)) * H).replace(minute=0, second=0, microsecond=0),
             description=name,
             weight_kg=rng.randrange(*kg, 100),
             volume_m3=Decimal(rng.randint(*m3)),
@@ -921,13 +938,16 @@ def demo_market(db: Session, seed: int = 2026) -> None:
         s.eta = now() + (1 - progress) * route.driving_minutes * dt.timedelta(minutes=1.15)
 
     for i in range(95):
-        collect = (now() - rng.uniform(5, 115) * D).replace(minute=0, second=0, microsecond=0)
+        collect = loading_time(now() - rng.uniform(5, 115) * D)
         shipment(
             collect,
             S.cancelled if rng.random() < 0.05 else S.completed,
             carrier=carriers[0] if i % 4 == 0 else None,
             buyer=shippers[0] if i % 5 == 0 else None,
         )
+    # The first carrier's fleet has been busy lately, so that its utilisation says something.
+    for _ in range(110):
+        shipment(loading_time(now() - rng.uniform(4, 32) * D), S.completed, carrier=carriers[0])
     free = {c.id: list(fleet[c.id]) for c, *_ in carriers}
     truck = lambda c: free[c.id].pop(0)
     P = d.place
@@ -945,19 +965,21 @@ def demo_market(db: Session, seed: int = 2026) -> None:
     for n, (i, (a, b), progress) in enumerate(live):
         carrier = carriers[i]
         # Collected long enough ago for the distance covered.
-        hours = fastest(P[a], P[b])["total_minutes"] / 60 * progress + 1.6
+        plan, pair = fastest(P[a], P[b]), truck(carrier[0])
+        hours = plan["total_minutes"] / 60 * progress + 1.6
+        d.driving(pair[1], plan["driving_minutes"] * progress)
         shipment(
             now() - hours * H,
             S.in_transit,
             carrier=carrier,
-            pair=truck(carrier[0]),
+            pair=pair,
             buyer=shippers[n % len(shippers)],
             lane=(P[a], P[b]),
             progress=progress,
         )
     for i in (0, 0, 2, 3, 7):
         shipment(
-            now() + rng.uniform(5, 40) * H,
+            loading_time(now() + rng.uniform(24, 48) * H),
             S.awaiting_collection,
             carrier=carriers[i],
             pair=truck(carriers[i][0]),
@@ -966,7 +988,7 @@ def demo_market(db: Session, seed: int = 2026) -> None:
     for i in (0, 4, 8):
         # Contracted but without a vehicle: work for the dispatcher.
         shipment(
-            now() + rng.uniform(48, 90) * H,
+            loading_time(now() + rng.uniform(60, 100) * H),
             S.contract_accepted,
             carrier=carriers[i],
             pair=fleet[carriers[i][0].id][2],
@@ -984,7 +1006,7 @@ def demo_market(db: Session, seed: int = 2026) -> None:
 
     # -- open exchange
     for i in range(46):
-        owner, owner_user = shippers[i % len(shippers)] if i % 9 else (forwarder, forwarder_user)
+        owner, owner_user = shippers[i % len(shippers)] if i % 9 or not i else (forwarder, forwarder_user)
         kind = rng.choices(
             ["curtainsider", "refrigerated", "flatbed", "tanker", "box_truck", "van", "container"],
             [55, 14, 7, 5, 9, 5, 5],
@@ -996,7 +1018,7 @@ def demo_market(db: Session, seed: int = 2026) -> None:
             "curtainsider" if i < 2 else kind,
             a,
             b,
-            (now() + rng.uniform(20, 170) * H).replace(minute=0, second=0, microsecond=0),
+            loading_time(now() + rng.uniform(24, 170) * H),
         )
         if i == 0:
             # The worked example from the product brief.

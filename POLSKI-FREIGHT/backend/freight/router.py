@@ -315,9 +315,9 @@ def search_cargo(
         "rate_per_km": (price_eur / func.nullif(CargoListing.distance_km, 0)).desc().nulls_last(),
         "distance": CargoListing.distance_km,
     }[sort]
-    rows = db.scalars(
-        query.order_by(CargoListing.premium.desc(), order, CargoListing.id).limit(page.limit).offset(page.offset)
-    ).all()
+    # Promotion counts on the exchange. In a company's own list, what still needs attention comes first.
+    first = (CargoListing.status == ListingStatus.open) if mine else CargoListing.premium
+    rows = db.scalars(query.order_by(first.desc(), order, CargoListing.id).limit(page.limit).offset(page.offset)).all()
     out = [CargoOut.model_validate(r) for r in rows]
     if mine and rows:
         counts = dict(

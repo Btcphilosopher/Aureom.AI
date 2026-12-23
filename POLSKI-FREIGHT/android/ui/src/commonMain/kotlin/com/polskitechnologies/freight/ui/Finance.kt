@@ -10,7 +10,6 @@ import com.polskitechnologies.freight.domain.*
 import com.polskitechnologies.freight.localisation.*
 import com.polskitechnologies.freight.localisation.Res
 import com.polskitechnologies.freight.navigation.Route
-import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -119,6 +118,8 @@ private fun InvoiceDialog(invoice: Invoice, writes: Boolean, onDismiss: () -> Un
     val mine = invoice.issuer.id == app.me.companyId
     val open = invoice.status in setOf("issued", "partially_paid")
     Popup("${tr(Res.string.invoice)} ${invoice.number}", onDismiss, wide = false) {
+        Tag(code("invoice_status", invoice.status), if (invoice.status == "paid") Tone.Done else Tone.Neutral)
+        for (line in invoice.lines) Words(line.description)
         Facts(
             tr(Res.string.counterparty) to if (mine) invoice.recipient.name else invoice.issuer.name,
             tr(Res.string.issued_on) to f.date(invoice.issuedOn),
@@ -230,7 +231,7 @@ private fun Costs() {
                 textCol(tr(Res.string.expenses), 2f) { row -> row.costs.map { (category, sum) -> "${code("expense", category)} ${f.money(sum, row.currency, 0)}" }.joinToString(" · ") },
                 textCol(tr(Res.string.expenses_total), end = true) { f.money(it.costsTotal, it.currency) },
                 textCol(tr(Res.string.contribution), 1.1f, end = true) { f.money(it.contribution, it.currency) },
-                textCol(tr(Res.string.margin), .7f, end = true) { row -> row.margin?.let { f.percent(it, 1) } ?: "–" },
+                textCol(tr(Res.string.margin), .7f, end = true) { row -> row.margin?.takeIf { row.basis != "contracted" }?.let { f.percent(it, 1) } ?: "–" },
             ) { app.navigator.open(Route.ShipmentDetails(it.shipmentId)) }
         }
     }
@@ -265,14 +266,15 @@ private fun Costs() {
 @Composable
 private fun VatRegister() {
     val f = LocalFormat.current
-    var since by rememberSaveable { mutableStateOf(f.today().take(8) + "01") }
-    var until by rememberSaveable { mutableStateOf(f.today()) }
-    val valid = listOf(since, until).all { it.length == 10 && runCatching { LocalDate.parse(it) }.isSuccess }
+    var since by rememberSaveable { mutableStateOf(f.dayInput(f.today().take(8) + "01")) }
+    var until by rememberSaveable { mutableStateOf(f.dayInput(f.today())) }
+    val from = f.dayFromInput(since)
+    val to = f.dayFromInput(until)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextInput(tr(Res.string.starts_at), since, Modifier.width(150.dp), if (valid) null else tr(Res.string.date_hint)) { since = it }
-        TextInput(tr(Res.string.ends_at), until, Modifier.width(150.dp)) { until = it }
+        TextInput(tr(Res.string.starts_at), since, Modifier.width(150.dp), if (from == null) tr(Res.string.not_a_date) else null) { since = it }
+        TextInput(tr(Res.string.ends_at), until, Modifier.width(150.dp), if (to == null) tr(Res.string.not_a_date) else null) { until = it }
     }
-    if (valid) Loaded(load(since, until) { saved<List<VatLine>>("/finance/vat", "since" to since, "until" to until) }) { rows ->
+    if (from != null && to != null) Loaded(load(from, to) { saved<List<VatLine>>("/finance/vat", "since" to from, "until" to to) }) { rows ->
         Table(
             rows,
             Col(tr(Res.string.direction), 1f) { Stacked(code("direction", it.direction), it.code) },

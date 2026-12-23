@@ -86,6 +86,8 @@ actual fun FreightMap(
     val context = LocalContext.current
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(256)
+    val font = LocalMapFont.current
+    val spread = focus.isEmpty()
     val select by rememberUpdatedState(onSelect)
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
@@ -119,11 +121,11 @@ actual fun FreightMap(
         val target = style?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
         for (mark in scene.marks) for (name in listOf(mark.image(mark.id == selected))) if (target.getImage(name) == null) {
             target.addImage(name, bitmap(density, with(density) { Size(SymbolBox.toPx(), SymbolBox.toPx()) }) {
-                drawSymbol(mark.symbol, mark.count, mark.id == selected, center + mark.symbol.shift * density.density, measurer)
+                drawSymbol(mark.symbol, mark.count, mark.id == selected, if (spread) center + mark.symbol.shift * density.density else center, measurer, font)
             })
         }
         for (name in scene.names) if (target.getImage(name.text) == null) {
-            val text = measurer.measure(name.text, NameStyle)
+            val text = measurer.measure(name.text, NameStyle.copy(fontFamily = font))
             val drop = with(density) { 14.dp.toPx() }
             target.addImage(name.text, bitmap(density, Size(text.size.width + 8f, text.size.height + drop)) {
                 val corner = Offset(4f, drop)
@@ -150,9 +152,9 @@ actual fun FreightMap(
     }
     LaunchedEffect(map, focus) {
         val target = map ?: return@LaunchedEffect
-        val points = focus.ifEmpty { CentralEurope }
         val margin = with(density) { if (focus.isEmpty()) 0 else 48.dp.roundToPx() }
         view.post {
+            val points = focus.ifEmpty { if (view.height > view.width) Poland else CentralEurope }
             target.moveCamera(
                 if (points.distinct().size == 1) CameraUpdateFactory.newLatLngZoom(LatLng(points[0].lat, points[0].lon), 7.0)
                 else CameraUpdateFactory.newLatLngBounds(LatLngBounds.fromLatLngs(points.map { LatLng(it.lat, it.lon) }), margin),

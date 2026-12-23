@@ -45,7 +45,12 @@ class FormatTest {
     @Test
     fun typedTimesAreLocal() {
         assertEquals("2026-12-24T07:00:00Z", pl.instantFromInput("2026-12-24 08:00"))
-        assertEquals("2026-12-24 08:00", pl.inputOf("2026-12-24T07:00:00Z"))
+        assertEquals("2026-12-24T07:00:00Z", pl.instantFromInput("24.12.2026 8:00"))
+        assertEquals("24.12.2026 08:00", pl.inputOf("2026-12-24T07:00:00Z"))
+        assertEquals("2026-12-24 08:00", en.inputOf("2026-12-24T07:00:00Z"))
+        assertEquals("2026-02-28", pl.dayFromInput("28.2.2026"))
+        assertNull(pl.dayFromInput("30.02.2026"))
+        assertEquals("09.2026" to "Sep 2026", pl.month("2026-09") to en.month("2026-09"))
         assertNull(pl.instantFromInput("24.12.2026"))
     }
 

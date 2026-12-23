@@ -26,13 +26,13 @@ import com.polskitechnologies.freight.localisation.LocalFormat
 import com.polskitechnologies.freight.localisation.Res
 import com.polskitechnologies.freight.localisation.cancel
 import com.polskitechnologies.freight.localisation.date_hint
+import com.polskitechnologies.freight.localisation.fix_fields
 import com.polskitechnologies.freight.localisation.not_a_date
 import com.polskitechnologies.freight.localisation.not_a_number
 import com.polskitechnologies.freight.localisation.not_a_time
 import com.polskitechnologies.freight.localisation.optional
 import com.polskitechnologies.freight.localisation.required
 import com.polskitechnologies.freight.localisation.time_hint
-import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -60,7 +60,7 @@ class Field(
 /** What has been entered so far. Values are kept as typed and turned into JSON when the form is sent. */
 @Stable
 class FormState(private val fields: List<Field>, private val format: () -> Format) {
-    val values = mutableStateMapOf<String, String>().apply { fields.forEach { put(it.name, it.initial) } }
+    val values = mutableStateMapOf<String, String>().apply { fields.forEach { put(it.name, if (it.input == Input.Day && it.initial.isNotEmpty()) format().dayInput(it.initial) else it.initial) } }
     val errors = mutableStateMapOf<String, StringResource>()
 
     fun visible() = fields.filter { it.shownWhen(values) }
@@ -85,7 +85,7 @@ class FormState(private val fields: List<Field>, private val format: () -> Forma
                 Input.Whole -> if (number != null && number % 1 == 0.0) JsonPrimitive(number.toLong()) else null
                 Input.Decimal -> number?.let { JsonPrimitive(it) }
                 Input.Moment -> format().instantFromInput(text)?.let { JsonPrimitive(it) }
-                Input.Day -> runCatching { LocalDate.parse(text) }.getOrNull()?.let { JsonPrimitive(it.toString()) }
+                Input.Day -> format().dayFromInput(text)?.let { JsonPrimitive(it) }
                 Input.Many, Input.List -> JsonArray(text.split(',').map { it.trim() }.filter { it.isNotEmpty() }.map { JsonPrimitive(it) })
                 Input.Flag -> JsonPrimitive(text == "true")
                 Input.Secret -> JsonPrimitive(values.getValue(field.name))
@@ -180,6 +180,8 @@ fun FormDialog(
     Popup(title, { if (!action.busy) onDismiss() }, wide = fields.size > 4) {
         if (note != null) Words(note, color = Palette.Steel)
         FormFields(form, action, columns = if (LocalCompact.current || fields.size <= 4) 1 else 2)
+        // The field in question may have scrolled out of sight.
+        if (form.errors.isNotEmpty()) Remark(tr(Res.string.fix_fields, form.visible().filter { it.name in form.errors }.map { tr(it.label) }.joinToString()), alert = true)
         Refusal(action)
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
             ActionButton(submit, if (danger) Look.Danger else Look.Primary, action.busy) {

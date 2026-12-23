@@ -54,9 +54,7 @@ def engines():
         binary, port = ROOT / "services/target/release" / name, _free_port()
         if not binary.exists():
             pytest.exit(f"{binary} is missing: run `cargo build --release` in services/", 1)
-        processes.append(
-            subprocess.Popen([binary], env=os.environ | {"PORT": str(port)}, stdout=subprocess.DEVNULL)
-        )
+        processes.append(subprocess.Popen([binary], env=os.environ | {"PORT": str(port)}, stdout=subprocess.DEVNULL))
         setattr(settings(), f"{name}_url", f"http://127.0.0.1:{port}")
         for _ in range(100):
             try:
@@ -124,8 +122,13 @@ class Actor:
         return self.call("PUT", path, expect, json=body)
 
     def upload(self, shipment_id: str, kind: str, content: bytes, expect: int = 201):
-        return self.call("POST", f"/shipments/{shipment_id}/documents", expect, data={"kind": kind},
-                         files={"file": ("document.pdf", content)})
+        return self.call(
+            "POST",
+            f"/shipments/{shipment_id}/documents",
+            expect,
+            data={"kind": kind},
+            files={"file": ("document.pdf", content)},
+        )
 
 
 @pytest.fixture(scope="session")
@@ -140,7 +143,9 @@ def login(client):
 
     def sign_in(name: str) -> Actor:
         if name not in cache:
-            response = client.post(f"{API}/auth/login", json={"email": f"{name}@demo.example", "password": DEMO_PASSWORD})
+            response = client.post(
+                f"{API}/auth/login", json={"email": f"{name}@demo.example", "password": DEMO_PASSWORD}
+            )
             assert response.status_code == 200, response.text
             cache[name] = Actor(client, response.json())
         return cache[name]
@@ -160,17 +165,33 @@ def new_company(client, admin):
     def create(kind: str, *, verified: bool = True, credit: float | None = None, lang: str = "pl") -> Actor:
         tag = uuid.uuid4().hex[:10]
         year = dt.date.today() + dt.timedelta(days=400)
-        body = {"email": f"{tag}@demo.example", "password": PASSWORD, "full_name": "Test Person", "company_name": f"Test {kind} {tag}",
-                "company_kind": kind, "city": "Warszawa", "vat_id": f"PL{tag}", "currency": "EUR"}
+        body = {
+            "email": f"{tag}@demo.example",
+            "password": PASSWORD,
+            "full_name": "Test Person",
+            "company_name": f"Test {kind} {tag}",
+            "company_kind": kind,
+            "city": "Warszawa",
+            "vat_id": f"PL{tag}",
+            "currency": "EUR",
+        }
         if kind in ("carrier", "forwarder", "rail_operator"):
-            body["carrier"] = {"licence_no": "TEST-1", "licence_valid_until": str(year), "insurance_policy_no": "TEST-2",
-                               "insurance_amount": 250000, "insurance_valid_until": str(year)}
+            body["carrier"] = {
+                "licence_no": "TEST-1",
+                "licence_valid_until": str(year),
+                "insurance_policy_no": "TEST-2",
+                "insurance_amount": 250000,
+                "insurance_valid_until": str(year),
+            }
         response = client.post(f"{API}/auth/register", json=body)
         assert response.status_code == 201, response.text
         actor = Actor(client, response.json(), lang)
         actor.email = body["email"]
         if verified:
-            admin.post(f"/companies/{actor.company_id}/verification", {"verification": "verified", "evidence": "register extract"})
+            admin.post(
+                f"/companies/{actor.company_id}/verification",
+                {"verification": "verified", "evidence": "register extract"},
+            )
         if credit is not None:
             admin.put(f"/companies/{actor.company_id}/credit", {"credit_limit": credit, "payment_terms_days": 30})
         return actor
@@ -193,9 +214,19 @@ def cargo(place):
     """The brief's example: 12 tonnes, Warsaw to Berlin, €1,150."""
 
     def build(**changes) -> dict:
-        return {"origin_id": place["Warsaw"], "destination_id": place["Berlin"], "collect_at": hours(24), "deliver_by": hours(60),
-                "description": "Furniture", "weight_kg": 12000, "volume_m3": 56, "pallets": 22, "vehicle_types": ["curtainsider"],
-                "price": 1150, "currency": "EUR"} | changes
+        return {
+            "origin_id": place["Warsaw"],
+            "destination_id": place["Berlin"],
+            "collect_at": hours(24),
+            "deliver_by": hours(60),
+            "description": "Furniture",
+            "weight_kg": 12000,
+            "volume_m3": 56,
+            "pallets": 22,
+            "vehicle_types": ["curtainsider"],
+            "price": 1150,
+            "currency": "EUR",
+        } | changes
 
     return build
 
@@ -203,15 +234,33 @@ def cargo(place):
 def vehicle_body(**changes) -> dict:
     tag, valid = uuid.uuid4().hex.upper(), str(dt.date.today() + dt.timedelta(days=300))
     vin = "".join(c if c not in "IOQ" else "X" for c in tag[:17])
-    return {"registration": f"X{tag[:6]}", "vin": vin, "type": "curtainsider", "manufacturer": "Volvo", "model": "FH", "year": 2024,
-            "capacity_kg": 18000, "volume_m3": 90, "pallet_places": 33, "consumption_l_100km": 28, "equipment": ["gps"],
-            "insurance_policy": "TEST", "insurance_valid_until": valid, "inspection_valid_until": valid,
-            "gps_device_ref": f"DEV-{tag[:10]}"} | changes
+    return {
+        "registration": f"X{tag[:6]}",
+        "vin": vin,
+        "type": "curtainsider",
+        "manufacturer": "Volvo",
+        "model": "FH",
+        "year": 2024,
+        "capacity_kg": 18000,
+        "volume_m3": 90,
+        "pallet_places": 33,
+        "consumption_l_100km": 28,
+        "equipment": ["gps"],
+        "insurance_policy": "TEST",
+        "insurance_valid_until": valid,
+        "inspection_valid_until": valid,
+        "gps_device_ref": f"DEV-{tag[:10]}",
+    } | changes
 
 
 def driver_body(**changes) -> dict:
     valid = str(dt.date.today() + dt.timedelta(days=300))
-    return {"full_name": "Test Driver", "licence_no": "TEST-CE", "licence_categories": ["C", "CE"], "licence_valid_until": valid} | changes
+    return {
+        "full_name": "Test Driver",
+        "licence_no": "TEST-CE",
+        "licence_categories": ["C", "CE"],
+        "licence_valid_until": valid,
+    } | changes
 
 
 @pytest.fixture

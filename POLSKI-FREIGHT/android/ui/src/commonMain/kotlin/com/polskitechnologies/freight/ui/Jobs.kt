@@ -1,6 +1,6 @@
 package com.polskitechnologies.freight.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,7 +20,7 @@ fun JobsScreen() {
     Page(tr(Res.string.area_Jobs)) {
         if (waiting.isNotEmpty()) Remark(tr(Res.string.queued_count, waiting.size))
         Loaded(jobs) { all ->
-            val (finished, current) = all.partition { it.status in setOf("delivered", "awaiting_documentation", "completed", "cancelled") }
+            val (finished, current) = all.partition { it.status in setOf("completed", "cancelled") }
             if (current.isEmpty()) Words(tr(Res.string.no_jobs), color = Palette.Steel)
             // An own queued report counts as done here, so that the next step is offered while still offline.
             for (job in current.sortedBy { it.collection }) Job(job, waiting.lastOrNull { it.shipmentId == job.id }?.status) { jobs.reload() }
@@ -55,7 +55,7 @@ private fun Job(job: Shipment, queued: String?, reload: () -> Unit) {
     val status = queued ?: job.status
     val offline = tr(Res.string.queued)
     val target = if (status in setOf("contract_accepted", "awaiting_collection")) job.origin else job.destination
-    Column(Modifier.fillMaxWidth().widthIn(max = 720.dp).background(Palette.Surface, Corner).padding(18.dp), Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().widthIn(max = 720.dp).border(1.dp, Palette.Outline, Corner).padding(18.dp), Arrangement.spacedBy(12.dp)) {
         ShipmentStatus(status, job.delayed)
         Words(job.lane(), style = Type.Title)
         Facts(
@@ -75,8 +75,11 @@ private fun Job(job: Shipment, queued: String?, reload: () -> Unit) {
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActionButton(tr(Res.string.open_navigation)) { app.platform.navigateTo(target.lat, target.lon) }
-            ActionButton(tr(Res.string.photo_pod)) { proving = true }
+            // The papers are all that is left to do after unloading.
+            val unloaded = status in setOf("delivered", "awaiting_documentation")
+            if (unloaded) ActionButton(tr(Res.string.photo_pod), Look.Primary) { proving = true }
+            else ActionButton(tr(Res.string.open_navigation)) { app.platform.navigateTo(target.lat, target.lon) }
+            if (!unloaded) ActionButton(tr(Res.string.photo_pod)) { proving = true }
             ActionButton(tr(Res.string.details)) { app.navigator.open(Route.ShipmentDetails(job.id, Area.Jobs)) }
         }
     }

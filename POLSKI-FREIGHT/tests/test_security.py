@@ -20,8 +20,15 @@ def sign_in(client, actor, **extra):
 
 
 def test_everything_needs_a_session(client):
-    open_paths = {"/auth/register", "/auth/login", "/auth/refresh", "/auth/logout", "/public/track/{reference}", "/telematics/positions",
-                  "/finance/provider-webhook"}
+    open_paths = {
+        "/auth/register",
+        "/auth/login",
+        "/auth/refresh",
+        "/auth/logout",
+        "/public/track/{reference}",
+        "/telematics/positions",
+        "/finance/provider-webhook",
+    }
     for path, methods in client.app.openapi()["paths"].items():
         short = path.removeprefix(API)
         if short in open_paths or not path.startswith(API):
@@ -45,8 +52,10 @@ def test_login_failures_do_not_reveal_accounts(client, new_company):
 
 def test_repeated_login_attempts_are_limited(client, new_company):
     actor = new_company("shipper")
-    codes = [client.post(f"{API}/auth/login", json={"email": actor.email, "password": "wrong-password-123"}).status_code
-             for _ in range(settings().login_attempts_per_15min + 1)]
+    codes = [
+        client.post(f"{API}/auth/login", json={"email": actor.email, "password": "wrong-password-123"}).status_code
+        for _ in range(settings().login_attempts_per_15min + 1)
+    ]
     assert codes[-1] == 429 and set(codes[:-1]) == {401}
     assert sign_in(client, actor).status_code == 429  # even the right password has to wait
 
@@ -99,18 +108,37 @@ def test_companies_cannot_reach_each_others_records(new_company, contract, fleet
     outsider = new_company("forwarder")
     sid = deal["shipment_id"]
     for method, path, body in [
-        ("GET", f"/shipments/{sid}", None), ("GET", f"/shipments/{sid}/tracking", None), ("GET", f"/documents/{document['id']}", None),
-        ("GET", f"/offers/{offer['id']}/history", None), ("GET", f"/finance/profitability/{sid}", None),
-        ("GET", f"/drivers/{driver['id']}/duty", None), ("GET", f"/fleet/vehicles/{vehicle['id']}/maintenance", None),
-        ("POST", f"/shipments/{sid}/status", {"status": "collected"}), ("POST", f"/offers/{offer['id']}/accept", {}),
-        ("POST", f"/shipments/{sid}/cancel", {"reason": "not mine to cancel"}), ("PUT", f"/drivers/{driver['id']}", driver_body()),
-        ("PUT", f"/fleet/vehicles/{vehicle['id']}", vehicle_body()), ("POST", "/finance/invoices", {"shipment_id": sid}),
+        ("GET", f"/shipments/{sid}", None),
+        ("GET", f"/shipments/{sid}/tracking", None),
+        ("GET", f"/documents/{document['id']}", None),
+        ("GET", f"/offers/{offer['id']}/history", None),
+        ("GET", f"/finance/profitability/{sid}", None),
+        ("GET", f"/drivers/{driver['id']}/duty", None),
+        ("GET", f"/fleet/vehicles/{vehicle['id']}/maintenance", None),
+        ("POST", f"/shipments/{sid}/status", {"status": "collected"}),
+        ("POST", f"/offers/{offer['id']}/accept", {}),
+        ("POST", f"/shipments/{sid}/cancel", {"reason": "not mine to cancel"}),
+        ("PUT", f"/drivers/{driver['id']}", driver_body()),
+        ("PUT", f"/fleet/vehicles/{vehicle['id']}", vehicle_body()),
+        ("POST", "/finance/invoices", {"shipment_id": sid}),
         ("POST", f"/shipments/{sid}/assign", {"vehicle_id": vehicle["id"], "driver_id": driver["id"]}),
-        ("POST", f"/shipments/{sid}/review", {"reliability": 1, "punctuality": 1, "communication": 1, "documentation": 1}),
+        (
+            "POST",
+            f"/shipments/{sid}/review",
+            {"reliability": 1, "punctuality": 1, "communication": 1, "documentation": 1},
+        ),
     ]:
         response = outsider.client.request(method, API + path, headers=outsider.headers, json=body)
         assert response.status_code in (403, 404), f"{method} {path}: {response.status_code} {response.text}"
-    for listing in ("/shipments", "/contracts", "/offers", "/drivers", "/fleet/vehicles", "/finance/invoices", "/disputes"):
+    for listing in (
+        "/shipments",
+        "/contracts",
+        "/offers",
+        "/drivers",
+        "/fleet/vehicles",
+        "/finance/invoices",
+        "/disputes",
+    ):
         assert outsider.get(listing) == [], listing
     # The shipper is a party to the shipment, but not to the carrier's staff, fleet or costs.
     for path in (f"/drivers/{driver['id']}/duty", f"/fleet/vehicles/{vehicle['id']}/maintenance", "/fleet/vehicles"):
@@ -128,15 +156,24 @@ def test_a_carrier_never_sees_competing_quotes(new_company, cargo):
 
 
 def test_roles_limit_what_colleagues_do(login, admin):
-    driver, finance, dispatcher, shipper = login("kierowca"), login("ksiegowosc"), login("dyspozytor"), login("zaladowca")
+    driver, finance, dispatcher, shipper = (
+        login("kierowca"),
+        login("ksiegowosc"),
+        login("dyspozytor"),
+        login("zaladowca"),
+    )
     for path in ("/fleet/vehicles", "/finance/invoices", "/cargo", "/drivers", "/companies/me/members"):
         driver.get(path, 403)
     finance.post("/fleet/vehicles", vehicle_body(), 403)
     dispatcher.get("/finance/overview", 403)
     for actor in (driver, finance, dispatcher, shipper):
         actor.get("/admin/revenue", 403)
-        actor.call("PUT", f"/companies/{actor.company_id}/credit", 403, json={"credit_limit": 9e6, "payment_terms_days": 30})
-        actor.post(f"/companies/{actor.company_id}/verification", {"verification": "verified", "evidence": "trust me"}, 403)
+        actor.call(
+            "PUT", f"/companies/{actor.company_id}/credit", 403, json={"credit_limit": 9e6, "payment_terms_days": 30}
+        )
+        actor.post(
+            f"/companies/{actor.company_id}/verification", {"verification": "verified", "evidence": "trust me"}, 403
+        )
         if actor is not shipper:
             actor.get("/audit", 403)
     # A manager audits their own company; only the operator sees everybody.
@@ -150,11 +187,19 @@ def test_roles_limit_what_colleagues_do(login, admin):
 def test_revoked_member_loses_access_at_once(client, new_company):
     owner = new_company("carrier")
     email = f"{uuid.uuid4().hex[:8]}@demo.example"
-    member = owner.post("/companies/me/members", {"email": email, "full_name": "Temp", "initial_password": PASSWORD, "role": "dispatcher"}, 201)
+    member = owner.post(
+        "/companies/me/members",
+        {"email": email, "full_name": "Temp", "initial_password": PASSWORD, "role": "dispatcher"},
+        201,
+    )
     colleague = Actor(client, client.post(f"{API}/auth/login", json={"email": email, "password": PASSWORD}).json())
     owner.call("DELETE", f"/companies/me/members/{member['user_id']}", 204)
     assert client.get(f"{API}/fleet/vehicles", headers=colleague.headers).status_code in (401, 403)
-    owner.post("/companies/me/members", {"email": f"x{email}", "full_name": "Temp", "initial_password": PASSWORD, "role": "platform_admin"}, 422)
+    owner.post(
+        "/companies/me/members",
+        {"email": f"x{email}", "full_name": "Temp", "initial_password": PASSWORD, "role": "platform_admin"},
+        422,
+    )
 
 
 @pytest.mark.parametrize("table", ["audit_logs", "offer_events", "shipment_events", "duty_records"])
@@ -174,9 +219,15 @@ def test_documents_are_encrypted_and_checked(new_company, contract, db):
     assert PDF not in stored and b"%PDF" not in stored
     assert shipper.get(f"/documents/{document['id']}") == PDF
     # Content decides the type, not the name the client chose.
-    assert carrier.upload(shipment_id, "other", b"MZ\x90\x00 pretending to be a pdf", 415)["code"] == "file_type_not_allowed"
+    assert (
+        carrier.upload(shipment_id, "other", b"MZ\x90\x00 pretending to be a pdf", 415)["code"]
+        == "file_type_not_allowed"
+    )
     assert carrier.upload(shipment_id, "other", b"<script>alert(1)</script>", 415)["code"] == "file_type_not_allowed"
-    assert carrier.upload(shipment_id, "other", b"%PDF-" + b"0" * settings().max_upload_bytes, 413)["code"] == "file_too_large"
+    assert (
+        carrier.upload(shipment_id, "other", b"%PDF-" + b"0" * settings().max_upload_bytes, 413)["code"]
+        == "file_too_large"
+    )
 
 
 def test_personal_data_can_be_exported_and_erased(client, new_company, db):
@@ -199,7 +250,11 @@ def test_location_sharing_is_the_carriers_choice(client, new_company, contract, 
     carrier.post(f"/shipments/{sid}/assign", {"vehicle_id": vehicle["id"], "driver_id": driver["id"]})
     for status in ("collected", "in_transit"):
         carrier.post(f"/shipments/{sid}/status", {"status": status})
-    ingest(db, [PositionIn(device_ref=vehicle["gps_device_ref"], lat=52.3412, lon=17.0456, recorded_at=hours(0))], "telematics")
+    ingest(
+        db,
+        [PositionIn(device_ref=vehicle["gps_device_ref"], lat=52.3412, lon=17.0456, recorded_at=hours(0))],
+        "telematics",
+    )
     db.commit()
     public = lambda: client.get(f"{API}/public/track/{deal['shipment_reference']}").json()["position"]
     for sharing, customer, visitor in (("exact", 52.3412, 52.3), ("approximate", 52.3, 52.3), ("none", None, None)):

@@ -32,8 +32,17 @@ def test_map_filters(login):
     admin = login("admin")
     everything = admin.get("/map")
     kinds = {m["kind"] for m in everything["markers"]}
-    assert {"vehicle_available", "vehicle_in_transit", "warehouse", "port", "rail_terminal", "distribution_centre"} <= kinds, kinds
-    assert everything["lines"] and all(m["simulated"] for m in everything["markers"] if m["kind"] == "vehicle_in_transit")
+    assert {
+        "vehicle_available",
+        "vehicle_in_transit",
+        "warehouse",
+        "port",
+        "rail_terminal",
+        "distribution_centre",
+    } <= kinds, kinds
+    assert everything["lines"] and all(
+        m["simulated"] for m in everything["markers"] if m["kind"] == "vehicle_in_transit"
+    )
     german = admin.get("/map", country="DE")["markers"]
     # A moving vehicle has no country of its own; it is shown when its lane touches the chosen one.
     assert german and {m["country"] for m in german if m["kind"] != "vehicle_in_transit"} == {"DE"}
@@ -61,21 +70,45 @@ def test_forecast_has_a_measured_error(login):
 # ---------------------------------------------------------------- assistant
 
 QUESTIONS = [
-    ("find_trucks", "Znajdź dostępne ciężarówki w pobliżu Warszawy jadące w kierunku Niemiec",
-     "Find available trucks near Warsaw travelling towards Germany."),
-    ("top_routes", "Które trasy mają największy popyt w tym tygodniu?", "Which routes have the highest freight demand this week?"),
-    ("profitability", "Oblicz opłacalność transportu 20 ton z Gdańska do Pragi",
-     "Calculate the profitability of a 20-tonne shipment from Gdańsk to Prague."),
-    ("best_carriers", "Którzy przewoźnicy mają najlepsze wyniki dostaw?", "Which carriers have the best delivery performance?"),
-    ("return_cargo", "Gdzie pojazdy potrzebują ładunków powrotnych?", "Where are vehicles currently travelling without return cargo?"),
-    ("capacity_shortage", "Które regiony Polski mają największy niedobór pojazdów?", "Which Polish regions have the greatest capacity shortage?"),
+    (
+        "find_trucks",
+        "Znajdź dostępne ciężarówki w pobliżu Warszawy jadące w kierunku Niemiec",
+        "Find available trucks near Warsaw travelling towards Germany.",
+    ),
+    (
+        "top_routes",
+        "Które trasy mają największy popyt w tym tygodniu?",
+        "Which routes have the highest freight demand this week?",
+    ),
+    (
+        "profitability",
+        "Oblicz opłacalność transportu 20 ton z Gdańska do Pragi",
+        "Calculate the profitability of a 20-tonne shipment from Gdańsk to Prague.",
+    ),
+    (
+        "best_carriers",
+        "Którzy przewoźnicy mają najlepsze wyniki dostaw?",
+        "Which carriers have the best delivery performance?",
+    ),
+    (
+        "return_cargo",
+        "Gdzie pojazdy potrzebują ładunków powrotnych?",
+        "Where are vehicles currently travelling without return cargo?",
+    ),
+    (
+        "capacity_shortage",
+        "Które regiony Polski mają największy niedobór pojazdów?",
+        "Which Polish regions have the greatest capacity shortage?",
+    ),
 ]
 
 
 @pytest.mark.parametrize(("intent", "polish", "english"), QUESTIONS)
 def test_assistant_answers_the_same_in_both_languages(login, client, intent, polish, english):
     actor = login("spedytor")
-    ask = lambda q, lang: client.post("/api/v1/analytics/assistant", json={"question": q}, headers=actor.headers | {"Accept-Language": lang}).json()
+    ask = lambda q, lang: client.post(
+        "/api/v1/analytics/assistant", json={"question": q}, headers=actor.headers | {"Accept-Language": lang}
+    ).json()
     pl, en = ask(polish, "pl"), ask(english, "en")
     assert (pl["intent"], en["intent"]) == (intent, intent)
     assert pl["rows"] and len(pl["rows"]) == len(en["rows"]) and pl["text"] != en["text"]
@@ -83,7 +116,9 @@ def test_assistant_answers_the_same_in_both_languages(login, client, intent, pol
 
 
 def test_assistant_understands_the_lane(login):
-    answer = login("spedytor").post("/analytics/assistant", {"question": "Oblicz opłacalność transportu 20 ton z Gdańska do Pragi"})
+    answer = login("spedytor").post(
+        "/analytics/assistant", {"question": "Oblicz opłacalność transportu 20 ton z Gdańska do Pragi"}
+    )
     assert answer["text"].startswith("Gdańsk → Praga, 20\u00a0000 kg")
     figures = dict(answer["rows"])
     assert figures["gross_contribution"] == pytest.approx(figures["price"] - figures["operating_cost"], abs=0.02)
@@ -92,7 +127,11 @@ def test_assistant_understands_the_lane(login):
 def test_assistant_cannot_act(login):
     actor = login("spedytor")
     before = len(actor.get("/contracts", limit=200)), len(actor.get("/offers", limit=200))
-    for order in ("Accept the best offer and sign the contract", "Zapłać wszystkie faktury", "Book the cheapest truck to Berlin now"):
+    for order in (
+        "Accept the best offer and sign the contract",
+        "Zapłać wszystkie faktury",
+        "Book the cheapest truck to Berlin now",
+    ):
         actor.post("/analytics/assistant", {"question": order})
     assert (len(actor.get("/contracts", limit=200)), len(actor.get("/offers", limit=200))) == before
 
@@ -107,7 +146,9 @@ def test_messages_exist_in_both_languages():
         fields = [set(re.findall(r"{(\w+)}", " ".join(v))) for v in versions]
         assert fields[0] == fields[1], code
     assert set(templates.STATUSES) == {s.value for s in ShipmentStatus} - {"new_order"}
-    assert templates.render("shipment_status", {"shipment": "PF-1", "status": "delivered"}, "pl")[1].endswith("dostarczono.")
+    assert templates.render("shipment_status", {"shipment": "PF-1", "status": "delivered"}, "pl")[1].endswith(
+        "dostarczono."
+    )
 
 
 def test_every_notification_the_platform_sends_has_a_text():
@@ -163,13 +204,19 @@ def test_nothing_is_announced_before_commit(db, monkeypatch):
 
 def test_worker_jobs(db, login):
     login("zaladowca")
-    for name, _, job in worker.JOBS:
+    while worker.deliver(db):  # what other tests left behind; one run sends a hundred at most
+        db.commit()
+    for name, _, job in [*worker.JOBS, *worker.JOBS]:  # twice: the later jobs write notifications too
         worker.run_job(name, job)
     assert db.scalar(select(Notification.id).where(Notification.sent_at.is_(None)).limit(1)) is None
 
 
 def test_simulated_movement_is_labelled(db):
-    db.execute(text("UPDATE vehicles SET last_seen_at = now() - interval '20 minutes' WHERE gps_device_ref LIKE 'SIM-%' AND last_seen_at IS NOT NULL"))
+    db.execute(
+        text(
+            "UPDATE vehicles SET last_seen_at = now() - interval '20 minutes' WHERE gps_device_ref LIKE 'SIM-%' AND last_seen_at IS NOT NULL"
+        )
+    )
     moved = advance_vehicles(db)
     db.commit()
     assert moved > 0
@@ -181,12 +228,23 @@ def test_old_positions_are_deleted(db, login):
     carrier = login("przewoznik")
     vehicle = carrier.get("/fleet/vehicles")[0]["id"]
     for age in (500, 1):
-        db.add(GPSPosition(vehicle_id=vehicle, point="SRID=4326;POINT(20 52)", source="telematics",
-                           recorded_at=dt.datetime.now(dt.UTC) - dt.timedelta(days=age)))
+        db.add(
+            GPSPosition(
+                vehicle_id=vehicle,
+                point="SRID=4326;POINT(20 52)",
+                source="telematics",
+                recorded_at=dt.datetime.now(dt.UTC) - dt.timedelta(days=age),
+            )
+        )
     db.commit()
     assert purge_expired(db) >= 1
     db.commit()
-    oldest = db.scalar(select(GPSPosition.recorded_at).where(GPSPosition.vehicle_id == vehicle).order_by(GPSPosition.recorded_at).limit(1))
+    oldest = db.scalar(
+        select(GPSPosition.recorded_at)
+        .where(GPSPosition.vehicle_id == vehicle)
+        .order_by(GPSPosition.recorded_at)
+        .limit(1)
+    )
     assert oldest > dt.datetime.now(dt.UTC) - dt.timedelta(days=carrier.get("/companies/me")["gps_retention_days"])
 
 
@@ -209,17 +267,52 @@ def test_missing_engine_is_reported_not_replaced(login, place, monkeypatch):
 
 def test_matching_two_thousand_vehicles_is_fast():
     now = time.time() / 60
-    cargo = {"id": "c", "origin": {"lat": 52.23, "lon": 21.01}, "destination": {"lat": 52.52, "lon": 13.4}, "destination_country": "DE",
-             "collect_at": now + 1440, "deliver_by": now + 4000, "weight_kg": 12000, "volume_m3": 56, "pallets": 22,
-             "vehicle_types": ["curtainsider"], "equipment": [], "temp_min_c": None, "temp_max_c": None, "adr": False, "price_eur": 1150}
-    fleet = [{"id": str(i), "vehicle_type": "curtainsider", "at": {"lat": 50.5 + i % 40 / 10, "lon": 16 + i % 77 / 10}, "heading_for": None,
-              "preferred_countries": ["DE"], "available_from": now, "available_until": now + 9000, "weight_kg": 24000, "volume_m3": 90,
-              "pallet_places": 33, "equipment": [], "temp_min_c": None, "temp_max_c": None, "consumption_l_100km": 28,
-              "running_cost_eur_km": 0.28, "rate_eur_km": 1.4, "minimum_charge_eur": 0, "reliability": 80,
-              "road": {"gross_weight_t": 40, "height_m": 4, "euro_class": 6}} for i in range(2000)]
+    cargo = {
+        "id": "c",
+        "origin": {"lat": 52.23, "lon": 21.01},
+        "destination": {"lat": 52.52, "lon": 13.4},
+        "destination_country": "DE",
+        "collect_at": now + 1440,
+        "deliver_by": now + 4000,
+        "weight_kg": 12000,
+        "volume_m3": 56,
+        "pallets": 22,
+        "vehicle_types": ["curtainsider"],
+        "equipment": [],
+        "temp_min_c": None,
+        "temp_max_c": None,
+        "adr": False,
+        "price_eur": 1150,
+    }
+    fleet = [
+        {
+            "id": str(i),
+            "vehicle_type": "curtainsider",
+            "at": {"lat": 50.5 + i % 40 / 10, "lon": 16 + i % 77 / 10},
+            "heading_for": None,
+            "preferred_countries": ["DE"],
+            "available_from": now,
+            "available_until": now + 9000,
+            "weight_kg": 24000,
+            "volume_m3": 90,
+            "pallet_places": 33,
+            "equipment": [],
+            "temp_min_c": None,
+            "temp_max_c": None,
+            "consumption_l_100km": 28,
+            "running_cost_eur_km": 0.28,
+            "rate_eur_km": 1.4,
+            "minimum_charge_eur": 0,
+            "reliability": 80,
+            "road": {"gross_weight_t": 40, "height_m": 4, "euro_class": 6},
+        }
+        for i in range(2000)
+    ]
     match({"cargo": [cargo], "vehicles": fleet[:10], "limit": 1, "settings": {"fuel_eur_l": 1.4, "max_empty_km": 400}})
     started = time.perf_counter()
-    result = match({"cargo": [cargo], "vehicles": fleet, "limit": 10, "settings": {"fuel_eur_l": 1.4, "max_empty_km": 400}})[0]
+    result = match(
+        {"cargo": [cargo], "vehicles": fleet, "limit": 10, "settings": {"fuel_eur_l": 1.4, "max_empty_km": 400}}
+    )[0]
     elapsed = time.perf_counter() - started
     assert result["considered"] == 2000 and len(result["matches"]) == 10
     assert elapsed < 1.0, f"{elapsed:.2f}s"
@@ -232,4 +325,3 @@ def test_common_pages_answer_quickly(login):
         started = time.perf_counter()
         actor.get(path)
         assert time.perf_counter() - started < 1.5, path
-

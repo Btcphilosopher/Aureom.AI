@@ -62,7 +62,9 @@ fn option(network: &Network, request: &PlanRequest, objective: Objective) -> Opt
     let mut km_by_country = BTreeMap::<String, f64>::new();
     let (mut border_nodes, mut zone_nodes) = (Vec::new(), Vec::new());
     for pair in request.points.windows(2) {
-        let leg = network.explore(pair[0], &request.vehicle, objective, &request.costs).to(pair[1])?;
+        let leg = network
+            .explore(pair[0], &request.vehicle, objective, &request.costs)
+            .to(pair[1])?;
         totals = Totals {
             km: totals.km + leg.totals.km,
             driving_minutes: totals.driving_minutes + leg.totals.driving_minutes,
@@ -88,7 +90,10 @@ fn option(network: &Network, request: &PlanRequest, objective: Objective) -> Opt
         // Trunk roads bypass cities; only a stop inside one enters its low-emission zone.
         for point in pair {
             for (n, node) in network.nodes.iter().enumerate() {
-                if node.lez_min_euro.is_some() && node.at.km_to(point) < 8.0 && !zone_nodes.contains(&n) {
+                if node.lez_min_euro.is_some()
+                    && node.at.km_to(point) < 8.0
+                    && !zone_nodes.contains(&n)
+                {
                     zone_nodes.push(n);
                 }
             }
@@ -116,7 +121,11 @@ fn option(network: &Network, request: &PlanRequest, objective: Objective) -> Opt
         borders: border_nodes
             .into_iter()
             .map(|n| &network.nodes[n])
-            .map(|n| Border { name_pl: n.name_pl.clone(), name_en: n.name_en.clone(), at: n.at })
+            .map(|n| Border {
+                name_pl: n.name_pl.clone(),
+                name_en: n.name_en.clone(),
+                at: n.at,
+            })
             .collect(),
         low_emission_zones: zone_nodes
             .into_iter()
@@ -228,12 +237,16 @@ impl Problem<'_> {
             }
             let leg = self.legs[at][s + 1];
             totals = add(totals, leg);
-            clock += leg.ferry_minutes + leg.driving_minutes + rest_plan(driving + leg.driving_minutes).rest_minutes
+            clock += leg.ferry_minutes
+                + leg.driving_minutes
+                + rest_plan(driving + leg.driving_minutes).rest_minutes
                 - rest_plan(driving).rest_minutes;
             driving += leg.driving_minutes;
             let stop = &stops[s];
             clock = f64::max(clock, stop.open_minute.unwrap_or(0.0));
-            let overdue = stop.close_minute.map_or(0.0, |close| f64::max(clock - close, 0.0));
+            let overdue = stop
+                .close_minute
+                .map_or(0.0, |close| f64::max(clock - close, 0.0));
             late += overdue;
             load += stop.load_kg;
             if load > self.request.capacity_kg + 1e-6 {
@@ -247,7 +260,9 @@ impl Problem<'_> {
         if self.request.end.is_some() {
             let leg = self.legs[at][stops.len() + 1];
             totals = add(totals, leg);
-            clock += leg.ferry_minutes + leg.driving_minutes + rest_plan(driving + leg.driving_minutes).rest_minutes
+            clock += leg.ferry_minutes
+                + leg.driving_minutes
+                + rest_plan(driving + leg.driving_minutes).rest_minutes
                 - rest_plan(driving).rest_minutes;
         }
         let base = match self.request.objective {
@@ -256,7 +271,12 @@ impl Problem<'_> {
             Objective::Cheapest => totals.operating_cost(&self.request.costs),
         };
         // Meeting windows takes priority over any saving in distance.
-        Some(Evaluation { weight: base + late * 1000.0, totals, visits, minutes: clock })
+        Some(Evaluation {
+            weight: base + late * 1000.0,
+            totals,
+            visits,
+            minutes: clock,
+        })
     }
 
     fn exhaustive(&self) -> Option<(Vec<usize>, Evaluation)> {
@@ -325,7 +345,11 @@ impl Problem<'_> {
 
 impl OptimiseRequest {
     fn initial_load(&self) -> f64 {
-        self.stops.iter().filter(|s| s.after.is_none() && s.load_kg < 0.0).map(|s| -s.load_kg).sum()
+        self.stops
+            .iter()
+            .filter(|s| s.after.is_none() && s.load_kg < 0.0)
+            .map(|s| -s.load_kg)
+            .sum()
     }
 }
 
@@ -337,9 +361,13 @@ pub fn optimise(network: &Network, request: &OptimiseRequest) -> Result<Optimise
     for stop in &request.stops {
         before.push(match &stop.after {
             None => None,
-            Some(id) => {
-                Some(request.stops.iter().position(|s| &s.id == id).ok_or(OptimiseError::UnknownPredecessor)?)
-            }
+            Some(id) => Some(
+                request
+                    .stops
+                    .iter()
+                    .position(|s| &s.id == id)
+                    .ok_or(OptimiseError::UnknownPredecessor)?,
+            ),
         });
     }
     let mut points = vec![request.start];
@@ -349,16 +377,27 @@ pub fn optimise(network: &Network, request: &OptimiseRequest) -> Result<Optimise
         .iter()
         .map(|from| {
             let tree = network.explore(*from, &request.vehicle, request.objective, &request.costs);
-            points.iter().map(|to| tree.to(*to).map(|p| p.totals)).collect::<Option<Vec<_>>>()
+            points
+                .iter()
+                .map(|to| tree.to(*to).map(|p| p.totals))
+                .collect::<Option<Vec<_>>>()
         })
         .collect::<Option<Vec<_>>>()
         .ok_or(OptimiseError::Unreachable)?;
-    let problem = Problem { request, legs, before };
+    let problem = Problem {
+        request,
+        legs,
+        before,
+    };
     let given: Vec<usize> = (0..request.stops.len()).collect();
     let requested_order_km = problem.evaluate(&given).map(|e| round(e.totals.km));
     let exact = request.stops.len() <= EXACT_LIMIT;
-    let (order, best) =
-        if exact { problem.exhaustive() } else { problem.heuristic() }.ok_or(OptimiseError::Infeasible)?;
+    let (order, best) = if exact {
+        problem.exhaustive()
+    } else {
+        problem.heuristic()
+    }
+    .ok_or(OptimiseError::Infeasible)?;
     Ok(Optimised {
         late_stops: best.visits.iter().filter(|v| v.1 > 0.0).count(),
         visits: order

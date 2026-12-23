@@ -104,7 +104,11 @@ pub struct Vehicle {
 
 impl Default for Vehicle {
     fn default() -> Self {
-        Self { gross_weight_t: 40.0, height_m: 4.0, euro_class: 6 }
+        Self {
+            gross_weight_t: 40.0,
+            height_m: 4.0,
+            euro_class: 6,
+        }
     }
 }
 
@@ -118,7 +122,10 @@ pub struct Costs {
 
 impl Default for Costs {
     fn default() -> Self {
-        Self { eur_per_km: 0.70, driver_eur_per_hour: 15.0 }
+        Self {
+            eur_per_km: 0.70,
+            driver_eur_per_hour: 15.0,
+        }
     }
 }
 
@@ -150,7 +157,9 @@ impl Totals {
     }
 
     pub fn operating_cost(&self, costs: &Costs) -> f64 {
-        self.km * costs.eur_per_km + self.driving_minutes / 60.0 * costs.driver_eur_per_hour + self.toll_eur
+        self.km * costs.eur_per_km
+            + self.driving_minutes / 60.0 * costs.driver_eur_per_hour
+            + self.toll_eur
     }
 
     fn weight(&self, objective: Objective, costs: &Costs) -> f64 {
@@ -162,7 +171,11 @@ impl Totals {
     }
 
     fn access(km: f64) -> Totals {
-        Totals { km, driving_minutes: km / ACCESS_SPEED_KMH * 60.0, ..Totals::default() }
+        Totals {
+            km,
+            driving_minutes: km / ACCESS_SPEED_KMH * 60.0,
+            ..Totals::default()
+        }
     }
 }
 
@@ -211,13 +224,21 @@ impl Ord for Visit {
 impl Network {
     pub fn load() -> Network {
         let raw: RawNetwork = serde_json::from_str(NETWORK).expect("bundled road network is valid");
-        let index: HashMap<String, usize> = raw.nodes.iter().enumerate().map(|(i, n)| (n.code.clone(), i)).collect();
+        let index: HashMap<String, usize> = raw
+            .nodes
+            .iter()
+            .enumerate()
+            .map(|(i, n)| (n.code.clone(), i))
+            .collect();
         let nodes: Vec<Node> = raw
             .nodes
             .into_iter()
             .map(|n| Node {
                 is_border: n.kind == "border_crossing",
-                at: Point { lat: n.lat, lon: n.lon },
+                at: Point {
+                    lat: n.lat,
+                    lon: n.lon,
+                },
                 name_pl: n.name_pl,
                 name_en: n.name_en,
                 country: n.country,
@@ -248,11 +269,16 @@ impl Network {
                 }
             })
             .collect();
-        Network { nodes, edges, adjacent }
+        Network {
+            nodes,
+            edges,
+            adjacent,
+        }
     }
 
     fn admits(&self, edge: &Edge, vehicle: &Vehicle) -> bool {
-        edge.max_weight_t.is_none_or(|max| vehicle.gross_weight_t <= max)
+        edge.max_weight_t
+            .is_none_or(|max| vehicle.gross_weight_t <= max)
             && edge.max_height_m.is_none_or(|max| vehicle.height_m <= max)
     }
 
@@ -274,16 +300,28 @@ impl Network {
     }
 
     fn access(&self, p: &Point, vehicle: &Vehicle) -> Vec<Access> {
-        let mut near: Vec<(f64, usize)> =
-            self.nodes.iter().enumerate().map(|(i, n)| (p.km_to(&n.at), i)).collect();
+        let mut near: Vec<(f64, usize)> = self
+            .nodes
+            .iter()
+            .enumerate()
+            .map(|(i, n)| (p.km_to(&n.at), i))
+            .collect();
         near.sort_by(|a, b| a.0.total_cmp(&b.0));
         if near[0].0 < 3.0 {
-            return vec![Access { node: near[0].1, totals: Totals::default(), edge: None }];
+            return vec![Access {
+                node: near[0].1,
+                totals: Totals::default(),
+                edge: None,
+            }];
         }
         let mut found: Vec<Access> = near
             .iter()
             .take(3)
-            .map(|&(km, node)| Access { node, totals: Totals::access(km * CIRCUITY), edge: None })
+            .map(|&(km, node)| Access {
+                node,
+                totals: Totals::access(km * CIRCUITY),
+                edge: None,
+            })
             .collect();
         // A vehicle under way is usually part-way along an edge.
         let along = self
@@ -301,7 +339,11 @@ impl Network {
         {
             let edge = &self.edges[i];
             let side = Totals::access(off * CIRCUITY);
-            found.push(Access { node: edge.a, totals: self.edge_totals(edge, vehicle, share).plus(side), edge: Some(i) });
+            found.push(Access {
+                node: edge.a,
+                totals: self.edge_totals(edge, vehicle, share).plus(side),
+                edge: Some(i),
+            });
             found.push(Access {
                 node: edge.b,
                 totals: self.edge_totals(edge, vehicle, 1.0 - share).plus(side),
@@ -347,7 +389,14 @@ impl Network {
                 }
             }
         }
-        Tree { network: self, vehicle, objective, costs, origin, best }
+        Tree {
+            network: self,
+            vehicle,
+            objective,
+            costs,
+            origin,
+            best,
+        }
     }
 
     pub fn coordinates(&self, from: Point, path: &Path, to: Point) -> Vec<Point> {
@@ -399,7 +448,11 @@ impl Tree<'_> {
         }
         nodes.reverse();
         edges.reverse();
-        Some(Path { totals, nodes, edges })
+        Some(Path {
+            totals,
+            nodes,
+            edges,
+        })
     }
 }
 
@@ -409,9 +462,15 @@ fn project(p: &Point, a: &Point, b: &Point) -> (f64, f64) {
     let (bx, by) = ((b.lon - a.lon) * scale, b.lat - a.lat);
     let (px, py) = ((p.lon - a.lon) * scale, p.lat - a.lat);
     let share = ((px * bx + py * by) / (bx * bx + by * by)).clamp(0.0, 1.0);
-    let foot = Point { lat: a.lat + (b.lat - a.lat) * share, lon: a.lon + (b.lon - a.lon) * share };
+    let foot = Point {
+        lat: a.lat + (b.lat - a.lat) * share,
+        lon: a.lon + (b.lon - a.lon) * share,
+    };
     (share, p.km_to(&foot))
 }
+
+/// The regular daily rest of Regulation (EC) 561/2006.
+pub const DAILY_REST_MINUTES: f64 = 660.0;
 
 /// Adds the breaks and daily rests that Regulation (EC) 561/2006 requires of a single
 /// driver: 45 minutes after 4.5 h of driving and 11 h after 9 h. Planning aid only; it
@@ -427,5 +486,9 @@ pub fn rest_plan(driving_minutes: f64) -> RestPlan {
     let blocks = ((driving_minutes / 270.0).ceil() as u32).saturating_sub(1);
     let daily_rests = blocks / 2; // every second 4.5 h block ends the 9 h driving day
     let breaks = blocks - daily_rests;
-    RestPlan { breaks, daily_rests, rest_minutes: f64::from(breaks) * 45.0 + f64::from(daily_rests) * 660.0 }
+    RestPlan {
+        breaks,
+        daily_rests,
+        rest_minutes: f64::from(breaks) * 45.0 + f64::from(daily_rests) * DAILY_REST_MINUTES,
+    }
 }

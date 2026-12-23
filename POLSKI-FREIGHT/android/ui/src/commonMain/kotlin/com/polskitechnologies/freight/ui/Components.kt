@@ -38,6 +38,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -46,12 +48,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.polskitechnologies.freight.localisation.LocalFormat
@@ -171,9 +175,18 @@ fun Facts(vararg facts: Pair<String, String?>) {
 
 @Composable
 fun Fact(label: String, value: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.SpaceBetween) {
-        Words(label, Modifier.weight(1f, fill = false).padding(end = 16.dp), color = Palette.Steel)
-        Box(Modifier.weight(1.4f), Alignment.CenterEnd) { value() }
+    // The value takes what it needs, up to two thirds; the label has the rest.
+    Layout({
+        Words(label, color = Palette.Steel)
+        Box { value() }
+    }, Modifier.fillMaxWidth().padding(vertical = 6.dp)) { (name, content), limits ->
+        val gap = 16.dp.roundToPx()
+        val right = content.measure(Constraints(maxWidth = limits.maxWidth * 2 / 3))
+        val left = name.measure(Constraints(maxWidth = (limits.maxWidth - right.width - gap).coerceAtLeast(0)))
+        layout(limits.maxWidth, maxOf(left.height, right.height)) {
+            left.place(0, 0)
+            right.place(limits.maxWidth - right.width, 0)
+        }
     }
     Rule()
 }
@@ -197,10 +210,13 @@ fun <T> textCol(title: String, weight: Float = 1f, end: Boolean = false, value: 
 
 /** Two lines in a cell: what it is, and what else to know about it. */
 @Composable
-fun Stacked(main: String, more: String?) = Column {
+fun Stacked(main: String, more: String?) = Column(horizontalAlignment = if (LocalValueCell.current) Alignment.End else Alignment.Start) {
     Words(main, style = Type.Strong)
     if (!more.isNullOrBlank()) Words(more, style = Type.Small)
 }
+
+/** Inside the right-hand side of a labelled line, where values line up at the end. */
+private val LocalValueCell = compositionLocalOf { false }
 
 /** Rows and columns; on a phone every row becomes a block with labelled lines. */
 @Composable
@@ -212,7 +228,7 @@ fun <T> Table(rows: List<T>, vararg columns: Col<T>, empty: String = tr(Res.stri
     val compact = LocalCompact.current
     Column(Modifier.fillMaxWidth()) {
         if (!compact) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp), Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp), Arrangement.spacedBy(20.dp)) {
                 for (column in columns) Words(column.title, Modifier.weight(column.weight), Type.Small, align = if (column.end) TextAlign.End else null)
             }
             HorizontalDivider(color = Palette.Outline)
@@ -225,9 +241,9 @@ fun <T> Table(rows: List<T>, vararg columns: Col<T>, empty: String = tr(Res.stri
                 columns.first().cell(row)
                 for (column in columns.drop(1)) Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                     Words(column.title, Modifier.padding(end = 16.dp), Type.Small)
-                    column.cell(row)
+                    CompositionLocalProvider(LocalValueCell provides true) { column.cell(row) }
                 }
-            } else Row(base.fillMaxWidth().heightIn(min = 42.dp).padding(horizontal = 8.dp, vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            } else Row(base.fillMaxWidth().heightIn(min = 42.dp).padding(horizontal = 8.dp, vertical = 8.dp), Arrangement.spacedBy(20.dp), Alignment.CenterVertically) {
                 for (column in columns) Box(Modifier.weight(column.weight), if (column.end) Alignment.CenterEnd else Alignment.CenterStart) { column.cell(row) }
             }
             Rule()
@@ -238,11 +254,11 @@ fun <T> Table(rows: List<T>, vararg columns: Col<T>, empty: String = tr(Res.stri
 @Composable
 fun <T> Tabs(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     Column {
-        Row(Modifier.horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(22.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(8.dp)) {
             for ((value, label) in options) {
                 val chosen = value == selected
                 Column(Modifier.width(IntrinsicSize.Max).selectable(chosen, role = Role.Tab) { onSelect(value) }) {
-                    Words(label, Modifier.padding(vertical = 10.dp), if (chosen) Type.Strong else Type.Body, if (chosen) Palette.Navy else Palette.Steel, maxLines = 1)
+                    Words(label, Modifier.padding(horizontal = 8.dp, vertical = 10.dp), if (chosen) Type.Strong else Type.Body, if (chosen) Palette.Navy else Palette.Steel, maxLines = 1)
                     Box(Modifier.fillMaxWidth().height(3.dp).background(if (chosen) Palette.Navy else Color.Transparent))
                 }
             }
@@ -295,7 +311,7 @@ fun Confirm(question: String, explanation: String?, answer: String, action: Acti
 /** A share between 0 and 1 as a bar. */
 @Composable
 fun Meter(share: Double, modifier: Modifier = Modifier, color: Color = Palette.SeriesA, height: Dp = 6.dp) {
-    Canvas(modifier.fillMaxWidth().height(height)) {
+    Canvas(modifier.padding(top = 3.dp).fillMaxWidth().height(height)) {
         val y = size.height / 2
         val inset = y
         drawLine(Palette.BlueWash, Offset(inset, y), Offset(size.width - inset, y), size.height, StrokeCap.Round)

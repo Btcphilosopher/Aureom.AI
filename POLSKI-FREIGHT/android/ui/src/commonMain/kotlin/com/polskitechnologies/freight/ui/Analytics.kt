@@ -79,11 +79,16 @@ private fun cellText(column: String, cell: JsonElement): String {
         value is JsonNull -> "–"
         number != null && column == "on_time" -> f.percent(number)
         number != null -> f.number(number, if (number % 1 == 0.0) 0 else 2)
+        column == "item" -> code("item", value.content)
         column == "vehicle_type" -> code("vehicle", value.content)
         column.endsWith("_at") || column == "available_from" -> runCatching { f.dateTime(value.content) }.getOrDefault(value.content)
         else -> value.content
     }
 }
+
+/** Statistics name places in Polish. */
+@Composable
+private fun placeName(polish: String) = LocalApp.current.places.firstOrNull { it.namePl == polish }?.name ?: polish
 
 @Composable
 private fun sourceNote(sources: List<String>) = tr(Res.string.quality_note, sources.map { code("data_source", it) }.joinToString())
@@ -109,7 +114,7 @@ private fun Demand() {
         Section(tr(Res.string.demand)) {
             Table(
                 lanes.lanes,
-                textCol(tr(Res.string.route), 2f) { "${it.origin} → ${it.destination}" },
+                textCol(tr(Res.string.route), 2f) { "${placeName(it.origin)} → ${placeName(it.destination)}" },
                 Col(tr(Res.string.orders), 1.4f) { lane -> Column { Words(f.number(lane.orders)); Meter(lane.orders.toDouble() / lanes.lanes.first().orders) } },
                 textCol(tr(Res.string.tonnes), .8f, end = true) { f.number(it.tonnes) },
                 textCol(tr(Res.string.rate_km), end = true) { f.money(it.rate, "EUR") },
@@ -139,7 +144,7 @@ private fun Regions() {
             Loaded(load { saved<List<PlaceBalance>>("/analytics/imbalance") }) { rows ->
                 Table(
                     rows.take(20),
-                    Col(tr(Res.string.place), 1.6f) { Stacked(it.place, code("country", it.country)) },
+                    Col(tr(Res.string.place), 1.6f) { Stacked(placeName(it.place), code("country", it.country)) },
                     textCol(tr(Res.string.inbound), end = true) { f.number(it.inbound) },
                     textCol(tr(Res.string.outbound), end = true) { f.number(it.outbound) },
                 )

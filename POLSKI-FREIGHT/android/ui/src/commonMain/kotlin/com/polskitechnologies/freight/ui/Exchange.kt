@@ -93,8 +93,8 @@ private fun CargoTable(rows: List<Cargo>, empty: String, own: Boolean = false, o
     Table(
         rows,
         Col(tr(Res.string.route), 1.6f) { Stacked(lane(it.origin, it.destination), countries(it.origin, it.destination) + (it.distanceKm?.let { km -> " · " + f.kilometres(km) } ?: "")) },
-        Col(tr(Res.string.collect_at), 1.1f) { Stacked(f.dateTime(it.collectAt), tr(Res.string.deliver_by) + " " + f.dateTime(it.deliverBy)) },
-        Col(tr(Res.string.cargo), 1.5f) { Stacked(it.description, listOf(f.kilograms(it.weightKg), "${f.number(it.pallets)} pal.", f.number(it.volume, 1) + "\u00a0m³").joinToString(" · ")) },
+        Col(tr(Res.string.collect_at), 1.45f) { Stacked(f.dateTime(it.collectAt), tr(Res.string.deliver_by) + " " + f.dateTime(it.deliverBy)) },
+        Col(tr(Res.string.cargo), 1.5f) { Stacked(it.description, listOfNotNull(f.kilograms(it.weightKg), if (it.pallets > 0) "${f.number(it.pallets)} pal." else null, f.number(it.volume, 1) + "\u00a0m³").joinToString(" · ")) },
         Col(tr(Res.string.vehicle), 1.1f) { cargo -> Words(cargo.vehicleTypes.map { code("vehicle", it) }.joinToString().ifEmpty { tr(Res.string.any) }) },
         if (own) Col(tr(Res.string.status), .9f) { Stacked(code("listing", it.status), it.activeOffers?.let { n -> tr(Res.string.offers_count, n) }) }
         else Col(tr(Res.string.shipper), 1.2f) { Words(it.company.name) },
@@ -202,10 +202,10 @@ private fun MyOffers() {
 }
 
 @Composable
-fun OfferState(offer: Offer) {
+fun OfferState(offer: Offer, align: Alignment.Horizontal = Alignment.Start) {
     val me = LocalApp.current.me.companyId
     val waits = offer.awaits(me)
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = align) {
         Tag(code("offer", offer.status), if (offer.status == "accepted") Tone.Done else if (waits) Tone.Active else Tone.Neutral)
         if (offer.open) Words(tr(if (waits) Res.string.waiting_you else Res.string.waiting_other), style = Type.Small)
     }

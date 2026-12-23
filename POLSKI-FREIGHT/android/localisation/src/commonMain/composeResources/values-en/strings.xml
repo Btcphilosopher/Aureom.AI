@@ -3,6 +3,7 @@
 
     <!-- brand -->
     <string name="slogan">Polish logistics. European reach.</string>
+    <string name="synthetic_short">Demo</string>
     <string name="synthetic_data">Synthetic demo data</string>
     <string name="synthetic_note">Companies, cargo and rates on this platform are made up.</string>
     <string name="simulated">simulated</string>
@@ -28,6 +29,7 @@
     <string name="offline_kept">Offline. Data saved %1$s.</string>
     <string name="error_internal">The server could not complete the request. Try again in a moment.</string>
     <string name="required">Fill in this field.</string>
+    <string name="fix_fields">Please correct: %1$s</string>
     <string name="not_a_number">Enter a number.</string>
     <string name="not_a_time">Enter a date and time, e.g. 2026-12-24 08:00.</string>
     <string name="not_a_date">Enter a date, e.g. 2026-12-24.</string>
@@ -1065,9 +1067,22 @@
     <!-- codes: duty_source -->
     <string name="code_duty_source_tachograph">Tachograph</string>
     <string name="code_duty_source_manual">Manual entry</string>
+    <string name="code_duty_source_simulated">Simulated</string>
 
     <!-- codes: revenue_basis -->
     <string name="code_revenue_basis_none">no revenue</string>
-    <string name="code_revenue_basis_contracted">contract value</string>
+    <string name="code_revenue_basis_contracted">contract value, costs incomplete</string>
     <string name="code_revenue_basis_invoiced">invoiced</string>
+
+    <!-- codes: item -->
+    <string name="code_item_fuel">Fuel</string>
+    <string name="code_item_toll">Tolls</string>
+    <string name="code_item_driver">Driver</string>
+    <string name="code_item_vehicle">Vehicle</string>
+    <string name="code_item_operating_cost">Operating cost</string>
+    <string name="code_item_price">Price</string>
+    <string name="code_item_gross_contribution">Gross contribution</string>
+    <string name="code_item_overheads">Overheads</string>
+    <string name="code_item_marketplace_fee">Marketplace fee</string>
+    <string name="code_item_estimated_net_profit">Estimated net profit before tax</string>
 </resources>

@@ -12,6 +12,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.polskitechnologies.freight.maps.LocalMapFont
 import com.polskitechnologies.freight.ui.resources.Res
 import com.polskitechnologies.freight.ui.resources.plex_regular
 import com.polskitechnologies.freight.ui.resources.plex_semibold
@@ -66,6 +67,6 @@ fun FreightTheme(content: @Composable () -> Unit) {
             labelLarge = base.labelLarge.copy(fontFamily = plex),
         ),
     ) {
-        CompositionLocalProvider(LocalTextStyle provides Type.Body.copy(fontFamily = plex), LocalContentColor provides Palette.Graphite, content = content)
+        CompositionLocalProvider(LocalTextStyle provides Type.Body.copy(fontFamily = plex), LocalContentColor provides Palette.Graphite, LocalMapFont provides plex, content = content)
     }
 }

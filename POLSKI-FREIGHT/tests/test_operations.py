@@ -30,18 +30,23 @@ def deliver(carrier, shipment_id, pair, document="pod"):
 # ---------------------------------------------------------------- allocation
 
 
-@pytest.mark.parametrize(("vehicle", "driver", "code", "reason"), [
-    ({"capacity_kg": 10000}, {}, "vehicle_unsuitable", "capacity"),
-    ({"type": "tanker"}, {}, "vehicle_unsuitable", "vehicle_type"),
-    ({"insurance_valid_until": str(dt.date.today())}, {}, "vehicle_unsuitable", "insurance_expired"),
-    ({"inspection_valid_until": str(dt.date.today())}, {}, "vehicle_unsuitable", "inspection_expired"),
-    ({"status": "maintenance"}, {}, "vehicle_unsuitable", "status"),
-    ({}, {"licence_categories": ["B"]}, "driver_unsuitable", "licence_category"),
-    ({}, {"licence_valid_until": str(dt.date.today())}, "driver_unsuitable", "licence_expired"),
-])
+@pytest.mark.parametrize(
+    ("vehicle", "driver", "code", "reason"),
+    [
+        ({"capacity_kg": 10000}, {}, "vehicle_unsuitable", "capacity"),
+        ({"type": "tanker"}, {}, "vehicle_unsuitable", "vehicle_type"),
+        ({"insurance_valid_until": str(dt.date.today())}, {}, "vehicle_unsuitable", "insurance_expired"),
+        ({"inspection_valid_until": str(dt.date.today())}, {}, "vehicle_unsuitable", "inspection_expired"),
+        ({"status": "maintenance"}, {}, "vehicle_unsuitable", "status"),
+        ({}, {"licence_categories": ["B"]}, "driver_unsuitable", "licence_category"),
+        ({}, {"licence_valid_until": str(dt.date.today())}, "driver_unsuitable", "licence_expired"),
+    ],
+)
 def test_unfit_vehicles_and_drivers_are_refused(deal, fleet, vehicle, driver, code, reason):
     v, d = fleet(deal.carrier, vehicle, driver)
-    answer = deal.carrier.post(f"/shipments/{deal.shipment_id}/assign", {"vehicle_id": v["id"], "driver_id": d["id"]}, 409)
+    answer = deal.carrier.post(
+        f"/shipments/{deal.shipment_id}/assign", {"vehicle_id": v["id"], "driver_id": d["id"]}, 409
+    )
     assert answer["code"] == code and reason in answer["detail"]
 
 
@@ -62,8 +67,11 @@ def test_one_vehicle_cannot_serve_two_overlapping_orders(new_company, contract, 
     shipper, carrier = new_company("shipper", credit=50000), new_company("carrier")
     v, d = fleet(carrier)
     ids = [contract(shipper, carrier)["shipment_id"] for _ in range(2)]
-    call = lambda sid: carrier.client.post(f"{API}/shipments/{sid}/assign", headers=carrier.headers,
-                                           json={"vehicle_id": v["id"], "driver_id": d["id"]}).status_code
+    call = lambda sid: (
+        carrier.client.post(
+            f"{API}/shipments/{sid}/assign", headers=carrier.headers, json={"vehicle_id": v["id"], "driver_id": d["id"]}
+        ).status_code
+    )
     with ThreadPoolExecutor(2) as pool:
         assert sorted(pool.map(call, ids)) == [200, 409]
 
@@ -92,7 +100,12 @@ TEN = [("driving", 4.5), ("rest", 0.75), ("driving", 4.5), ("rest", 0.75), ("dri
 
 def test_a_legal_day_has_no_findings():
     state = assess(day(0, *NINE), MONDAY + dt.timedelta(hours=9.75))
-    assert state.findings == [] and state.driving_today_h == 9 and state.remaining_today_h == 0 and state.driving_week_h == 9
+    assert (
+        state.findings == []
+        and state.driving_today_h == 9
+        and state.remaining_today_h == 0
+        and state.driving_week_h == 9
+    )
 
 
 def test_a_split_break_counts_only_in_the_legal_order():
@@ -142,12 +155,26 @@ def test_duty_records_are_corrected_in_the_open(new_company, fleet, db):
     assert first["id"] in {r["id"] for r in records} and len(records) == 2
     assert carrier.get("/drivers")[0]["compliance"]["driving_today_h"] == 4
     # A tachograph record cannot be touched from here at all.
-    tachograph = DutyRecord(driver_id=driver["id"], kind="driving", starts_at=dt.datetime.now(dt.UTC) - dt.timedelta(hours=30),
-                            ends_at=dt.datetime.now(dt.UTC) - dt.timedelta(hours=26), source="tachograph")
+    tachograph = DutyRecord(
+        driver_id=driver["id"],
+        kind="driving",
+        starts_at=dt.datetime.now(dt.UTC) - dt.timedelta(hours=30),
+        ends_at=dt.datetime.now(dt.UTC) - dt.timedelta(hours=26),
+        source="tachograph",
+    )
     db.add(tachograph)
     db.commit()
-    carrier.post(path, {"kind": "rest", "starts_at": hours(-30), "ends_at": hours(-26), "supersedes_id": str(tachograph.id),
-                        "reason": "make it look like rest"}, 403)
+    carrier.post(
+        path,
+        {
+            "kind": "rest",
+            "starts_at": hours(-30),
+            "ends_at": hours(-26),
+            "supersedes_id": str(tachograph.id),
+            "reason": "make it look like rest",
+        },
+        403,
+    )
 
 
 # ---------------------------------------------------------------- fleet and routes
@@ -171,7 +198,9 @@ def test_utilisation_reflects_real_trips(deal, fleet):
     deliver(deal.carrier, deal.shipment_id, pair)
     row = deal.carrier.get("/fleet/utilisation", days=30)["vehicles"][0]
     assert (row["trips"], row["loaded_km"], row["revenue"]) == (1, 575, 1150)
-    assert row["estimated_running_costs"] > 0 and row["gross_contribution"] == pytest.approx(1150 - row["estimated_running_costs"], abs=0.02)
+    assert row["estimated_running_costs"] > 0 and row["gross_contribution"] == pytest.approx(
+        1150 - row["estimated_running_costs"], abs=0.02
+    )
 
 
 def test_route_options_are_compared_honestly(login, place):
@@ -181,16 +210,24 @@ def test_route_options_are_compared_honestly(login, place):
     assert options["fastest"]["total_minutes"] <= min(o["total_minutes"] for o in options.values())
     assert options["cheapest"]["operating_cost_eur"] <= min(o["operating_cost_eur"] for o in options.values())
     assert plan["notes"]["live_traffic"] is False
-    there = login("dyspozytor").post("/routes/plan", {"location_ids": [place["Warsaw"], place["Berlin"]], "round_trip": True})
+    there = login("dyspozytor").post(
+        "/routes/plan", {"location_ids": [place["Warsaw"], place["Berlin"]], "round_trip": True}
+    )
     assert there["options"][0]["km"] == pytest.approx(1150, rel=0.05)
 
 
 def test_multi_drop_tours_respect_capacity_and_order(login, place):
-    body = {"start_id": place["Warsaw"], "round_trip": True, "capacity_kg": 24000, "stops": [
-        {"location_id": place["Łódź"], "action": "collect", "weight_kg": 14000},
-        {"location_id": place["Poznań"], "action": "deliver", "weight_kg": 14000, "collected_at_stop": 0},
-        {"location_id": place["Wrocław"], "action": "collect", "weight_kg": 14000},
-        {"location_id": place["Katowice"], "action": "deliver", "weight_kg": 14000, "collected_at_stop": 2}]}
+    body = {
+        "start_id": place["Warsaw"],
+        "round_trip": True,
+        "capacity_kg": 24000,
+        "stops": [
+            {"location_id": place["Łódź"], "action": "collect", "weight_kg": 14000},
+            {"location_id": place["Poznań"], "action": "deliver", "weight_kg": 14000, "collected_at_stop": 0},
+            {"location_id": place["Wrocław"], "action": "collect", "weight_kg": 14000},
+            {"location_id": place["Katowice"], "action": "deliver", "weight_kg": 14000, "collected_at_stop": 2},
+        ],
+    }
     order = [v["stop"] for v in login("dyspozytor").post("/routes/optimise", body)["visits"]]
     assert sorted(order) == [0, 1, 2, 3] and order.index(0) < order.index(1) and order.index(2) < order.index(3)
     # Both loads never fit at once, so one is delivered before the other is collected.
@@ -202,7 +239,9 @@ def test_multi_drop_tours_respect_capacity_and_order(login, place):
 
 def test_docks_and_floor_space_are_not_oversold(new_company, place):
     keeper = new_company("warehouse")
-    site = keeper.post("/warehouses", {"location_id": place["Łódź"], "name": "Test", "pallet_capacity": 100, "docks": 2}, 201)
+    site = keeper.post(
+        "/warehouses", {"location_id": place["Łódź"], "name": "Test", "pallet_capacity": 100, "docks": 2}, 201
+    )
     book = {"direction": "inbound", "starts_at": hours(5), "ends_at": hours(6), "pallets": 20}
     call = lambda _: keeper.client.post(f"{API}/warehouses/{site['id']}/bookings", headers=keeper.headers, json=book)
     with ThreadPoolExecutor(4) as pool:
@@ -236,8 +275,11 @@ def test_simulated_integrations_say_so(new_company, contract, place):
     record = shipper.post(f"/shipments/{sid}/customs", {"procedure": "export"}, 201)
     assert record["status"] == "draft"
     shipper.post(f"/customs/{record['id']}/submit", expect=409)
-    record = shipper.post(f"/shipments/{sid}/customs", {"procedure": "export", "broker_name": "Agencja Celna", "hs_code": "940360",
-                                                       "goods_value": 20000}, 201)
+    record = shipper.post(
+        f"/shipments/{sid}/customs",
+        {"procedure": "export", "broker_name": "Agencja Celna", "hs_code": "940360", "goods_value": 20000},
+        201,
+    )
     receipt = shipper.post(f"/customs/{record['id']}/submit")
     assert receipt["simulated"] and receipt["reference"].startswith("SIM-") and "SYMULACJA" in receipt["message_pl"]
     row = next(c for c in shipper.get(f"/shipments/{sid}")["customs"] if c["id"] == record["id"])
@@ -270,10 +312,15 @@ def test_only_parties_to_a_finished_job_may_review(deal, fleet, new_company):
 
 def test_disputes_pause_the_shipment_until_resolved(deal, fleet, admin):
     pair = fleet(deal.carrier)
-    deal.carrier.post(f"/shipments/{deal.shipment_id}/assign", {"vehicle_id": pair[0]["id"], "driver_id": pair[1]["id"]})
+    deal.carrier.post(
+        f"/shipments/{deal.shipment_id}/assign", {"vehicle_id": pair[0]["id"], "driver_id": pair[1]["id"]}
+    )
     deal.carrier.post(f"/shipments/{deal.shipment_id}/status", {"status": "collected"})
-    case = deal.shipper.post(f"/shipments/{deal.shipment_id}/disputes", {"category": "damage", "description": "Two pallets were crushed.",
-                                                                       "claimed_amount": 400}, 201)
+    case = deal.shipper.post(
+        f"/shipments/{deal.shipment_id}/disputes",
+        {"category": "damage", "description": "Two pallets were crushed.", "claimed_amount": 400},
+        201,
+    )
     deal.carrier.post(f"/shipments/{deal.shipment_id}/status", {"status": "in_transit"}, 409)
     photo = deal.shipper.upload(deal.shipment_id, "evidence", b"\x89PNG\r\n\x1a\n" + b"0" * 64)
     deal.shipper.post(f"/disputes/{case['id']}/evidence", {"document_id": photo["id"], "note": "at the ramp"}, 204)
@@ -298,14 +345,30 @@ def test_the_briefs_finance_example(new_company, contract, fleet):
     client, forwarder, carrier = new_company("shipper"), new_company("forwarder", credit=50000), new_company("carrier")
     sid = contract(forwarder, carrier, price=1250)["shipment_id"]
     deliver(carrier, sid, fleet(carrier))
-    forwarder.post("/finance/invoices", {"shipment_id": sid, "recipient_id": client.company_id, "currency": "EUR",
-                                         "lines": [{"description": "Transport", "net": 1800}]}, 201)
+    forwarder.post(
+        "/finance/invoices",
+        {
+            "shipment_id": sid,
+            "recipient_id": client.company_id,
+            "currency": "EUR",
+            "lines": [{"description": "Transport", "net": 1800}],
+        },
+        201,
+    )
     today = str(dt.date.today())
     for category, amount in (("fuel", 250), ("administration", 50)):
-        forwarder.post("/finance/expenses", {"category": category, "amount": amount, "currency": "EUR", "incurred_on": today,
-                                             "shipment_id": sid}, 201)
+        forwarder.post(
+            "/finance/expenses",
+            {"category": category, "amount": amount, "currency": "EUR", "incurred_on": today, "shipment_id": sid},
+            201,
+        )
     result = forwarder.get(f"/finance/profitability/{sid}")
-    assert (result["revenue"], result["costs"]["carrier_payment"], result["costs_total"], result["gross_contribution"]) == (1800, 1250, 1550, 250)
+    assert (
+        result["revenue"],
+        result["costs"]["carrier_payment"],
+        result["costs_total"],
+        result["gross_contribution"],
+    ) == (1800, 1250, 1550, 250)
     assert "not net profit" in result["note"]
     # The carrier learns nothing about the forwarder's margin.
     assert "1800" not in json.dumps(carrier.get(f"/finance/profitability/{sid}"))
@@ -322,41 +385,73 @@ def test_invoice_numbers_have_no_gaps(new_company):
 
 def test_vat_follows_the_rules_table(new_company, client, admin):
     seller, polish = new_company("forwarder"), new_company("shipper")
-    other = client.post(f"{API}/auth/register", json={"email": f"de-{seller.email}", "password": "correct-horse-battery", "full_name": "Test",
-                                                      "company_name": "Test GmbH", "company_kind": "shipper", "country": "DE", "city": "Berlin",
-                                                      "vat_id": f"DE{seller.company_id[:8]}"}).json()
+    other = client.post(
+        f"{API}/auth/register",
+        json={
+            "email": f"de-{seller.email}",
+            "password": "correct-horse-battery",
+            "full_name": "Test",
+            "company_name": "Test GmbH",
+            "company_kind": "shipper",
+            "country": "DE",
+            "city": "Berlin",
+            "vat_id": f"DE{seller.company_id[:8]}",
+        },
+    ).json()
     from tests.conftest import Actor
 
     german = Actor(client, other)
-    bill = lambda who, **x: seller.post("/finance/invoices", {"recipient_id": who.company_id, "currency": "EUR",
-                                                              "lines": [{"description": "Transport", "net": 1000}]} | x, 201)
+    bill = lambda who, **x: seller.post(
+        "/finance/invoices",
+        {"recipient_id": who.company_id, "currency": "EUR", "lines": [{"description": "Transport", "net": 1000}]} | x,
+        201,
+    )
     assert (bill(polish)["vat"], bill(polish)["tax_code"]) == (230, "PL_STANDARD")
     assert (bill(german)["vat"], bill(german)["tax_code"]) == (0, "EU_REVERSE_CHARGE")
     today = str(dt.date.today())
     report = seller.get("/finance/vat", since=today, until=today)
-    assert {(r["tax_code"], r["net"], r["vat"]) for r in report} == {("PL_STANDARD", 2000, 460), ("EU_REVERSE_CHARGE", 2000, 0)}
+    assert {(r["tax_code"], r["net"], r["vat"]) for r in report} == {
+        ("PL_STANDARD", 2000, 460),
+        ("EU_REVERSE_CHARGE", 2000, 0),
+    }
 
 
 def test_carrier_can_only_bill_the_agreed_price(deal, fleet):
     deal.carrier.post("/finance/invoices", {"shipment_id": deal.shipment_id}, 409)  # not delivered yet
     deliver(deal.carrier, deal.shipment_id, fleet(deal.carrier))
-    invoice = deal.carrier.post("/finance/invoices", {"shipment_id": deal.shipment_id, "lines": [{"description": "Extra", "net": 9999}]}, 201)
+    invoice = deal.carrier.post(
+        "/finance/invoices", {"shipment_id": deal.shipment_id, "lines": [{"description": "Extra", "net": 9999}]}, 201
+    )
     assert invoice["net"] == 1150
 
 
 def test_provider_webhook_is_signed_and_idempotent(client, new_company):
     seller, buyer = new_company("forwarder"), new_company("shipper")
-    invoice = seller.post("/finance/invoices", {"recipient_id": buyer.company_id, "currency": "EUR",
-                                                "lines": [{"description": "Transport", "net": 100}]}, 201)
-    body = json.dumps({"invoice_id": invoice["id"], "amount": 123, "currency": "EUR", "transaction_id": f"T-{invoice['id']}",
-                       "received_on": str(dt.date.today())}).encode()
+    invoice = seller.post(
+        "/finance/invoices",
+        {"recipient_id": buyer.company_id, "currency": "EUR", "lines": [{"description": "Transport", "net": 100}]},
+        201,
+    )
+    body = json.dumps(
+        {
+            "invoice_id": invoice["id"],
+            "amount": 123,
+            "currency": "EUR",
+            "transaction_id": f"T-{invoice['id']}",
+            "received_on": str(dt.date.today()),
+        }
+    ).encode()
     url = f"{API}/finance/provider-webhook"
     assert client.post(url, content=body, headers={"X-Signature": "f" * 64}).status_code == 401
     signed = sign(settings().payment_webhook_secret, body)
     assert client.post(url, content=body, headers=signed).json() == {"result": "matched"}
     assert client.post(url, content=body, headers=signed).json() == {"result": "duplicate"}
     assert next(i for i in seller.get("/finance/invoices"))["status"] == "paid"
-    seller.post("/finance/payments", {"invoice_id": invoice["id"], "amount": 1, "received_on": str(dt.date.today()), "external_ref": "X-1"}, 409)
+    seller.post(
+        "/finance/payments",
+        {"invoice_id": invoice["id"], "amount": 1, "received_on": str(dt.date.today()), "external_ref": "X-1"},
+        409,
+    )
 
 
 def test_commission_is_three_percent_unless_configured(new_company, contract, admin):

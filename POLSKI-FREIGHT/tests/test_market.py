@@ -16,8 +16,15 @@ from tests.conftest import hours
 def advertise(fleet, place):
     def post(carrier, city="Warsaw", rate=1.4, **changes):
         vehicle, _ = fleet(carrier, changes.pop("vehicle", None))
-        body = {"vehicle_id": vehicle["id"], "current_location_id": place[city], "available_from": hours(1), "available_until": hours(96),
-                "preferred_countries": ["DE"], "rate_per_km": rate, "currency": "EUR"} | changes
+        body = {
+            "vehicle_id": vehicle["id"],
+            "current_location_id": place[city],
+            "available_from": hours(1),
+            "available_until": hours(96),
+            "preferred_countries": ["DE"],
+            "rate_per_km": rate,
+            "currency": "EUR",
+        } | changes
         return carrier.post("/capacity", body, 201)
 
     return post
@@ -27,8 +34,17 @@ def advertise(fleet, place):
 
 
 def test_the_briefs_price_example(login):
-    quote = login("zaladowca").post("/pricing/quote", {"distance_km": 575, "price_eur": 1150, "operating_cost_eur": 850, "weight_kg": 12000,
-                                                       "overhead_percent": 8, "marketplace_fee_percent": 3})
+    quote = login("zaladowca").post(
+        "/pricing/quote",
+        {
+            "distance_km": 575,
+            "price_eur": 1150,
+            "operating_cost_eur": 850,
+            "weight_kg": 12000,
+            "overhead_percent": 8,
+            "marketplace_fee_percent": 3,
+        },
+    )
     r = quote["result"]
     assert (r["price_per_km"], r["cost"]["operating_cost"], r["gross_contribution"]) == (2.0, 850, 300)
     # Contribution is not profit: overheads and the platform fee still come off.
@@ -49,7 +65,9 @@ def test_a_lane_quote_uses_the_planned_route(login, place):
 
 
 def test_simulator_moves_one_factor_at_a_time(login):
-    curves = login("zaladowca").post("/pricing/simulate", {"distance_km": 575, "price_eur": 1150, "operating_cost_eur": 850, "weight_kg": 12000})
+    curves = login("zaladowca").post(
+        "/pricing/simulate", {"distance_km": 575, "price_eur": 1150, "operating_cost_eur": 850, "weight_kg": 12000}
+    )
     fuel = [p["gross_contribution"] for p in curves["fuel_price"]]
     assert fuel == sorted(fuel, reverse=True) and 300 in fuel
     assert len({p["revenue"] for p in curves["fuel_price"]}) == 1
@@ -57,7 +75,10 @@ def test_simulator_moves_one_factor_at_a_time(login):
     assert sold == sorted(sold)
 
 
-@pytest.mark.parametrize(("model", "rate", "total"), [("per_km", 2, 1150), ("per_tonne", 100, 1200), ("per_pallet", 50, 1100), ("per_cbm", 20, 1120)])
+@pytest.mark.parametrize(
+    ("model", "rate", "total"),
+    [("per_km", 2, 1150), ("per_tonne", 100, 1200), ("per_pallet", 50, 1100), ("per_cbm", 20, 1120)],
+)
 def test_unit_prices_become_job_totals(new_company, cargo, model, rate, total):
     shipper = new_company("shipper")
     listing = shipper.post("/cargo", cargo(price=None, pricing_model=model, unit_rate=rate), 201)
@@ -69,9 +90,21 @@ def test_contract_rate_cards_decide_the_price(new_company, cargo):
     today = dt.date.today()
     listing = shipper.post("/cargo", cargo(price=None, pricing_model="negotiated"), 201)
     carrier.post(f"/cargo/{listing['id']}/offers", {"pricing_model": "contract", "unit_rate": 9}, 422)
-    shipper.post("/pricing/rate-cards", {"carrier_id": carrier.company_id, "origin_country": "PL", "destination_country": "DE",
-                                         "vehicle_type": "curtainsider", "rate_per_km": 1.8, "minimum_charge": 400, "currency": "EUR",
-                                         "valid_from": str(today), "valid_until": str(today + dt.timedelta(days=90))}, 201)
+    shipper.post(
+        "/pricing/rate-cards",
+        {
+            "carrier_id": carrier.company_id,
+            "origin_country": "PL",
+            "destination_country": "DE",
+            "vehicle_type": "curtainsider",
+            "rate_per_km": 1.8,
+            "minimum_charge": 400,
+            "currency": "EUR",
+            "valid_from": str(today),
+            "valid_until": str(today + dt.timedelta(days=90)),
+        },
+        201,
+    )
     offer = carrier.post(f"/cargo/{listing['id']}/offers", {"pricing_model": "contract", "unit_rate": 9}, 201)
     assert offer["price"] == 1035  # 575 km × 1.80, whatever rate the caller sent
 
@@ -82,7 +115,9 @@ def test_contract_rate_cards_decide_the_price(new_company, cargo):
 def test_negotiation_leaves_a_full_history(new_company, cargo):
     shipper, carrier = new_company("shipper", credit=10000), new_company("carrier")
     listing = shipper.post("/cargo", cargo(), 201)
-    offer = carrier.post(f"/cargo/{listing['id']}/offers", {"price": 1300, "conditions": "Pallet exchange excluded"}, 201)
+    offer = carrier.post(
+        f"/cargo/{listing['id']}/offers", {"price": 1300, "conditions": "Pallet exchange excluded"}, 201
+    )
     carrier.post(f"/cargo/{listing['id']}/offers", {"price": 1250}, 409)
     path = f"/offers/{offer['id']}"
     assert carrier.post(f"{path}/accept", expect=409)["code"] == "awaiting_other_party"
@@ -92,7 +127,12 @@ def test_negotiation_leaves_a_full_history(new_company, cargo):
     deal = shipper.post(f"{path}/accept")
     assert (deal["price"], deal["terms"]["conditions"]) == (1220, "Pallet exchange excluded")
     history = carrier.get(f"{path}/history")
-    assert [(e["action"], e["price"]) for e in history] == [("submitted", 1300), ("countered", 1180), ("countered", 1220), ("accepted", 1220)]
+    assert [(e["action"], e["price"]) for e in history] == [
+        ("submitted", 1300),
+        ("countered", 1180),
+        ("countered", 1220),
+        ("accepted", 1220),
+    ]
     shipper.post(f"{path}/counter", {"price": 1}, 409)
 
 
@@ -118,7 +158,9 @@ def test_cargo_is_awarded_once_under_concurrency(new_company, cargo, db):
 
 def test_credit_limit_holds_under_concurrency(new_company, cargo):
     shipper, carrier = new_company("shipper", credit=2500), new_company("carrier")
-    offers = [carrier.post(f"/cargo/{shipper.post('/cargo', cargo(price=1000), 201)['id']}/offers", {}, 201) for _ in range(5)]
+    offers = [
+        carrier.post(f"/cargo/{shipper.post('/cargo', cargo(price=1000), 201)['id']}/offers", {}, 201) for _ in range(5)
+    ]
     accept = lambda o: shipper.client.post(f"/api/v1/offers/{o['id']}/accept", headers=shipper.headers)
     with ThreadPoolExecutor(5) as pool:
         answers = list(pool.map(accept, offers))
@@ -149,8 +191,16 @@ def test_expired_insurance_stops_a_contract(new_company, cargo, db):
 
 def test_listing_requirements_are_validated(new_company, cargo, place):
     shipper = new_company("shipper")
-    for bad in ({"destination_id": place["Warsaw"]}, {"deliver_by": hours(10)}, {"collect_at": hours(-5)}, {"weight_kg": 0},
-                {"price": -5}, {"temp_min_c": 8, "temp_max_c": 2}, {"currency": "BTC"}, {"adr_class": "99"}):
+    for bad in (
+        {"destination_id": place["Warsaw"]},
+        {"deliver_by": hours(10)},
+        {"collect_at": hours(-5)},
+        {"weight_kg": 0},
+        {"price": -5},
+        {"temp_min_c": 8, "temp_max_c": 2},
+        {"currency": "BTC"},
+        {"adr_class": "99"},
+    ):
         shipper.post("/cargo", cargo(**bad), 422)
 
 
@@ -210,7 +260,9 @@ def test_automatic_matching_needs_standing_consent_from_both(new_company, cargo,
     run_automatic(db)
     db.commit()
     ours = next(p for p in carrier.get("/matching/proposals") if p["availability"]["id"] == vehicle["id"])
-    assert status() == "open" and ours["status"] == "pending" and ours["by_standing_rule"] and not ours["carrier_approved"]
+    assert (
+        status() == "open" and ours["status"] == "pending" and ours["by_standing_rule"] and not ours["carrier_approved"]
+    )
 
     # A second load, now that the carrier has consented at €1.50/km or better.
     carrier.put("/matching/rules/carrier", {"mode": "auto_contract", "min_score": 50, "rate_limit_eur_km": 1.5})
@@ -234,10 +286,20 @@ def test_python_and_rust_agree_on_costs(new_company, cargo, advertise):
     listing = shipper.post("/cargo", cargo(), 201)
     found = shipper.get(f"/matching/cargo/{listing['id']}", limit=50)
     m = next(m for m in found["matches"] if m["vehicle"]["id"] == vehicle["id"])
-    cost = shipper.post("/pricing/quote", {
-        "distance_km": m["loaded_km"], "empty_km": m["empty_km"], "toll_eur": m["toll_cost_eur"], "driving_minutes": m["driving_minutes"],
-        "fuel_eur_l": found["assumptions"]["fuel_eur_l"], "driver_eur_h": found["assumptions"]["driver_eur_h"],
-        "consumption_l_100km": 28, "running_eur_km": 0.28, "weight_kg": 12000})["result"]["cost"]
+    cost = shipper.post(
+        "/pricing/quote",
+        {
+            "distance_km": m["loaded_km"],
+            "empty_km": m["empty_km"],
+            "toll_eur": m["toll_cost_eur"],
+            "driving_minutes": m["driving_minutes"],
+            "fuel_eur_l": found["assumptions"]["fuel_eur_l"],
+            "driver_eur_h": found["assumptions"]["driver_eur_h"],
+            "consumption_l_100km": 28,
+            "running_eur_km": 0.28,
+            "weight_kg": 12000,
+        },
+    )["result"]["cost"]
     for part in ("fuel", "driver", "vehicle"):
         assert cost[part] == pytest.approx(m[f"{part}_cost_eur"], rel=0.005), part
     assert cost["operating_cost"] == pytest.approx(m["operating_cost_eur"], rel=0.005)

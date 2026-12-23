@@ -33,6 +33,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
@@ -58,6 +59,8 @@ actual fun FreightMap(
 ) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(256)
+    val font = LocalMapFont.current
+    val spread = focus.isEmpty()
     val land by produceState<Path?>(null) {
         value = withContext(Dispatchers.Default) { path(Outlines.rings(Outlines.geoJson()), closed = true) }
     }
@@ -72,7 +75,7 @@ actual fun FreightMap(
         val (width, height) = size.width.toFloat() to size.height.toFloat()
         // Resizing the window keeps the place a person has moved to; a new focus does not.
         view = view?.takeIf { shown == focus }?.copy(width = width, height = height)
-            ?: Viewport.showing(focus.ifEmpty { CentralEurope }, width, height, with(density) { if (focus.isEmpty()) 0f else 56.dp.toPx() })
+            ?: Viewport.showing(focus.ifEmpty { if (height > width) Poland else CentralEurope }, width, height, with(density) { if (focus.isEmpty()) 0f else 56.dp.toPx() })
         shown = focus
     }
 
@@ -91,11 +94,11 @@ actual fun FreightMap(
             .pointerInput(Unit) {
                 detectTransformGestures { centroid, pan, zoom, _ -> view = view?.moved(pan.x, pan.y)?.zoomed(zoom.toDouble(), centroid.x, centroid.y) }
             }
-            .pointerInput(Unit) {
+            .pointerInput(spread) {
                 detectTapGestures(onDoubleTap = { view = view?.zoomed(2.0, it.x, it.y) }) { tap ->
                     val v = view ?: return@detectTapGestures
-                    val nearest = currentMarks.asReversed().minByOrNull { (position(v, it) - tap).getDistanceSquared() }
-                    select(nearest?.takeIf { (position(v, it) - tap).getDistance() < 16.dp.toPx() }?.id)
+                    val nearest = currentMarks.asReversed().minByOrNull { (position(v, it, spread) - tap).getDistanceSquared() }
+                    select(nearest?.takeIf { (position(v, it, spread) - tap).getDistance() < 16.dp.toPx() }?.id)
                 }
             },
     ) {
@@ -120,24 +123,24 @@ actual fun FreightMap(
                 ),
             )
         }
-        drawNames(scene.names, v, measurer)
+        drawNames(scene.names, v, measurer, NameStyle.copy(fontFamily = font))
         for (mark in marks.filter { it.id != selected } + marks.filter { it.id == selected }) {
-            drawSymbol(mark.symbol, mark.count, mark.id == selected, position(v, mark), measurer)
+            drawSymbol(mark.symbol, mark.count, mark.id == selected, position(v, mark, spread), measurer, font)
         }
     }
 }
 
-private fun Density.position(view: Viewport, mark: Mark) =
-    Offset(view.toScreenX(mark.at.lon), view.toScreenY(mark.at.lat)) + mark.symbol.shift * density
+private fun Density.position(view: Viewport, mark: Mark, spread: Boolean) =
+    Offset(view.toScreenX(mark.at.lon), view.toScreenY(mark.at.lat)) + if (spread) mark.symbol.shift * density else Offset.Zero
 
 /** Names in order of importance; one that would touch an earlier name is left out. */
-private fun DrawScope.drawNames(names: List<PlaceName>, view: Viewport, measurer: TextMeasurer) {
+private fun DrawScope.drawNames(names: List<PlaceName>, view: Viewport, measurer: TextMeasurer, style: TextStyle) {
     val taken = mutableListOf<Rect>()
     for (name in names) {
         val x = view.toScreenX(name.at.lon)
         val y = view.toScreenY(name.at.lat)
         if (x < 0 || y < 0 || x > size.width || y > size.height) continue
-        val text = measurer.measure(name.text, NameStyle)
+        val text = measurer.measure(name.text, style)
         val corner = Offset(x - text.size.width / 2, y + 14.dp.toPx())
         val area = Rect(corner, Size(text.size.width.toFloat(), text.size.height.toFloat())).inflate(6.dp.toPx())
         if (taken.any { it.overlaps(area) }) continue

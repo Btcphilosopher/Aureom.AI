@@ -67,7 +67,8 @@ fun LineChart(title: String, xs: List<String>, xTitle: String, series: List<Seri
             return@Section
         }
         val shown = at
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        // One series needs no legend, the title names it.
+        if (series.size > 1 || shown != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             if (shown != null) Words(xs[shown], style = Type.Strong)
             for (s in series) if (shown == null || s.values[shown] != null) Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Canvas(Modifier.size(16.dp, 3.dp)) { drawLine(s.color, Offset(0f, center.y), Offset(size.width, center.y), 2.dp.toPx(), pathEffect = if (s.dashed) PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())) else null) }

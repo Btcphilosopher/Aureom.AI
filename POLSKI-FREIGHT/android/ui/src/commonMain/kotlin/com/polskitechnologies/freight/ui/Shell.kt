@@ -65,6 +65,7 @@ import com.polskitechnologies.freight.localisation.no_notifications
 import com.polskitechnologies.freight.localisation.notifications
 import com.polskitechnologies.freight.localisation.sign_out
 import com.polskitechnologies.freight.localisation.synthetic_data
+import com.polskitechnologies.freight.localisation.synthetic_short
 import com.polskitechnologies.freight.localisation.unverified_note
 import com.polskitechnologies.freight.maps.Tiles
 import com.polskitechnologies.freight.navigation.Navigator
@@ -208,7 +209,7 @@ private fun TopBar(unread: Int, onMenu: () -> Unit, onNotices: () -> Unit, onLan
         if (app.navigator.canGoBack && app.navigator.current !is Route.Section) IconButton(Glyph.Back, tr(Res.string.back), ink) { app.navigator.back() }
         else if (compact) IconButton(Glyph.Menu, tr(Res.string.menu), ink, onMenu)
         if (!compact) Words(app.me.companyName, style = Type.Strong, color = ink)
-        if (app.me.synthetic) Tag(tr(Res.string.synthetic_data))
+        if (app.me.synthetic) Tag(tr(if (compact) Res.string.synthetic_short else Res.string.synthetic_data))
         Spacer(Modifier.weight(1f))
         Words(tr(Res.string.notifications) + if (unread > 0) " ($unread)" else "", Modifier.clickable(role = Role.Button, onClick = onNotices).padding(8.dp), if (unread > 0) Type.Strong else Type.Body, ink, maxLines = 1)
         LanguageChoice(ink, onLanguage)
@@ -222,7 +223,7 @@ fun LanguageChoice(ink: Color, onChange: (Language) -> Unit) = Row {
     for (language in Language.entries) Words(
         language.tag.uppercase(),
         Modifier.selectable(language == current, role = Role.RadioButton) { onChange(language) }.padding(8.dp),
-        if (language == current) Type.Strong else Type.Body, if (language == current) ink else ink.copy(alpha = .65f),
+        if (language == current) Type.Strong else Type.Body, if (language == current) ink else ink.copy(alpha = .65f), maxLines = 1,
     )
 }
 
