@@ -168,6 +168,9 @@ class Benchmark:
         self.settings.state_dir = str(folder / "state")
         self.settings.memory.url = f"sqlite:///{folder / 'cache' / 'memory.db'}"
         self.settings.meta.exploration = 0.0
+        for model in (self.settings.models.generator, self.settings.models.critic, self.settings.models.verifier):
+            if model:
+                model.timeout_seconds = 86_400  # many calls wait for their turn at the server
         self.services = services or Services.from_settings(self.settings)
         self.scheduler = build_scheduler(self.settings, self.services)
         self.cache = GenerationCache(folder / "cache" / "generations.jsonl")
@@ -205,24 +208,29 @@ class Benchmark:
         done = {(r.task, r.system) for r in rows}
         todo = [(t, s) for t in interleave(tasks) for s in systems if (t.id, s) not in done]
         memory: Memory = ReasoningMemory(self.settings.memory)
-        engine = self.engine(trained, ReadOnlyMemory(memory) if trained else memory)
+        engine = self.engine(trained, ReadOnlyMemory(memory) if split == "test" else memory)
         gate, started = asyncio.Semaphore(self.parallel), time.monotonic()
+        failures: list[str] = []
 
         async def one(task: Task, system: str) -> None:
             async with gate:
                 row = await self._solve(engine, task, system)
+            if row.error:
+                # A server that failed is not a wrong answer. The problem is left open and tried again next time.
+                failures.append(row.error)
+                self.report(f"failed  {LETTERS[system]}  {task.id}: {row.error.strip().splitlines()[0][:200]}")
+                return
             rows.append(row)
             with path.open("a", encoding="utf-8") as file:
                 file.write(row.model_dump_json() + "\n")
-            left = sum(1 for t, s in todo) - (len(rows) - len(done))
+            left = len(todo) - (len(rows) - len(done))
             mark = "right" if row.right else "wrong"
-            self.report(
-                f"{time.monotonic() - started:6.0f}s  {LETTERS[system]}  {mark}  {row.tokens:6d} tokens  {task.id}  "
-                f"({left} left){'  ' + row.error if row.error else ''}"
-            )
+            self.report(f"{time.monotonic() - started:6.0f}s  {LETTERS[system]}  {mark}  {row.tokens:6d} tokens  {task.id}  ({left} left)")
 
         await asyncio.gather(*(one(t, s) for t, s in todo))
         await memory.close()
+        if failures:
+            raise RuntimeError(f"{len(failures)} runs failed. Start the benchmark again to repeat only those")
         order = {t.id: i for i, t in enumerate(tasks)}
         return sorted((r for r in rows if r.task in order), key=lambda r: (order[r.task], SYSTEMS.index(r.system)))
 

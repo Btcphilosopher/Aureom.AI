@@ -67,6 +67,7 @@ class Profile(BaseModel):
     representation: bool = True
     hypotheses: bool = True
     decomposition: bool = True
+    # Whether earlier results may be used. A finished run is kept in memory either way.
     memory: bool = True
     # Fixed strategies instead of GENII-META's choice. `first` stands for what a single pass would use.
     strategies: list[str] | None = None
@@ -282,7 +283,7 @@ class RecursiveEngine:
                 raise
         finally:
             self._conclude(run, root)
-        if self.memory and run.profile.memory and run.status == "finished":
+        if self.memory and run.status == "finished":
             await self.memory.store(run.record())
         return run.record()
 

@@ -1,0 +1,77 @@
+# Settings of GENII-RECURSIVE INTELLIGENCE. A setting that is left out has the value shown here, except for the names of the
+# models and the weights of single domains. A file of your own: genii-recursive --config my.yaml, or GENII_RECURSIVE_CONFIG=my.yaml
+
+models:
+  # Any server with an OpenAI-compatible chat endpoint: llama.cpp, vLLM, Ollama, LM Studio, or a hosted one.
+  generator:
+    backend: openai                         # or transformers, for a model that runs inside this process
+    base_url: http://127.0.0.1:8080/v1
+    model: qwen3-1.7b
+    # api_key_env: MY_API_KEY               # the name of an environment variable, never the key itself
+    extra_body: {chat_template_kwargs: {enable_thinking: false}}
+  # The critic and the verifier should be another model than the generator: one that shares its weights shares its
+  # mistakes. Without entries here both use the generator, and their agreement counts for half.
+  critic:
+    base_url: http://127.0.0.1:8082/v1
+    model: llama3.2-3b
+  verifier:
+    base_url: http://127.0.0.1:8082/v1
+    model: llama3.2-3b
+
+# Limits of one run. When one is reached, the best result so far is given.
+budget:
+  max_model_calls: 40
+  max_tokens: 30000
+  max_seconds: 900
+  max_tool_runs: 200
+
+recursion:
+  max_iterations: 4                         # cycles of criticism and improvement after the first attempts
+  max_branches: 3                           # lines of reasoning side by side
+  max_depth: 2                              # how deep a problem may be taken apart
+  max_children: 5
+  max_nodes: 12
+  quality_threshold: 0.80                   # a verified solution of this quality ends the recursion
+  min_improvement: 0.01                     # below this, a cycle counts as no improvement
+  patience: 2                               # so many cycles without improvement end the recursion
+  max_repeated_errors: 2
+  prune_margin: 0.25                        # a branch this far below the best one is given up
+  max_answer_tokens: 700
+
+# Q(S) = w1 A + w2 C + w3 V + w4 R + w5 K. Weights are scaled to sum to one.
+quality_weights:
+  default:     {accuracy: 0.40, consistency: 0.15, verification: 0.25, completeness: 0.10, knowledge: 0.10}
+  programming: {accuracy: 0.40, consistency: 0.05, verification: 0.40, completeness: 0.10, knowledge: 0.05}
+  analytical:  {accuracy: 0.40, consistency: 0.25, verification: 0.20, completeness: 0.05, knowledge: 0.10}
+
+# Programs written by a model run in here or not at all.
+sandbox:
+  backend: auto                             # bubblewrap, else docker; disabled: such programs are never run
+  timeout_seconds: 8
+  memory_mb: 512
+  max_processes: 32
+
+scheduler:
+  backend: asyncio                          # ray: a Ray cluster; broker: the Rust broker and its workers
+  model_concurrency: 4                      # not above what the model server serves side by side
+  cpu_concurrency: 4
+  broker_address: 127.0.0.1:7461
+
+memory:
+  enabled: true
+  url: sqlite:///~/.genii/recursive/memory.db   # or postgresql://user@host/genii, with the pgvector extension
+  embedding: {backend: hashing, dimensions: 384}
+  min_similarity: 0.55
+  max_results: 3
+
+meta:
+  learned_policy: true                      # choose strategies by measured success once there are enough results
+  exploration: 0.10
+  min_observations: 20
+
+api:
+  host: 127.0.0.1                           # another address needs a token in GENII_RECURSIVE_TOKEN
+  port: 8430
+  max_concurrent_runs: 2
+
+state_dir: ~/.genii/recursive               # fitted confidence, strategy policy, value of cycles

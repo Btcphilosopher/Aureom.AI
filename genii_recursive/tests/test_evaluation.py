@@ -22,6 +22,8 @@ from genii_recursive.tests.conftest import Script, purpose_of
 
 def test_problems_are_the_same_every_time_and_differ_between_training_and_test():
     assert [t.problem.text for t in build("test", 6)] == [t.problem.text for t in build("test", 6)]
+    # A larger benchmark contains the smaller one, so problems can be added later.
+    assert {t.id for t in build("test", 4)} <= {t.id for t in build("test", 9)}
     train, test = build("train", 10), build("test", 10)
     assert not {t.problem.text for t in train} & {t.problem.text for t in test}
     assert not {t.family for t in train if t.domain == "programming"} & {t.family for t in test if t.domain == "programming"}

@@ -399,9 +399,9 @@ def build(split: str, per_domain: int, seed: int = 2026) -> list[Task]:
     for domain, seen in SEEN.items():
         families = [seen[i % len(seen)] for i in range(per_domain)]
         if split == "test":
+            # In turn, so that a larger benchmark contains every problem of a smaller one.
             held = HELD_OUT[domain]
-            half = per_domain // 2
-            families = [seen[i % len(seen)] for i in range(per_domain - half)] + [held[i % len(held)] for i in range(half)]
+            families = [(held if i % 2 else seen)[i // 2 % len(held if i % 2 else seen)] for i in range(per_domain)]
         for i, family in enumerate(families):
             # Seeded by name, so that adding a family does not change the others.
             generator = random.Random(f"{seed}:{split}:{family.__name__}:{i}")
