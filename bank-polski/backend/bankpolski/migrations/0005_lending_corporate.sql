@@ -152,7 +152,7 @@ CREATE TABLE corporate.merchant_mandates (    -- merchant banking: advisory and 
   title        text NOT NULL,
   value_pln    numeric(20,2) NOT NULL CHECK (value_pln > 0),
   fee_pct      numeric(7,6) NOT NULL DEFAULT 0.01,
-  stage        text NOT NULL DEFAULT 'ORIGINATION' CHECK (stage IN ('ORIGINATION','DUE_DILIGENCE','STRUCTURING','EXECUTION','CLOSED','ABANDONED')),
+  stage        text NOT NULL DEFAULT 'ORIGINATION' CHECK (stage IN ('ORIGINATION','DUE_DILIGENCE','DEAL_STRUCTURING','EXECUTION','CLOSED','ABANDONED')),
   probability  numeric(4,3) NOT NULL DEFAULT 0.3 CHECK (probability BETWEEN 0 AND 1),
   target_close date,
   created_at   timestamptz NOT NULL DEFAULT now()

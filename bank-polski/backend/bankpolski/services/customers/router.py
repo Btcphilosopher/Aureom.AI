@@ -178,7 +178,7 @@ def add_financials(customer_id: int, body: Financials, ctx: Ctx = Depends(permit
 @router.get("/{customer_id}/messages")
 def messages(customer_id: int, ctx: Ctx = Depends(permit("customers.service"))):
     with ctx.tx() as db:
-        return db.all("SELECT m.*, u.display_name AS author FROM crm.messages m LEFT JOIN iam.users u ON u.id=m.author_id WHERE customer_id=%s ORDER BY id DESC LIMIT 100", (customer_id,))
+        return db.all("SELECT m.*, u.display_name AS author FROM crm.messages m LEFT JOIN iam.users u ON u.id=m.author_id WHERE m.customer_id=%s ORDER BY id DESC LIMIT 100", (customer_id,))
 
 
 @router.post("/{customer_id}/messages", status_code=201)

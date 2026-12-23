@@ -112,7 +112,7 @@ def create_mandate(body: Mandate, ctx: Ctx = Depends(permit("corporate.operate")
 @router.post("/mandates/{mandate_id}/{stage}")
 def move_mandate(mandate_id: int, stage: str, ctx: Ctx = Depends(permit("corporate.operate"))):
     from ...shared.errors import DomainError
-    if stage not in ("DUE_DILIGENCE", "STRUCTURING", "EXECUTION", "CLOSED", "ABANDONED"):
+    if stage not in ("DUE_DILIGENCE", "DEAL_STRUCTURING", "EXECUTION", "CLOSED", "ABANDONED"):
         raise DomainError("VALIDATION", field="stage")
     with ctx.tx() as db:
         return service.move_mandate(db, mandate_id, stage, ctx.user.can("corporate.approve"))

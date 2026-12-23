@@ -154,7 +154,7 @@ def dashboard(db: Db, customer_id: int, months: int = 6) -> dict:
 
 
 # ── merchant banking ──
-STAGES = ["ORIGINATION", "DUE_DILIGENCE", "STRUCTURING", "EXECUTION", "CLOSED"]
+STAGES = ["ORIGINATION", "DUE_DILIGENCE", "DEAL_STRUCTURING", "EXECUTION", "CLOSED"]
 
 
 def move_mandate(db: Db, mandate_id: int, stage: str, may_close: bool) -> dict:
@@ -168,4 +168,4 @@ def move_mandate(db: Db, mandate_id: int, stage: str, may_close: bool) -> dict:
         amount = rnd(m["value_pln"] * m["fee_pct"])
         post(db, "ADVISORY_FEE", f"Prowizja: {m['title']}", [dr(a["id"], amount, "PLN"), cr(gl(db, "4140", "PLN"), amount, "PLN")], f"mandate:{mandate_id}")
     db.audit("mandate.moved", "merchant_mandate", mandate_id, before=m["stage"], after=stage)
-    return db.one("UPDATE corporate.merchant_mandates SET stage=%s, probability=%s WHERE id=%s RETURNING *", (stage, {"DUE_DILIGENCE": 0.4, "STRUCTURING": 0.6, "EXECUTION": 0.85, "CLOSED": 1, "ABANDONED": 0}[stage], mandate_id))
+    return db.one("UPDATE corporate.merchant_mandates SET stage=%s, probability=%s WHERE id=%s RETURNING *", (stage, {"DUE_DILIGENCE": 0.4, "DEAL_STRUCTURING": 0.6, "EXECUTION": 0.85, "CLOSED": 1, "ABANDONED": 0}[stage], mandate_id))

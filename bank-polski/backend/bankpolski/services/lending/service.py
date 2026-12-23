@@ -283,9 +283,10 @@ def expected_loss(db: Db, pd_multiplier: float = 1, property_pct: float = 0) -> 
         if r["stage"] == 1:
             loss = pd * lgd * ead
         elif r["stage"] == 2:
-            q, v, loss = 1 - pd, 1 / (1 + r["annual_rate"]), D(0)
+            v, loss, weight = 1 / (1 + r["annual_rate"]), D(0), D(1)  # weight: probability of having survived so far x discount
             for y in range(int(min(years, D(30))) or 1):  # exposure runs down linearly to maturity
-                loss += pd * q ** y * lgd * ead * (1 - D(y) / years) * v ** y
+                loss += pd * weight * lgd * ead * (1 - D(y) / years)
+                weight *= (1 - pd) * v
             loss = min(loss, lgd * ead)
         else:
             loss = lgd * ead

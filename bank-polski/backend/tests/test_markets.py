@@ -173,6 +173,17 @@ def test_stress_moves_in_the_right_direction(tx):
         assert {e["effect"]: e["amount"] for e in engine.stress(db, {**base, "rate_bp": 200})["effects"]}["BOND_REVALUATION"] < 0
 
 
+def test_certain_default_costs_the_loss_given_default(tx):
+    """Severe scenarios push the probability of default to 100%; a stage 2 loan then loses LGD x EAD, not more."""
+    from bankpolski.services.lending import service as lending
+    with tx() as db:
+        loan = db.val("SELECT min(id) FROM lending.loans WHERE status='ACTIVE' AND stage=1")
+        db.exec("UPDATE lending.loans SET stage=2 WHERE id=%s", (loan,))
+        row = next(r for r in lending.expected_loss(db, 10_000) if r["id"] == loan)
+        assert row["pd"] == 1 and abs(row["ecl"] - row["ead"] * row["lgd"]) < 1
+        db.exec("UPDATE lending.loans SET stage=1 WHERE id=%s", (loan,))
+
+
 def test_var_scales(tx):
     with tx() as db:
         a, b = engine.value_at_risk(db, 0.95, 1), engine.value_at_risk(db, 0.99, 10)

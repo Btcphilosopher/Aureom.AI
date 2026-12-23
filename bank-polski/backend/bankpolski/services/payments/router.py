@@ -13,7 +13,7 @@ from . import service
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
 Amount = Field(gt=0, max_digits=18, decimal_places=2)
-RAILS = "^(INTERNAL|ELIXIR|EXPRESS_ELIXIR|SEPA|SWIFT|TARGET)$"
+RAILS = "^(INTERNAL|ELIXIR|EXPRESS_ELIXIR|SEPA|SWIFT|TARGET|SORBNET)$"
 
 
 class Transfer(BaseModel):
@@ -79,7 +79,7 @@ class Incoming(BaseModel):
     amount: Decimal = Amount
     currency: str = Field(default="PLN", pattern="^[A-Z]{3}$")
     title: str = Field(min_length=1, max_length=140)
-    rail: str = Field(default="ELIXIR", pattern="^(ELIXIR|EXPRESS_ELIXIR|SEPA|SWIFT|TARGET|BLIK)$")
+    rail: str = Field(default="ELIXIR", pattern="^(ELIXIR|EXPRESS_ELIXIR|SEPA|SWIFT|TARGET|BLIK|SORBNET)$")
 
 
 class BlikRedeem(BaseModel):
@@ -117,7 +117,7 @@ def rail_list(ctx: Ctx = Depends(permit("payments.view"))):
         waiting = {r["rail"]: r for r in db.all("""SELECT rail, count(*) AS n, sum(amount * fx.mid(currency, core.business_date())) AS value_pln FROM payments.payments
             WHERE status IN ('ACCEPTED','SENT') AND direction='OUT' GROUP BY 1""")}
     out = []
-    for code in ("ELIXIR", "EXPRESS_ELIXIR", "BLIK", "SEPA", "SWIFT", "TARGET"):
+    for code in ("ELIXIR", "EXPRESS_ELIXIR", "BLIK", "SEPA", "SWIFT", "TARGET", "SORBNET"):
         r = service.rails.get(code)
         out.append({"code": code, "mode": settings().payment_rails, "instant": r.instant, "currencies": sorted(getattr(r, "currencies", None) or []), "maximum": getattr(r, "maximum", None),
                     "waiting": waiting.get(code, {}).get("n", 0), "waiting_pln": waiting.get(code, {}).get("value_pln", 0)})

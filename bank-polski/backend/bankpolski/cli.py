@@ -57,6 +57,7 @@ def main():
     r = sub.add_parser("serve", help="run the API")
     r.add_argument("--host", default="127.0.0.1")
     r.add_argument("--port", type=int, default=8000)
+    r.add_argument("--workers", type=int, default=1, help="number of processes")
     a = p.parse_args()
     logging.basicConfig(level=os.environ.get("BP_LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s %(message)s")
     if a.command == "migrate":
@@ -87,7 +88,7 @@ def main():
         work()
     elif a.command == "serve":
         import uvicorn
-        uvicorn.run("bankpolski.app:app", host=a.host, port=a.port, log_level="warning")
+        uvicorn.run("bankpolski.app:app", host=a.host, port=a.port, workers=a.workers, log_level="warning")
     close_pool()
 
 
