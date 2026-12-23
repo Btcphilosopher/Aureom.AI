@@ -1,0 +1,27 @@
+[package]
+name = "genii-broker"
+version = "0.1.0"
+edition = "2021"
+description = "Task broker of GENII-RECURSIVE: priorities, dependencies, leases and bounded memory for distributed workers"
+publish = false
+
+[lib]
+name = "genii_broker"
+path = "src/lib.rs"
+
+[[bin]]
+name = "genii-broker"
+path = "src/main.rs"
+
+[dependencies]
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-util = { version = "0.7", features = ["codec"] }
+
+[profile.release]
+lto = "thin"
+
+[lints.rust]
+unsafe_code = "forbid"

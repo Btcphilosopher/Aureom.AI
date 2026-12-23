@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "genii-recursive"
+version = "0.1.0"
+description = "Recursive reasoning around a language model, with checks that do not come from the model."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.8", "PyYAML>=6.0", "httpx>=0.27", "numpy>=1.26", "scipy>=1.13", "sympy>=1.13", "networkx>=3.3", "jax>=0.4.30",
+    "SQLAlchemy>=2.0", "psycopg[binary]>=3.2", "pgvector>=0.3", "fastapi>=0.115", "uvicorn>=0.30", "mypy>=1.11",
+]
+
+[project.optional-dependencies]
+local = ["torch>=2.4", "transformers>=4.46", "gguf>=0.10"]
+ray = ["ray>=2.35"]
+test = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6"]
+
+[project.scripts]
+genii-recursive = "genii_recursive.main:main"
+
+[tool.setuptools]
+package-dir = { "genii_recursive" = "." }
+packages = [
+    "genii_recursive", "genii_recursive.api", "genii_recursive.core", "genii_recursive.critic", "genii_recursive.decomposition",
+    "genii_recursive.evaluation", "genii_recursive.hypotheses", "genii_recursive.infrastructure", "genii_recursive.memory",
+    "genii_recursive.meta", "genii_recursive.optimisation", "genii_recursive.verification",
+]
+
+[tool.setuptools.package-data]
+genii_recursive = ["config.yaml"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "S"]
+ignore = [
+    "S101",  # assert is used to state what the types cannot
+    "S603", "S607",  # programs are started from fixed argument lists
+    "ASYNC240",  # small temporary files
+    "ASYNC109",  # a time limit handed on to another process
+    "S105", "S108",  # names such as PASS and token_env; /tmp inside the sandbox
+    "S311",  # random numbers for sampling and tasks, not for secrets
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S106"]
+"evaluation/tasks.py" = ["E501"]
+"core/problem_representation.py" = ["E501"]
+"infrastructure/sandbox.py" = ["E501"]
+"verification/mathematical_verifier.py" = ["E501"]
+
+[tool.mypy]
+plugins = ["pydantic.mypy"]
+python_version = "3.12"
+ignore_missing_imports = true
+check_untyped_defs = true
+disallow_untyped_defs = true
