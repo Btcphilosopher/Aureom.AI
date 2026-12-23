@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 
 import pytest
@@ -143,3 +144,38 @@ def test_the_examples_are_valid_requests(client):
     assert {e["domain"] for e in examples} == {"mathematics", "programming", "science", "analytical"}
     for example in examples:
         RunRequest.model_validate({k: v for k, v in example.items() if k in RunRequest.model_fields}).problem()
+
+
+def shape(value) -> object:
+    """The fields of a reply, without their values."""
+    if isinstance(value, dict):
+        return {k: shape(v) for k, v in value.items() if v is not None}
+    if isinstance(value, list):
+        return [shape(value[0])] if value else []
+    return None
+
+
+def test_the_dashboard_is_tested_against_current_replies(client, request):
+    """The dashboard's tests read replies stored in its resources. They have to look like what the API sends today.
+
+    After a change of the API: GENII_WRITE_REPLIES=1 pytest tests/test_api.py -k current_replies
+    """
+    record = finished(client)
+    run, first, second = record["id"], *(i["candidate_id"] for i in record["nodes"][record["root_id"]]["iterations"])
+    replies = {
+        "record": record,
+        "graph": client.get(f"/v1/runs/{run}/graph").json(),
+        "comparison": client.get(f"/v1/runs/{run}/compare", params={"a": first, "b": second}).json(),
+        "runs": client.get("/v1/runs").json(),
+        "status": client.get("/v1/status").json(),
+        "memory": client.get("/v1/memory", params={"q": "how many theatre tickets for adults"}).json(),
+        "events": client.get(f"/v1/runs/{run}/events").text,
+    }
+    folder = request.path.parents[1] / "dashboard" / "src" / "test" / "resources"
+    if os.environ.get("GENII_WRITE_REPLIES"):
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "replies.json").write_text(json.dumps(replies, indent=1) + "\n", encoding="utf-8")
+    stored = json.loads((folder / "replies.json").read_text(encoding="utf-8"))
+    for name in ("graph", "comparison", "runs", "status", "memory"):
+        assert shape(stored[name]) == shape(replies[name]), name
+    assert stored["record"].keys() == record.keys()

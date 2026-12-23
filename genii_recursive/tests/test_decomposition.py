@@ -47,7 +47,7 @@ async def test_parts_wait_for_what_they_need_and_run_together_otherwise():
 
 async def test_what_depends_on_a_failure_is_skipped():
     graph = DependencyGraph(["a", "b", "c"], [("a", "b")])
-    skipped = []
+    skipped: list = []
 
     async def solve(key: str) -> bool:
         return key != "a"

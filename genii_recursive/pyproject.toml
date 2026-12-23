@@ -69,3 +69,5 @@ disallow_untyped_defs = true
 [[tool.mypy.overrides]]
 module = "genii_recursive.tests.*"
 disallow_untyped_defs = false
+# The tests pass stand-ins for models and look into results without asking first whether they are there.
+disable_error_code = ["dict-item", "union-attr", "attr-defined", "arg-type"]

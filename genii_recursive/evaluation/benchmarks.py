@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import json
 import platform
+import re
 import time
 from collections import Counter
 from collections.abc import Callable
@@ -50,9 +51,10 @@ REVIEW = (
     "You are given a problem and the solution you wrote for it. Read the solution again step by step and look for mistakes. "
     "Then write the complete solution once more, corrected where needed."
 )
+HOW_SURE = "How likely is it that the proposed answer is correct? Reply with a percentage only, such as 35%."
 CONFIDENCE = (
-    "You are given a problem and an answer. How likely is it that the answer is right? "
-    "Reply with one whole number from 0 to 100 and nothing else."
+    "You estimate whether answers to problems are correct. You do not solve the problem and do not repeat the answer. "
+    "Reply with a percentage from 0% (certainly wrong) to 100% (certainly right) and nothing else."
 )
 
 
@@ -368,10 +370,11 @@ class Benchmark:
         """What the model says when asked how sure it is. The only confidence a system without checks has. Not charged."""
         if answer is None:
             return 0.0
-        request = GenerationRequest.ask(CONFIDENCE, f"{asked}\n\nAnswer: {answer}", max_tokens=8)
+        request = GenerationRequest.ask(CONFIDENCE, f"{asked}\n\nProposed answer: {answer}\n\n{HOW_SURE}", max_tokens=8)
         reply = await context.generate("generator", "confidence", request, "root")
-        digits = "".join(c for c in reply.text.split("%")[0] if c.isdigit())[:3]
-        return min(100, int(digits)) / 100 if digits else None
+        # Only a percentage counts. A model that repeats its answer instead has not said how sure it is.
+        found = re.search(r"(\d{1,3})(?:\.\d+)?\s*%", reply.text)
+        return min(100, int(found[1])) / 100 if found else None
 
     # Learning from the training problems
 

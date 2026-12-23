@@ -101,7 +101,7 @@ async def test_branches_run_side_by_side_and_weak_ones_are_pruned(make_engine, s
     engine = make_engine(generator, other())
     profile = Profile(name="parallel", representation=False, hypotheses=False, decomposition=False, memory=False,
                       strategies=["direct", "program", "equations"], max_iterations=0)  # fmt: skip
-    events = []
+    events: list = []
     record = await engine.solve(TICKETS, profile=profile, listener=events.append)
     states = {b.strategy: b.state for b in record.root.branches}
     assert record.synthesis.answer == "100"
@@ -115,7 +115,7 @@ async def test_branches_run_side_by_side_and_weak_ones_are_pruned(make_engine, s
 
 async def test_every_event_comes_from_work_that_was_done(make_engine):
     """The dashboard draws these events. Each must have a record behind it."""
-    events = []
+    events: list = []
     engine = make_engine(Script(direct=WRONG, improvement=RIGHT), other())
     record = await engine.solve(TICKETS, profile=RECURSIVE, listener=events.append)
     candidates = {c.id for c in record.root.candidates}
