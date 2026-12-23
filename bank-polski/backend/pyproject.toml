@@ -1,0 +1,33 @@
+[project]
+name = "bankpolski"
+version = "1.0.0"
+description = "Bank Polski - core banking and financial management system"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115", "uvicorn[standard]>=0.32", "psycopg[binary,pool]>=3.2", "redis>=5", "argon2-cffi>=23.1",
+  "cryptography>=43", "numpy>=2", "pandas>=2.2", "prometheus-client>=0.21", "pydantic>=2.9", "pydantic-settings>=2.6",
+  "tzdata>=2025.1", "email-validator>=2.2",
+]
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov>=5", "pytest-xdist>=3.6", "httpx>=0.27", "ruff>=0.8"]
+[project.scripts]
+bankpolski = "bankpolski.cli:main"
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+[tool.setuptools.packages.find]
+include = ["bankpolski*"]
+[tool.setuptools.package-data]
+bankpolski = ["migrations/*.sql"]
+[tool.ruff]
+line-length = 140
+target-version = "py312"
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+ignore = ["B008", "S101", "S311", "E501", "S608"]   # B008: FastAPI Depends(); S311: random only used for synthetic data
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106", "S314", "S603"]
+"bankpolski/seed.py" = ["S105"]   # the published password of synthetic users
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
