@@ -364,19 +364,11 @@ def programs() -> list[Task]:
         examples = [Example(call=f"{name}({a})", expected=_run_reference(source, name, a)) for a in shown]
         kept = [Example(call=f"{name}({a})", expected=_run_reference(source, name, a)) for a in hidden]
         listed = "\n".join(f"{e.call} -> {e.expected}" for e in examples)
-        inside = ", ".join("xyz"[i] for i in range(_arity(shown[0])))
+        inside = source.split("(", 1)[1].split(")", 1)[0]
         text = f"Write a Python function `{name}({inside})` that {purpose}.\n\nExamples:\n{listed}"
         problem = Problem(text=text, domain=Domain.PROGRAMMING, answer_kind=AnswerKind.CODE, examples=examples)
         tasks.append(Task(id=f"program/{name}", family=name, domain=Domain.PROGRAMMING, problem=problem, truth=source, hidden=kept))
     return tasks
-
-
-def _arity(arguments: str) -> int:
-    import ast
-
-    call = ast.parse(f"f({arguments})", mode="eval").body
-    assert isinstance(call, ast.Call)
-    return len(call.args)
 
 
 SEEN: dict[Domain, list[Family]] = {
