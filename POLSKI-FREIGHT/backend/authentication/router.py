@@ -277,7 +277,9 @@ def mfa_setup(me: Me) -> MfaSetup:
         raise ApiError(409, "mfa_already_enabled")
     secret = pyotp.random_base32()
     me.user.mfa_secret = encrypt(secret.encode())
-    return MfaSetup(secret=secret, otpauth_uri=pyotp.TOTP(secret).provisioning_uri(me.user.email, "POLSKI FREIGHT"))
+    return MfaSetup(
+        secret=secret, otpauth_uri=pyotp.TOTP(secret).provisioning_uri(me.user.email, issuer_name="POLSKI FREIGHT")
+    )
 
 
 @router.post("/mfa/enable", status_code=204)

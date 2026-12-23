@@ -389,7 +389,7 @@ def cancel(
 @router.get("/shipments/{shipment_id}/tracking")
 def tracking(shipment_id: uuid.UUID, db: Db, me: Principal = require("shipments:read")) -> Tracking:
     s = get_visible(db, shipment_id, me)
-    return track(db, s, full=me.company.id == s.carrier_id)
+    return track(db, s, "carrier" if me.company.id == s.carrier_id else "customer")
 
 
 @router.get("/public/track/{reference}", tags=["public"])

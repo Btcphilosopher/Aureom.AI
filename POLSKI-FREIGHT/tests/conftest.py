@@ -5,6 +5,8 @@ PF_TEST_DATABASE_URL and PF_REDIS_URL to point elsewhere.
 """
 
 import datetime as dt
+import hashlib
+import hmac
 import os
 import socket
 import subprocess
@@ -109,7 +111,7 @@ class Actor:
     def call(self, method: str, path: str, expect: int, **kwargs):
         response = self.client.request(method, API + path, headers=self.headers, **kwargs)
         assert response.status_code == expect, f"{method} {path}: {response.status_code} {response.text}"
-        is_json = response.headers.get("content-type", "").startswith("application/json")
+        is_json = response.content and response.headers.get("content-type", "").startswith("application/json")
         return response.json() if is_json else response.content
 
     def get(self, path: str, expect: int = 200, **params):
@@ -239,3 +241,7 @@ def contract(cargo):
 
 
 PDF = b"%PDF-1.4 signed proof of delivery"
+
+
+def sign(secret: str, body: bytes) -> dict[str, str]:
+    return {"X-Signature": hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()}

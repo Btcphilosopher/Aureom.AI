@@ -2,7 +2,7 @@
 
 import contextlib
 import datetime as dt
-from typing import Any
+from typing import Any, Literal
 
 from geoalchemy2.shape import to_shape
 from pydantic import AwareDatetime, BaseModel, Field
@@ -123,8 +123,12 @@ def _refresh_eta(shipment: Shipment, p: PositionIn) -> None:
         shipment.eta = p.recorded_at + dt.timedelta(minutes=remaining(shipment, p.lat, p.lon)["total_minutes"])
 
 
-def track(db: Session, shipment: Shipment, *, full: bool) -> Tracking:
-    """`full` is for the carrier; everyone else sees what the carrier's sharing setting allows."""
+def track(db: Session, shipment: Shipment, viewer: Literal["carrier", "customer", "public"]) -> Tracking:
+    """The carrier sees everything, the customer what the carrier's sharing setting allows.
+
+    A public link can be forwarded to anyone, so it never shows more than an approximate position.
+    """
+    full = viewer == "carrier"
     route = db.scalar(select(Route).where(Route.shipment_id == shipment.id))
     planned = []
     if route:
@@ -184,7 +188,7 @@ def track(db: Session, shipment: Shipment, *, full: bool) -> Tracking:
         result.unexpected_stops = _stops(rows, shipment)
     elif shipment.status in UNDER_WAY:
         # After delivery the customer has no further need for the vehicle's whereabouts.
-        exact = sharing == LocationSharing.exact
+        exact = sharing == LocationSharing.exact and viewer == "customer"
         digits = 5 if exact else 1  # one decimal is roughly ten kilometres
         result.position = Position(
             lat=round(lat, digits),
@@ -250,7 +254,7 @@ def public_view(db: Session, reference: str, lang: str) -> PublicTracking | None
     )
     if shipment is None:
         return None
-    t = track(db, shipment, full=False)
+    t = track(db, shipment, "public")
     listing = shipment.listing
     events = db.execute(
         select(ShipmentEvent.status, ShipmentEvent.created_at)

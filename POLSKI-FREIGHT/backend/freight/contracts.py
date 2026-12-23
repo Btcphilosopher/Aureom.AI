@@ -225,7 +225,7 @@ def conclude(
         db, shipment, ShipmentStatus.contract_accepted, actor, data={"contract": contract.reference, "basis": basis}
     )
     category = "domestic" if listing.origin.country == listing.destination.country else "international"
-    fee = accrue_commission(db, contract, carrier, category)
+    accrue_commission(db, contract, carrier, category)
     audit(
         db,
         actor,
@@ -238,7 +238,6 @@ def conclude(
         basis=basis,
         shipper=listing.company_id,
         carrier=carrier.id,
-        commission=fee.amount,
     )
     for company_id in (listing.company_id, carrier.id):
         notify(db, company_id, "contract_concluded", contract=contract.reference, shipment=shipment.reference)

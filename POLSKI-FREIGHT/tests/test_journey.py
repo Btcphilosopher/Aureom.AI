@@ -4,14 +4,7 @@ import datetime as dt
 import json
 
 from backend.core.config import settings
-from tests.conftest import API, PASSWORD, PDF, Actor, hours
-
-
-def sign(secret: str, body: bytes) -> dict[str, str]:
-    import hashlib
-    import hmac
-
-    return {"X-Signature": hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()}
+from tests.conftest import API, PASSWORD, PDF, Actor, hours, sign
 
 
 def test_manufacturer_to_reconciled_payment(client, admin, new_company, fleet, cargo):
