@@ -1,0 +1,28 @@
+{
+ "models": {
+  "generator": "qwen3-1.7b",
+  "critic": "llama3.2-3b",
+  "verifier": "llama3.2-3b"
+ },
+ "train_per_domain": 5,
+ "test_per_domain": 6,
+ "systems": [
+  "single",
+  "multi_pass",
+  "vote",
+  "recursive",
+  "parallel",
+  "full"
+ ],
+ "seed": 2026,
+ "cycles": 3,
+ "budget": {
+  "max_model_calls": 40,
+  "max_tokens": 14000,
+  "max_seconds": 86400.0,
+  "max_tool_runs": 200
+ },
+ "samples": 4,
+ "machine": "x86_64, Linux",
+ "started": "2026-12-23 15:39:50 UTC"
+}
