@@ -1,0 +1,24 @@
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["android"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "C4", "SIM", "RUF"]
+ignore = [
+    "B008",   # FastAPI declares dependencies in default arguments
+    "E501",   # the formatter decides line breaks; long strings stay whole
+    "RUF001", "RUF002", "RUF003",  # Polish text and typographic signs are intended
+    "E731",   # short local lambdas
+    "RUF012", # Pydantic copies mutable field defaults per instance
+]
+
+[tool.ruff.lint.isort]
+split-on-trailing-comma = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff.lint.per-file-ignores]
+"database/seed.py" = ["F405"]  # models are imported wholesale
