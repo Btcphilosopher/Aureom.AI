@@ -17,12 +17,16 @@ n <- length(unique(runs$task))
 out <- c("# Statistical analysis", "", paste0("Written by `r/analyse.R` from ", n, " problems, each solved by every system."), "")
 
 accuracy <- accuracy_of(runs)
-out <- c(out, "## Accuracy", "", "Intervals are 95% credible intervals under a flat prior.", "", markdown(data.frame(
+out <- c(out, "## Accuracy", "", "Intervals are 95% Wilson intervals.", "", markdown(data.frame(
   System = NAMES[accuracy$system], Right = paste0(accuracy$right, " of ", accuracy$problems), Accuracy = percent(accuracy$accuracy),
   Interval = paste0(percent(accuracy$low), " to ", percent(accuracy$high)), `Tokens each` = formatC(accuracy$tokens, format = "d", big.mark = ","),
   check.names = FALSE)))
 figure(folder, "accuracy", 6.4, 3.4, draw_accuracy(accuracy))
 figure(folder, "cost", 6.4, 3.8, draw_cost(accuracy))
+
+if (all(c("domain", "held_out") %in% names(runs))) {
+  out <- c(out, "## By kind of problem", "", "Programming tasks have no kinds, so each of them counts as new or seen by itself.", "", markdown(accuracy_by_group(runs)))
+}
 
 if ("single" %in% runs$system && length(unique(runs$system)) > 1) {
   tests <- compare_systems(runs)

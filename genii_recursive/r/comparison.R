@@ -20,15 +20,30 @@ compare_systems <- function(runs) {
   result
 }
 
+# An interval of a share that stays sensible with few problems, and near 0 and 1.
+wilson <- function(k, n) as.vector(prop.test(k, n, correct = FALSE)$conf.int)
+
+# Accuracy by domain, and for kinds of problems that did or did not occur in training.
+accuracy_by_group <- function(runs) {
+  systems <- intersect(names(NAMES), unique(runs$system))
+  domains <- sort(unique(runs$domain))
+  cells <- sapply(systems, function(s) {
+    mine <- runs[runs$system == s, ]
+    share <- function(rows) if (any(rows)) paste0(percent(mean(mine$right[rows])), " of ", sum(rows)) else "-"
+    c(sapply(domains, function(d) share(mine$domain == d)), `Kinds seen in training` = share(mine$held_out == 0),
+      `New kinds` = share(mine$held_out == 1))
+  })
+  data.frame(System = NAMES[systems], t(cells), check.names = FALSE)
+}
+
 accuracy_of <- function(runs) {
   right <- wide(runs, "right")
   tokens <- wide(runs, "tokens")
   do.call(rbind, lapply(colnames(right), function(s) {
     n <- nrow(right)
     k <- sum(right[, s])
-    # Beta(1, 1) prior: the interval stays sensible with few problems and near 0 or 1.
-    data.frame(system = s, problems = n, right = k, accuracy = k / n, low = qbeta(0.025, k + 1, n - k + 1),
-               high = qbeta(0.975, k + 1, n - k + 1), tokens = mean(tokens[, s]))
+    range <- wilson(k, n)
+    data.frame(system = s, problems = n, right = k, accuracy = k / n, low = range[1], high = range[2], tokens = mean(tokens[, s]))
   }))
 }
 

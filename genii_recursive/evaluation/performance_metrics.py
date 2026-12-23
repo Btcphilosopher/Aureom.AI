@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import csv
 import json
-import random
 from collections import defaultdict
 from collections.abc import Callable, Sequence
+from math import sqrt
 from pathlib import Path
 from statistics import mean
 from typing import Any
@@ -65,13 +65,13 @@ class CycleResult(BaseModel):
     extra_tokens: float
 
 
-def bootstrap(values: Sequence[float], rounds: int = 4000, seed: int = 0) -> tuple[float, float]:
-    """A 95% interval of the mean, by drawing problems with replacement."""
-    if not values:
-        return 0.0, 0.0
-    generator = random.Random(seed)
-    means = sorted(mean(generator.choices(values, k=len(values))) for _ in range(rounds))
-    return means[int(0.025 * rounds)], means[int(0.975 * rounds) - 1]
+def wilson(right: int, n: int) -> tuple[float, float]:
+    """A 95% interval of a share. Unlike the usual one it stays sensible with few problems, and near 0 and 1."""
+    if not n:
+        return 0.0, 1.0
+    z, p = 1.96, right / n
+    middle, half = p + z * z / (2 * n), z * sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    return max(0.0, (middle - half) / (1 + z * z / n)), min(1.0, (middle + half) / (1 + z * z / n))
 
 
 def sign_test(repaired: int, lost: int) -> float:
@@ -103,7 +103,7 @@ def by_system(rows: list[Row]) -> list[SystemResult]:
         if not mine:
             continue
         right = sum(r.right for r in mine)
-        low, high = bootstrap([float(r.right) for r in mine])
+        low, high = wilson(right, len(mine))
         repaired = sum(r.right and not baseline[r.task] for r in mine) if baseline else 0
         lost = sum(baseline[r.task] and not r.right for r in mine) if baseline else 0
         errors = sum(not v for v in baseline.values())
