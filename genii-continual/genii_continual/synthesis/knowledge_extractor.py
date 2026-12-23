@@ -249,4 +249,33 @@ class KnowledgeExtractor:
                     kind = "entity" if f.semantic_type == "categorical" else "literal"
                     relation = "is_a" if attribute in {"is_a", "category", "type", "class"} else attribute
                     claims.append(Claim(subject, relation, str(value).strip(), kind, confidence=0.85, **base))
-        return claims
+        return self._entity_level(claims)
+
+    @staticmethod
+    def _entity_level(claims: list[Claim], max_varying: float = 0.1) -> list[Claim]:
+        """Keep only attributes of the entity itself.
+
+        When the entity column repeats (a table of tests or observations of each material), a column whose value
+        changes between rows of the same entity is a measurement, not a property: 'Nickel length 2.52 m' from one
+        beam test would contradict the next test. Such columns are left to statistical discovery; columns that are
+        constant for every entity (a material's category) are kept once per entity."""
+        groups: dict[tuple[str, str], list[Claim]] = {}
+        for c in claims:
+            groups.setdefault((normalise_name(c.subject), c.relation), []).append(c)
+        repeated: dict[str, int] = {}
+        varying: dict[str, int] = {}
+        for (_, relation), members in groups.items():
+            if len(members) < 2:
+                continue
+            repeated[relation] = repeated.get(relation, 0) + 1
+            values = {m.value_num if m.value_num is not None else normalise_name(m.object) for m in members}
+            if len(values) > 1:
+                varying[relation] = varying.get(relation, 0) + 1
+        measurement = {r for r, n in repeated.items() if varying.get(r, 0) / n > max_varying}
+        out: list[Claim] = []
+        for (_, relation), members in groups.items():
+            if relation in measurement:
+                continue
+            values = {m.value_num if m.value_num is not None else normalise_name(m.object) for m in members}
+            out.extend(members if len(values) > 1 else members[:1])
+        return out

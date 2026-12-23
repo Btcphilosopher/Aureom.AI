@@ -52,7 +52,7 @@ UNIT_SUFFIXES = {
     "gpa": "GPa", "mpa": "MPa", "kpa": "kPa", "pa": "Pa", "bar": "bar", "atm": "atm", "m_s": "m/s", "km_h": "km/h",
     "kg": "kg", "g": "g", "mg": "mg", "m": "m", "cm": "cm", "mm": "mm", "km": "km", "s": "s", "ms": "ms", "min": "min",
     "h": "h", "hz": "Hz", "khz": "kHz", "j": "J", "kj": "kJ", "mj": "MJ", "w": "W", "kw": "kW", "mw": "MW",
-    "pct": "%", "percent": "%", "j_kgk": None, "j_kg_k": None, "ev": "eV", "v": "V", "a": "A", "n": "N",
+    "pct": "%", "percent": "%", "j_kgk": None, "j_kg_k": None, "ev": "eV", "v": "V", "a": "A", "n": "N", "kn": "kN",
 }
 
 

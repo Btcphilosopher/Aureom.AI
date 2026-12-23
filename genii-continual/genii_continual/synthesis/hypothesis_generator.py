@@ -19,7 +19,7 @@ from sqlalchemy import select
 from ..common.hashing import sha256_json
 from ..common.ids import utcnow
 from ..common.text import normalise_name
-from ..infrastructure.database import Database, HypothesisRow, KGClaimRow, KGNodeRow
+from ..infrastructure.database import Database, HypothesisRow, KGClaimRow, KGEdgeRow, KGNodeRow
 from ..memory.knowledge_graph import KnowledgeGraph, Status
 from .relationship_discovery import Relationship, granger_test
 
@@ -70,19 +70,30 @@ def knowledge_gaps(db: Database, min_peer_share: float = 0.6, min_peers: int = 4
         nodes = {n.id: n for n in s.execute(select(KGNodeRow)).scalars()}
         claims = [c for c in s.execute(select(KGClaimRow).where(KGClaimRow.status.in_(
             list(Status.ESTABLISHED | {Status.CONTESTED})))).scalars() if c.canonical_value is not None]
+        is_a = [(e.src_id, e.dst_id) for e in s.execute(select(KGEdgeRow).where(
+            KGEdgeRow.rel_type == "is_a", KGEdgeRow.status.not_in([Status.REJECTED, Status.SYNTHETIC]))).scalars()]
     values: dict[str, dict[str, float]] = {}
     units_of: dict[str, str | None] = {}
     for c in claims:
         values.setdefault(c.node_id, {}).setdefault(c.attribute, c.canonical_value)
         units_of[c.attribute] = c.canonical_unit
+    # Peers are entities of the same class (is_a); entities with no recorded class are compared within the
+    # domain of the dataset that introduced them. An alloy is never compared with elements this way.
+    classes: dict[str, set[str]] = {}
+    for src, dst in is_a:
+        classes.setdefault(src, set()).add(dst)
     by_group: dict[str, list[str]] = {}
     for node_id in values:
         node = nodes.get(node_id)
         if node is not None and node.concept in NON_ENTITY_CONCEPTS:
             continue
+        if classes.get(node_id):
+            for cls in classes[node_id]:
+                by_group.setdefault("class:" + cls, []).append(node_id)
+            continue
         group = node.attributes_json.get("dataset_group") if node else None
         group = group or (node.datasets_json[0] if node and node.datasets_json else "all")
-        by_group.setdefault(group, []).append(node_id)
+        by_group.setdefault("domain:" + group, []).append(node_id)
     gaps: list[Hypothesis] = []
     for group, members in by_group.items():
         if len(members) < min_peers:

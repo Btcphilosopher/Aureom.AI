@@ -53,8 +53,9 @@ class SynthesisResult:
 class KnowledgeSynthesiser:
     def __init__(self, kg: KnowledgeGraph, extractor: KnowledgeExtractor, resolver: EntityResolver,
                  hypotheses: HypothesisStore, correlation_min: float = 0.6, mi_min: float = 0.25,
-                 alpha: float = 0.01, granger_max_lag: int = 4) -> None:
+                 alpha: float = 0.01, granger_max_lag: int = 4, max_relationships: int = 40) -> None:
         self.kg = kg
+        self.max_relationships = max_relationships
         self.extractor = extractor
         self.resolver = resolver
         self.hypotheses = hypotheses
@@ -168,13 +169,18 @@ class KnowledgeSynthesiser:
             return variable_nodes[name]
 
         corr = correlations(matrix, names, self.alpha, min_abs=0.3)
+        if len(corr) > self.max_relationships:
+            # Wide tables (spectra, embeddings) correlate almost everywhere; keep the strongest associations so the
+            # graph records structure rather than every pair.
+            corr = sorted(corr, key=lambda r: -abs(r.strength))[: self.max_relationships]
         categorical = {f.name: np.asarray(table.column(f.name).to_pylist(), dtype=object).astype(str)
                        for f in schema.fields if f.semantic_type == "categorical" and f.name in table.column_names
                        and not f.name.startswith("_")}
         mi_input = {**{n: matrix[:, i] for i, n in enumerate(names)}, **categorical} if categorical else {}
         mi = mutual_information(mi_input, self.alpha, self.mi_min) if len(categorical) and len(mi_input) > 1 else []
         granger = granger_relationships({n: matrix[:, i] for i, n in enumerate(names)}, self.granger_max_lag,
-                                        self.alpha) if ordered and len(matrix) >= 30 else []
+                                        self.alpha) if ordered and len(matrix) >= 30 and len(names) <= 16 else []
+        granger = sorted(granger, key=lambda r: r.p_value)[: self.max_relationships]
         granger_pairs = {frozenset((g.a, g.b)) for g in granger}
         with self.kg.batch():
             for rel in corr + mi:
