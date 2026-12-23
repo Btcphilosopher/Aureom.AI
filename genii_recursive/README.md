@@ -19,8 +19,8 @@ $ genii-recursive solve examples/mathematics_tickets.json
 
 ## Does recursion help?
 
-A little, at a high price, and not beyond doubt. This was measured with two small models on 24 problems that every system solved
-under the same limit of 14,000 tokens. Qwen3-1.7B wrote the answers and Llama-3.2-3B criticised and verified them.
+A little, at a high price, and not beyond doubt. This was measured with two small models on 24 problems, the same for every system,
+with a limit of 14,000 tokens for each. Qwen3-1.7B wrote the answers and Llama-3.2-3B criticised and verified them.
 
 | System | Solved | 95% interval | Reasoning (18) | Programs (6) | Tokens each |
 |---|---|---|---|---|---|
@@ -39,8 +39,9 @@ under the same limit of 14,000 tokens. Qwen3-1.7B wrote the answers and Llama-3.
 - **A majority vote does nearly as well for less than a quarter of the tokens.** On reasoning problems it was ahead. The full system
   was ahead on programs, which can be tested but not put to a vote.
 - **The first cycle is the useful one.** For C it raised the solved problems from 12 to 15, the second to 16, and the third
-  lost one. For E the cycles changed nothing in the end: it had 17 before the first cycle and 17 after the last. Its gain came
-  from trying several approaches and choosing among them.
+  lost one. For E the cycles changed nothing in the end: it had 17 before the first cycle and 17 after the last. So its lead does
+  not come from recursion. D tries several approaches too and reached 13. E also has memory and strategies learned in
+  training, but between the two the first answers differ on only eight problems, six in favour of E, and that can be chance.
 - **Revision without a check from outside hardly helps.** B rewrote its answer 54 times and repaired one.
 - **Refusing bad revisions matters more than writing them.** In C and E, 8 of 50 rewrites repaired a wrong answer, and 12 of 56
   broke a right one. Of those 12, 11 were refused.
@@ -182,8 +183,8 @@ The API listens on your own computer only. For any other address it requires a t
 | E | `full` | Everything, with strategies and confidence learned on training problems |
 
 Problems are generated from a seed, or are programming tasks with hidden tests. Training and test problems do not
-overlap, and half of the test problems belong to kinds that do not occur in training. Systems share their first attempts, so differences come from
-what they do next and not from luck. An interrupted benchmark continues where it stopped, and a larger `--test` adds
+overlap, and half of the test problems belong to kinds that do not occur in training. A to D share their first attempts, so differences between them
+come from what they do next and not from luck. E writes its own, because examples from memory change what the model is asked. An interrupted benchmark continues where it stopped, and a larger `--test` adds
 problems to a finished one.
 
 ```bash
