@@ -1,0 +1,240 @@
+# GENII-CONTINUAL configuration.
+# Every value can be overridden with an environment variable: GENII_CONTINUAL__<SECTION>__<KEY>=value
+# (double underscores separate levels), e.g. GENII_CONTINUAL__CYCLE__MODE=accelerated.
+# Paths are relative to the directory of this file unless absolute; {workspace} expands to the workspace path.
+
+workspace: ../workspace            # GENII_CONTINUAL_HOME overrides
+seed: 20261223
+
+database:
+  url: "sqlite:///{workspace}/genii_continual.db"   # postgresql+psycopg://user:pass@host/db for production
+  echo: false
+
+storage:
+  object_store:
+    kind: local                    # local | s3
+    bucket: null                   # s3 only
+    endpoint_url: null             # s3 only (MinIO, R2, ...)
+    prefix: genii-continual
+  archive_codec: zstd              # immutable raw archive codec: zstd | lz4 | brotli | none
+  archive_level: 19
+  chunking:                        # content-defined chunking for cross-version deduplication
+    enabled: true
+    min_size: 2048
+    avg_size: 8192
+    max_size: 65536
+  vector_backend: numpy            # numpy | ivfpq | faiss | qdrant
+  qdrant_url: null
+  graph_backend: sql               # sql | neo4j (neo4j mirrors every update; SQL stays the system of record)
+  neo4j:
+    uri: bolt://localhost:7687
+    user: neo4j
+    password_env: GENII_NEO4J_PASSWORD
+
+sources:
+  - name: inbox
+    kind: directory
+    path: "{workspace}/inbox"
+    recursive: true
+  # - name: sensors
+  #   kind: jsonl_stream            # follows a growing JSON-lines file
+  #   path: /var/data/sensors.jsonl
+  # - name: catalogue
+  #   kind: http                    # polls a JSON API with cursor pagination
+  #   url: https://api.example.com/items
+  #   items_path: data
+  #   cursor_param: after
+  #   cursor_field: id
+  # - name: warehouse
+  #   kind: sql
+  #   url: postgresql+psycopg://reader@db/warehouse
+  #   tables: [measurements]
+  #   incremental_column: updated_at
+  # - name: vectors
+  #   kind: qdrant
+  #   url: http://localhost:6333
+  #   collection: documents
+
+cycle:
+  mode: realtime                   # realtime: follows the wall clock | accelerated: time_scale x faster | continuous: back to back
+  time_scale: 1.0                  # accelerated only; 1440 runs a 24-hour cycle in one minute
+  timezone: UTC
+  dynamic_allocation: true         # re-plan stage windows from measured workload and throughput
+  allow_early_start: true          # start the next stage when the previous finishes early
+  min_window_fraction: 0.25        # a stage never gets less than this share of its configured window
+  idle_poll_seconds: 5
+  stages:
+    ingestion:            { start: "00:00", end: "03:00" }
+    compression:          { start: "03:00", end: "06:00" }
+    synthesis:            { start: "06:00", end: "09:00" }
+    training:             { start: "09:00", end: "13:00" }
+    relearning:           { start: "13:00", end: "16:00" }
+    synthetic_expansion:  { start: "16:00", end: "19:00" }
+    evaluation:           { start: "19:00", end: "22:00" }
+    consolidation:        { start: "22:00", end: "24:00" }
+
+ingestion:
+  text_chunk_chars: 700            # long documents are split into passages of about this size
+  max_records_per_dataset: 250000
+  holdout_fraction: 0.2            # records hashed into the evaluation vault, never trained on
+  near_duplicate_threshold: 0.8    # MinHash Jaccard estimate above which text records are near-duplicates
+  minhash_permutations: 128
+  missing_value_alert: 0.3         # report columns missing more than this fraction
+  max_file_mb: 2048
+  image_thumbnail: 16              # images are summarised as an NxN grey thumbnail plus colour statistics
+  stream_batch_size: 500
+
+embeddings:
+  backend: hashing                 # hashing | learned | sentence_transformers
+  dim: 256
+  model_name: null                 # sentence_transformers: a local path or model id
+
+compression:
+  lossless_codecs: [zstd, lz4, brotli]
+  zstd_level: 19
+  train_zstd_dictionary: true
+  semantic:
+    enabled: true
+    similarity_threshold: 0.72     # cosine similarity for grouping records into one concept
+    min_cluster_size: 2
+  statistical:
+    enabled: true
+    backend: numpy                 # numpy | jax
+    pca_variance: 0.95
+    redundancy_correlation: 0.98
+    sparse_atoms: 16
+    max_rows: 50000
+  neural:
+    enabled: true
+    kind: vae                      # ae | vae | vq
+    latent_dim: 8
+    epochs: 80
+    codebook_size: 64
+  product_quantisation:
+    subspaces: 8
+    centroids: 32
+  knowledge:
+    enabled: true
+    embedding_dim: 32
+    epochs: 150
+
+synthesis:
+  entity_resolution_threshold: 0.9
+  correlation_min: 0.6
+  mutual_information_min: 0.25
+  significance_alpha: 0.01
+  granger_max_lag: 4
+  corroboration_sources: 2         # independent sources needed to mark a claim corroborated
+  numeric_tolerance: 0.02          # relative tolerance for agreeing numeric claims after unit conversion
+  ontology:                        # canonical attribute -> synonyms; extend for your domains
+    temperature: [temp, temperature_c, temperature_k, temperature_f, temp_c]
+    boiling_point: [boils_at, boiling_temperature, bp]
+    melting_point: [melts_at, melting_temperature, mp]
+    density: [rho, mass_density, density_kg_m3, density_g_cm3]
+    pressure: [press, pressure_pa, pressure_kpa, pressure_bar]
+    youngs_modulus: [elastic_modulus, e_modulus, youngs_modulus_gpa]
+    thermal_conductivity: [conductivity, k_thermal, thermal_conductivity_w_mk]
+    speed: [velocity, speed_m_s]
+    mass: [weight_kg, mass_kg]
+    is_a: [type_of, kind_of, instance_of]
+    causes: [leads_to, results_in, produces, drives]
+    part_of: [component_of, belongs_to, member_of]
+
+learning:
+  model:
+    adapter: genii_specialist      # genii_specialist | huggingface | genii_remote
+    d_model: 128
+    n_layers: 3
+    n_heads: 4
+    d_ff: 384
+    context: 128
+    dropout: 0.05
+    moe_experts: 0                 # > 0 replaces feed-forward blocks with a top-k mixture of experts
+    moe_top_k: 2
+    attention: full                # full | local | strided (sparse attention)
+    attention_window: 32
+    hf_model_path: null            # huggingface: local directory of a causal LM
+    hf_lora_targets: [q_proj, v_proj, c_attn]
+    remote_url: null               # genii_remote: GENII platform endpoint (POST {operation, payload})
+    remote_token_env: GENII_PLATFORM_TOKEN
+  strategies: [replay, ewc, lwf, curriculum]   # also: lora, distillation, online, naive
+  lora:
+    rank: 8
+    alpha: 16
+    merge_on_consolidation: true
+  steps_per_task: 240
+  relearning_steps: 160
+  batch_size: 24
+  learning_rate: 0.002
+  weight_decay: 0.01
+  warmup_steps: 20
+  replay:
+    capacity: 3000
+    ratio: 0.4                     # share of each training batch drawn from the replay buffer
+    priority_exponent: 0.6         # importance sampling: P(i) ~ priority^exponent
+  ewc:
+    lambda: 40.0
+    fisher_samples: 96
+    online_gamma: 0.9
+  lwf:
+    temperature: 2.0
+    weight: 0.5
+  distillation:
+    temperature: 2.0
+    weight: 0.7
+    student_d_model: 96
+  curriculum:
+    pacing: root                   # linear | root | step
+    start_fraction: 0.3
+  promotion:
+    max_task_regression: 0.03      # a candidate that loses more than this on any earlier task is rejected
+    min_objective_gain: 0.0
+    require_independent_validation: true
+
+synthetic:
+  generators: [programmatic, copula, vae, agent_based]   # also: gan, diffusion, transformer
+  per_dataset: 120
+  max_training_fraction: 0.2       # synthetic examples never exceed this share of a training mix
+  min_distance_to_record: 0.02     # closer than this (normalised) to a real record counts as copying
+  drift_alpha: 0.001
+  min_coverage: 0.3
+  use_hypotheses_in_training: false
+
+objective:                         # J = alpha*I + beta*G + gamma*R + delta*E - lambda*F - mu*C
+  alpha: 1.0
+  beta: 1.0
+  gamma: 0.5
+  delta: 1.0
+  lambda: 2.0
+  mu: 0.1
+  compute_budget_seconds: 3600     # C is measured as compute seconds over this budget
+
+optimisation:
+  mixed_precision: auto            # auto | off | bf16 | fp16
+  gradient_checkpointing: false
+  gradient_accumulation: 1
+  adaptive_batch: true
+  max_batch_size: 96
+  dynamic_sampling: true
+  well_represented_loss: 0.35      # examples whose loss stays below this are skipped ...
+  respot_check_fraction: 0.1       # ... except for this share, re-checked each cycle
+  max_grad_norm: 1.0
+
+resources:
+  max_memory_fraction: 0.85        # pause work when system memory use exceeds this
+  max_cpu_threads: 0               # 0 = all cores
+  max_gpu_memory_fraction: 0.9
+  min_free_disk_gb: 1.0
+
+stats:
+  engine: auto                     # auto | r | python
+  rscript: Rscript
+
+distributed:
+  backend: auto                    # auto | gloo | nccl | none
+  world_size: 1
+
+api:
+  host: 127.0.0.1
+  port: 8470
+  token_env: GENII_CONTINUAL_TOKEN # when set, every request must carry "Authorization: Bearer <token>"
