@@ -17,7 +17,12 @@ $ genii-recursive solve examples/mathematics_tickets.json
   marked as not calibrated.
 - **Runs model-written programs only in a sandbox**, without network and without your files. Without a sandbox they are not run.
 
-%RESULTS%
+## Does recursion help?
+
+Not answered yet. The comparison of single-pass reasoning with recursion is still being measured, and
+[`results/qwen3-1.7b`](results/qwen3-1.7b) holds an unfinished benchmark: its training problems are complete, its test problems are
+not. The full system solved 14 of the 20 training problems, but nothing else was run on them, so this number compares nothing.
+
 
 ## Start
 
@@ -124,7 +129,9 @@ genii-recursive serve
 cd dashboard && ./gradlew run
 ```
 
-%SCREENSHOT%
+![The dashboard with a run in which a wrong answer was found and corrected](docs/dashboard.png)
+
+The picture shows a run from the test suite, in which a scripted model makes a mistake on purpose.
 
 The graph is drawn from the record of the run and from nothing else. A node is marked as working only while a model call
 for it has started and not ended. Click a node for its answer, checks, critique and the reason it was kept or refused; compare
