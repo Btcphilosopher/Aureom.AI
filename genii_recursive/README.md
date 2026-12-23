@@ -19,10 +19,39 @@ $ genii-recursive solve examples/mathematics_tickets.json
 
 ## Does recursion help?
 
-Not answered yet. The comparison of single-pass reasoning with recursion is still being measured, and
-[`results/qwen3-1.7b`](results/qwen3-1.7b) holds an unfinished benchmark: its training problems are complete, its test problems are
-not. The full system solved 14 of the 20 training problems, but nothing else was run on them, so this number compares nothing.
+A little, at a high price, and not beyond doubt. This was measured with two small models on 24 problems that every system solved
+under the same limit of 14,000 tokens. Qwen3-1.7B wrote the answers and Llama-3.2-3B criticised and verified them.
 
+| System | Solved | 95% interval | Reasoning (18) | Programs (6) | Tokens each |
+|---|---|---|---|---|---|
+| A single pass | 12 of 24 | 31% to 69% | 10 | 2 | 386 |
+| B self-revision | 13 of 24 | 35% to 72% | 11 | 2 | 1,825 |
+| V majority vote | 16 of 24 | 47% to 82% | 14 | 2 (no vote possible) | 1,713 |
+| C recursive | 15 of 24 | 43% to 79% | 13 | 2 | 3,850 |
+| D parallel | 13 of 24 | 35% to 72% | 10 | 3 | 1,830 |
+| E full | 17 of 24 | 51% to 85% | 12 | 5 | 7,555 |
+
+![What the accuracy costs](results/qwen3-1.7b/figures/cost.png)
+
+- **No difference is proven.** The full system solved seven problems that the single pass missed, and missed two that it solved. With
+  so few problems this can be chance (p = 0.18, and 0.90 after correction for testing several systems). About 80 problems would
+  be needed to confirm a difference of this size.
+- **A majority vote does nearly as well for less than a quarter of the tokens.** On reasoning problems it was ahead. The full system
+  was ahead on programs, which can be tested but not put to a vote.
+- **The first cycle is the useful one.** For C it raised the solved problems from 12 to 15, the second to 16, and the third
+  lost one. For E the cycles changed nothing in the end: it had 17 before the first cycle and 17 after the last. Its gain came
+  from trying several approaches and choosing among them.
+- **Revision without a check from outside hardly helps.** B rewrote its answer 54 times and repaired one.
+- **Refusing bad revisions matters more than writing them.** In C and E, 8 of 50 rewrites repaired a wrong answer, and 12 of 56
+  broke a right one. Of those 12, 11 were refused.
+- **Accepted does not mean right.** Of 34 accepted results 6 were wrong, 5 of them programs that passed every example they were
+  given. Of the seven problems that E failed, it had found the right answer to three and then chosen another.
+- **Fitted confidence is closer to the truth than stated confidence.** Where the model stated one, it claimed 67% and
+  reached 48%; the full system claimed 73% and reached 71%. But within E, confidence hardly separates right from wrong answers (59%, where 50% is
+  guessing); in C and D it does (81% and 93%).
+
+Larger models or other kinds of problems may behave differently, so measure your own with [`bench`](#benchmark). Every run, all tables and the
+statistics are in [`results/qwen3-1.7b`](results/qwen3-1.7b/analysis.md).
 
 ## Start
 
@@ -147,7 +176,7 @@ The API listens on your own computer only. For any other address it requires a t
 |---|---|---|
 | A | `single` | One answer |
 | B | `multi_pass` | The model reads its own solution again and rewrites it, twice or more |
-| V | `vote` | Five answers, the most frequent one counts. A control: does recursion beat spending the tokens on repetition? |
+| V | `vote` | Five answers, the most frequent one counts. A control: does recursion beat spending the tokens on repetition? Programs cannot be counted like this, so there it equals A |
 | C | `recursive` | One approach with critic, verifier and optimiser |
 | D | `parallel` | Several approaches, verified and ranked, not improved |
 | E | `full` | Everything, with strategies and confidence learned on training problems |
@@ -210,4 +239,5 @@ scheduler are the real ones. PostgreSQL is tested when `GENII_TEST_POSTGRES` hol
   *inconclusive*, and the confidence low.
 - An accepted answer can be wrong: both models may misread a problem in the same way, and a program can pass
   every given example and fail elsewhere.
+- Only the Bubblewrap sandbox is tested. The Docker one is written but has not been run yet.
 - The default text similarity in memory compares words, not meaning. A neural embedding model can be set in `config.yaml`.
