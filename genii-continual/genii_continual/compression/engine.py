@@ -3,7 +3,6 @@ artefacts, and choose the representation downstream learning should use."""
 
 from __future__ import annotations
 
-import io
 import json
 import time
 from dataclasses import dataclass, field
@@ -11,7 +10,6 @@ from typing import Any
 
 import numpy as np
 import pyarrow as pa
-import pyarrow.compute as pc
 
 from ..common.config import Settings
 from ..common.logging import get_logger
@@ -19,7 +17,11 @@ from ..common.text import sentences
 from ..infrastructure.database import CompressionResultRow, Database, DatasetVersionRow
 from ..infrastructure.object_store import ObjectStore
 from ..synthesis.knowledge_extractor import KnowledgeExtractor
-from .compression_metrics import CompressionEvaluation, downstream_retention, select_representation
+from .compression_metrics import (
+    CompressionEvaluation,
+    downstream_retention,
+    select_representation,
+)
 from .knowledge_compression import compress_knowledge
 from .lossless_compression import compress_table_lossless
 from .neural_compression import evaluate_product_quantisation, train_neural_compressor
@@ -243,7 +245,7 @@ class CompressionEngine:
                 continue
             try:
                 report, concepts = self.compress_version(version, cycle_id)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 log.exception("compression failed for %s", version.name)
                 report, concepts = {"name": version.name, "error": str(exc)}, []
             summary.per_version[version.version_id] = report

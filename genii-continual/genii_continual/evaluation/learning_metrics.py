@@ -92,6 +92,16 @@ def retention_sample(task: Task, n: int = 96) -> list[Any]:
     return rng.sample(task.train, min(n, len(task.train)))
 
 
+def retention_score(adapter: Any, task: Task, n: int = 48) -> float:
+    """Retention only (train-probe accuracy for fact tasks, else the fixed retention sample's score): the cheap
+    measurement used for accuracy-matrix rows after every task."""
+    if task.kind == "facts" and task.probes:
+        acc, k = probe_accuracy(adapter, [p for p in task.probes if p["split"] == "train"][:n])
+        if k:
+            return acc
+    return loss_to_score(mean_loss(adapter, retention_sample(task, n)))
+
+
 def score_task(adapter: Any, task: Task, n: int = 96) -> TaskScore:
     keep = retention_sample(task, n)
     hold = task.holdout[:n]

@@ -105,7 +105,7 @@ class KnowledgeGraph:
 
     # ------------------------------------------------------------------------------------------- sessions
     @contextmanager
-    def batch(self):  # noqa: ANN201
+    def batch(self):
         """Run many updates in one transaction."""
         if self._session is not None:
             yield self._session
@@ -118,14 +118,14 @@ class KnowledgeGraph:
                 self._session = None
 
     @contextmanager
-    def _s(self):  # noqa: ANN202
+    def _s(self):
         if self._session is not None:
             yield self._session
         else:
             with self.db.session() as session:
                 yield session
 
-    def session(self):  # noqa: ANN201
+    def session(self):
         """The open batch session if there is one, else a new session. Components that write next to the graph
         (hypotheses) use it so a batch never waits on its own lock."""
         return self._s()

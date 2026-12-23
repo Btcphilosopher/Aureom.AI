@@ -300,7 +300,7 @@ def load_sql_source(url: str, tables: list[str] | None = None, incremental_colum
                     offsets: dict[str, Any] | None = None) -> tuple[list[LoadedData], dict[str, Any]]:
     """Read tables from any SQLAlchemy database. With ``incremental_column`` only rows beyond the stored offset are
     read, and the new offsets are returned."""
-    from sqlalchemy import MetaData, Table, create_engine, func, select
+    from sqlalchemy import MetaData, create_engine, func, select
 
     engine = create_engine(url)
     metadata = MetaData()

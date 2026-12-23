@@ -108,7 +108,7 @@ class VectorMemory(ABC):
     def all_ids(self) -> list[str]:
         return []
 
-    def save(self) -> None:  # noqa: B027 - optional for server-backed memories
+    def save(self) -> None:
         pass
 
     def stats(self) -> dict[str, Any]:

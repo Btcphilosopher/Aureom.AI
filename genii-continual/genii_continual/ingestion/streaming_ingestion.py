@@ -145,7 +145,7 @@ class QdrantStream:  # pragma: no cover - needs a Qdrant server
             yield StreamBatch(data, {"offset": next_offset}, raw, f"{self.source.url}#{self.source.collection}")
 
 
-def make_stream(source: SourceConfig, batch_size: int = 500):  # noqa: ANN201
+def make_stream(source: SourceConfig, batch_size: int = 500):
     if source.kind == "jsonl_stream":
         return JsonlTailStream(source, batch_size)
     if source.kind == "http":

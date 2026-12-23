@@ -14,8 +14,8 @@ from ..common.hashing import sha256_json
 
 UNIT_VALUE_RE = re.compile(r"^\s*([-+]?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?)\s*([A-Za-z°µ/%][A-Za-z0-9°µ/^·*%\-]*)\s*$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?)?")
-ID_NAME_RE = re.compile(r"(^id$|_id$|^id_|identifier|uuid|^key$|code$)", re.I)
-TIME_NAME_RE = re.compile(r"(time|date|timestamp|^ts$|_at$|datetime|period)", re.I)
+ID_NAME_RE = re.compile(r"(^id$|_id$|^id_|identifier|uuid|^key$|code$)", re.IGNORECASE)
+TIME_NAME_RE = re.compile(r"(time|date|timestamp|^ts$|_at$|datetime|period)", re.IGNORECASE)
 UNIT_IN_NAME_RE = re.compile(r"[_\s(\[]([a-zA-Z°µ/%]{1,8})[)\]]?$")
 
 
@@ -150,7 +150,13 @@ def detect_field(name: str, col: pa.ChunkedArray, n_rows: int) -> FieldSchema:
     if fs.semantic_type in {"integer", "float"} and fs.unit is None:
         match = UNIT_IN_NAME_RE.search(name)
         if match and match.group(1).lower() not in {"id", "no", "num", "idx"}:
-            fs.unit = match.group(1)
+            suffix = match.group(1)
+            base = name[:match.start()].lower()
+            # single-letter temperature suffixes are only units on temperature-like columns (temp_c, melting_point_k)
+            if suffix.lower() in {"c", "k", "f"} and re.search(r"temp|point|melt|boil|freez", base):
+                fs.unit = {"c": "°C", "k": "K", "f": "°F"}[suffix.lower()]
+            elif len(suffix) > 1 or suffix in {"m", "g", "s", "A", "V", "W", "J", "N", "K", "L"}:
+                fs.unit = suffix
     if TIME_NAME_RE.search(name) and fs.semantic_type in {"integer", "float", "datetime"} and fs.role == "feature":
         fs.role = "timestamp"
     if name.startswith("_"):

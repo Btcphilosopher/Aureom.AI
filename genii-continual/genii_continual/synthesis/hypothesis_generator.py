@@ -19,7 +19,13 @@ from sqlalchemy import select
 from ..common.hashing import sha256_json
 from ..common.ids import utcnow
 from ..common.text import normalise_name
-from ..infrastructure.database import Database, HypothesisRow, KGClaimRow, KGEdgeRow, KGNodeRow
+from ..infrastructure.database import (
+    Database,
+    HypothesisRow,
+    KGClaimRow,
+    KGEdgeRow,
+    KGNodeRow,
+)
 from ..memory.knowledge_graph import KnowledgeGraph, Status
 from .relationship_discovery import Relationship, granger_test
 

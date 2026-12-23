@@ -11,11 +11,7 @@ SENTENCE_RE = re.compile(r"(?<=[.!?;])\s+(?=[A-Z0-9\"'(\[])")
 NUMBER_RE = re.compile(r"[-+]?\d+(?:,\d{3})*(?:\.\d+)?(?:[eE][-+]?\d+)?")
 
 STOPWORDS = frozenset(
-    """a an the and or but if then else of at by for with about against between into through during before after
-    above below to from up down in out on off over under again further once here there when where why how all any
-    both each few more most other some such no nor not only own same so than too very can will just should now is
-    are was were be been being have has had having do does did doing this that these those it its they them their
-    which who whom what as also may might must shall would could our we you your he she his her i me my""".split()
+    ["a", "an", "the", "and", "or", "but", "if", "then", "else", "of", "at", "by", "for", "with", "about", "against", "between", "into", "through", "during", "before", "after", "above", "below", "to", "from", "up", "down", "in", "out", "on", "off", "over", "under", "again", "further", "once", "here", "there", "when", "where", "why", "how", "all", "any", "both", "each", "few", "more", "most", "other", "some", "such", "no", "nor", "not", "only", "own", "same", "so", "than", "too", "very", "can", "will", "just", "should", "now", "is", "are", "was", "were", "be", "been", "being", "have", "has", "had", "having", "do", "does", "did", "doing", "this", "that", "these", "those", "it", "its", "they", "them", "their", "which", "who", "whom", "what", "as", "also", "may", "might", "must", "shall", "would", "could", "our", "we", "you", "your", "he", "she", "his", "her", "i", "me", "my"]
 )
 
 _IRREGULAR_PLURALS = {

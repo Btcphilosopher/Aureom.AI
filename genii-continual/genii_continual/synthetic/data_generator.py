@@ -37,8 +37,8 @@ from typing import Any
 import numpy as np
 import pyarrow as pa
 import torch
-import torch.nn as nn
 from scipy import stats
+from torch import nn
 
 from ..common import units
 from ..common.hashing import stable_seed

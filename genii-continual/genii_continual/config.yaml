@@ -187,9 +187,11 @@ learning:
     pacing: root                   # linear | root | step
     start_fraction: 0.3
   promotion:
+    mode: gated                    # gated: promote only when every gate passes | manual: passing candidates wait for an operator
     max_task_regression: 0.03      # a candidate that loses more than this on any earlier task is rejected
     min_objective_gain: 0.0
     require_independent_validation: true
+    validation_alpha: 0.05         # significance level of the independent benchmark comparison
 
 synthetic:
   generators: [programmatic, copula, vae, agent_based]   # also: gan, diffusion, transformer

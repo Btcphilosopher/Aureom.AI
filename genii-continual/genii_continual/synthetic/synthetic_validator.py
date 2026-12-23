@@ -166,9 +166,10 @@ class SyntheticValidator:
                     if schema is None:
                         continue
                     rows.append({"prompt": "", "completion": record_text(row, schema), "generator": b.generator,
-                                 "batch_id": b.id, "weight": 0.5})
+                                 "batch_id": b.id, "weight": 0.5, "source_dataset_id": b.source_dataset_id})
                 else:
-                    rows.append({**row, "generator": b.generator, "batch_id": b.id, "weight": 0.5})
+                    rows.append({**row, "generator": b.generator, "batch_id": b.id, "weight": 0.5,
+                                 "source_dataset_id": None})
         rows = rows[:limit]
         with self.db.session() as s:
             for b in batches:

@@ -232,5 +232,5 @@ class StatsEngine:
         return _clean({"columns": out})
 
 
-def make_stats_engine(settings) -> StatsEngine:  # noqa: ANN001
+def make_stats_engine(settings) -> StatsEngine:
     return StatsEngine(settings.stats.engine, settings.stats.rscript)

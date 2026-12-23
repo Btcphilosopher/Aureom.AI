@@ -267,5 +267,6 @@ def synthetic_examples(rows: list[dict[str, Any]], task_id: str) -> list[Example
         out.append(Example(r.get("prompt", ""), r["completion"], task_id, "synthetic", None, "synthetic",
                            weight=float(r.get("weight", 0.5)), meta={"generator": r.get("generator"),
                                                                      "batch_id": r.get("batch_id"),
+                                                                     "source_dataset_id": r.get("source_dataset_id"),
                                                                      "hash": record_hash(r)}))
     return out

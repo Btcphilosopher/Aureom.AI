@@ -14,9 +14,8 @@ from typing import Any
 
 import numpy as np
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
-
+from torch import nn
 
 # ------------------------------------------------------------------------------------------------ autoencoders
 
@@ -185,7 +184,7 @@ def train_neural_compressor(x: np.ndarray, kind: str = "vae", latent: int = 8, e
             codes = model.codes(data)
             recon = model.decode_codes(codes).numpy()
             code_bytes = int(math.ceil(n * math.log2(max(2, codebook)) / 8))
-            used = int(len(torch.unique(codes)))
+            used = len(torch.unique(codes))
         else:
             codes_f = model.encode(data)
             recon = model.decode(codes_f.half().float()).numpy()  # codes stored as float16

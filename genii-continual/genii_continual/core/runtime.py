@@ -61,19 +61,19 @@ class Runtime:
         return CheckpointManager(self.db, self.store)
 
     @cached_property
-    def ontology(self):  # noqa: ANN201
+    def ontology(self):
         from ..synthesis.ontology import Ontology
 
         return Ontology(self.settings.synthesis.ontology, self.embedder)
 
     @cached_property
-    def extractor(self):  # noqa: ANN201
+    def extractor(self):
         from ..synthesis.knowledge_extractor import KnowledgeExtractor
 
         return KnowledgeExtractor(self.ontology)
 
     @cached_property
-    def kg(self):  # noqa: ANN201
+    def kg(self):
         from ..memory.knowledge_graph import KnowledgeGraph, Neo4jMirror
 
         mirror = None
@@ -85,31 +85,31 @@ class Runtime:
                               self.settings.synthesis.numeric_tolerance, mirror)
 
     @cached_property
-    def hypotheses(self):  # noqa: ANN201
+    def hypotheses(self):
         from ..synthesis.hypothesis_generator import HypothesisStore
 
         return HypothesisStore(self.db, self.kg, self.settings.synthesis.significance_alpha)
 
     @cached_property
-    def procedural(self):  # noqa: ANN201
+    def procedural(self):
         from ..memory.memory_consolidation import ProceduralMemory
 
         return ProceduralMemory(self.db)
 
     @cached_property
-    def vector_memory(self):  # noqa: ANN201
+    def vector_memory(self):
         from ..memory.vector_memory import make_vector_memory
 
         return make_vector_memory(self.settings, self.store, self.embedder.dim)
 
     @cached_property
-    def semantic_memory(self):  # noqa: ANN201
+    def semantic_memory(self):
         from ..memory.semantic_memory import SemanticMemory
 
         return SemanticMemory(self.db, self.store, self.kg, self.vector_memory, self.embedder)
 
     @cached_property
-    def resources(self):  # noqa: ANN201
+    def resources(self):
         from ..optimisation.resource_monitor import ResourceMonitor
 
         return ResourceMonitor(self.settings.resources, str(self.settings.workspace_path))

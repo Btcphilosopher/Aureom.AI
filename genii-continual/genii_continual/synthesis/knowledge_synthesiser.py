@@ -22,9 +22,19 @@ from ..common.text import normalise_name
 from ..compression.statistical_compression import numeric_matrix
 from ..memory.knowledge_graph import KnowledgeGraph, Status
 from .entity_resolution import EntityResolver
-from .hypothesis_generator import HypothesisStore, from_association, from_granger, knowledge_gaps
+from .hypothesis_generator import (
+    HypothesisStore,
+    from_association,
+    from_granger,
+    knowledge_gaps,
+)
 from .knowledge_extractor import Claim, KnowledgeExtractor
-from .relationship_discovery import compare_shared_attributes, correlations, granger_relationships, mutual_information
+from .relationship_discovery import (
+    compare_shared_attributes,
+    correlations,
+    granger_relationships,
+    mutual_information,
+)
 
 log = get_logger("synthesis")
 

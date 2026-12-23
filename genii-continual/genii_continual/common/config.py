@@ -261,9 +261,13 @@ class CurriculumConfig(_Model):
 
 
 class PromotionConfig(_Model):
+    # gated: a candidate becomes production only if every gate passes (no regression beyond max_task_regression on
+    #        any task, objective gain, independent validation); manual: candidates that pass wait for an operator.
+    mode: Literal["gated", "manual"] = "gated"
     max_task_regression: float = 0.03
     min_objective_gain: float = 0.0
     require_independent_validation: bool = True
+    validation_alpha: float = 0.05
 
 
 class LearningConfig(_Model):

@@ -180,7 +180,7 @@ class S3ObjectStore(ObjectStore):  # pragma: no cover - needs an S3 endpoint
         return int(self.client.head_object(Bucket=self.bucket, Key=self._key(key))["ContentLength"])
 
 
-def make_object_store(settings) -> ObjectStore:  # noqa: ANN001 - Settings, imported lazily to avoid a cycle
+def make_object_store(settings) -> ObjectStore:
     cfg = settings.storage.object_store
     if cfg.kind == "s3":
         if not cfg.bucket:

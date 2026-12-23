@@ -22,7 +22,13 @@ from ..common.hashing import sha256_text
 from ..common.ids import utcnow
 from ..common.logging import get_logger
 from ..common.text import normalise_name
-from ..infrastructure.database import Database, DatasetRow, DatasetVersionRow, MemoryItemRow, RecordRow
+from ..infrastructure.database import (
+    Database,
+    DatasetRow,
+    DatasetVersionRow,
+    MemoryItemRow,
+    RecordRow,
+)
 from ..infrastructure.object_store import ObjectStore
 from .knowledge_graph import KnowledgeGraph, Status
 from .vector_memory import VectorHit, VectorMemory

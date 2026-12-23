@@ -31,32 +31,32 @@ VALUE = r"(?P<value>[-+]?\d[\d,]*(?:\.\d+)?(?:[eE][-+]?\d+)?\s*(?:degrees? (?:ce
 
 # (pattern, relation or attribute group name, kind). Order matters: more specific patterns first.
 TEXT_PATTERNS: list[tuple[re.Pattern[str], str, str]] = [
-    (re.compile(rf"^{_np('subject')} (?:does |do )?{NEG}(?P<verb>boils|boil|melts|melt|freezes|freeze|sublimes|sublime)s? at {VALUE}", re.I), "verb_attribute", "quantity"),
-    (re.compile(rf"^the (?P<attribute>[\w\- ]+?) of {_np('subject')} (?:is|are|was|equals|measures) (?:about |approximately |roughly |around )?{VALUE}", re.I), "attribute", "quantity"),
-    (re.compile(rf"^{_np('subject')} (?:has|have|had) (?:a|an) (?P<attribute>[\w\- ]+?) of (?:about |approximately |roughly |around )?{VALUE}", re.I), "attribute", "quantity"),
-    (re.compile(rf"^{_np('subject')}['’]s (?P<attribute>[\w\- ]+?) (?:is|are|was) (?:about |approximately )?{VALUE}", re.I), "attribute", "quantity"),
-    (re.compile(rf"^{_np('subject')} (?:is|are) {NEG}(?:an? )?(?:alloy|mixture|compound) of {_np('object')}$", re.I), "composed_of", "entity_list"),
-    (re.compile(rf"^{_np('subject')} (?:is|are) {NEG}(?:made|composed|formed) (?:of|from) {_np('object')}$", re.I), "composed_of", "entity_list"),
-    (re.compile(rf"^{_np('subject')} (?:is|are) {NEG}(?:directly )?proportional to {_np('object')}$", re.I), "proportional_to", "entity"),
-    (re.compile(rf"^{_np('subject')} (?:is|are) {NEG}inversely proportional to {_np('object')}$", re.I), "inversely_proportional_to", "entity"),
-    (re.compile(rf"^{_np('object')} (?:is|are|was|were) {NEG}caused by {_np('subject')}$", re.I), "causes", "entity"),
-    (re.compile(rf"^{_np('subject')} (?:does |do |can |may )?{NEG}(?P<verb>causes?|leads? to|results? in|produces?|drives?|induces?|triggers?|increases?|raises?|decreases?|reduces?|lowers?|inhibits?) {_np('object')}$", re.I), "verb_relation", "entity"),
-    (re.compile(rf"^{_np('subject')} (?:is|are) {NEG}(?:a |an )?(?:part|component) of {_np('object')}$", re.I), "part_of", "entity"),
-    (re.compile(rf"^{_np('subject')} (?:consists|consist) of {_np('object')}$", re.I), "contains", "entity_list"),
-    (re.compile(rf"^{_np('subject')} (?:contains|contain|includes|include) {_np('object')}$", re.I), "contains", "entity_list"),
-    (re.compile(rf"^{_np('subject')} (?:is|are) {NEG}(?:widely |commonly |often )?used (?:in|for) {_np('object')}$", re.I), "used_for", "entity_list"),
-    (re.compile(rf"^{_np('subject')} (?:is|are) measured in {_np('object')}$", re.I), "measured_in", "entity"),
-    (re.compile(rf"^{_np('subject')} (?:was|were) discovered by {_np('object')}(?: in (?P<year>\d{{3,4}}))?$", re.I), "discovered_by", "entity"),
-    (re.compile(rf"^{_np('subject')} (?:is|are) (?:located|found) in {_np('object')}$", re.I), "located_in", "entity"),
-    (re.compile(rf"^{_np('subject')} (?:is|are|was) {NEG}(?:a|an|the) {_np('object')}$", re.I), "is_a", "entity"),
-    (re.compile(rf"^{_np('subject')} (?:equals|is equal to) {VALUE}$", re.I), "value", "quantity"),
+    (re.compile(rf"^{_np('subject')} (?:does |do )?{NEG}(?P<verb>boils|boil|melts|melt|freezes|freeze|sublimes|sublime)s? at {VALUE}", re.IGNORECASE), "verb_attribute", "quantity"),
+    (re.compile(rf"^the (?P<attribute>[\w\- ]+?) of {_np('subject')} (?:is|are|was|equals|measures) (?:about |approximately |roughly |around )?{VALUE}", re.IGNORECASE), "attribute", "quantity"),
+    (re.compile(rf"^{_np('subject')} (?:has|have|had) (?:a|an) (?P<attribute>[\w\- ]+?) of (?:about |approximately |roughly |around )?{VALUE}", re.IGNORECASE), "attribute", "quantity"),
+    (re.compile(rf"^{_np('subject')}['’]s (?P<attribute>[\w\- ]+?) (?:is|are|was) (?:about |approximately )?{VALUE}", re.IGNORECASE), "attribute", "quantity"),
+    (re.compile(rf"^{_np('subject')} (?:is|are) {NEG}(?:an? )?(?:alloy|mixture|compound) of {_np('object')}$", re.IGNORECASE), "composed_of", "entity_list"),
+    (re.compile(rf"^{_np('subject')} (?:is|are) {NEG}(?:made|composed|formed) (?:of|from) {_np('object')}$", re.IGNORECASE), "composed_of", "entity_list"),
+    (re.compile(rf"^{_np('subject')} (?:is|are) {NEG}(?:directly )?proportional to {_np('object')}$", re.IGNORECASE), "proportional_to", "entity"),
+    (re.compile(rf"^{_np('subject')} (?:is|are) {NEG}inversely proportional to {_np('object')}$", re.IGNORECASE), "inversely_proportional_to", "entity"),
+    (re.compile(rf"^{_np('object')} (?:is|are|was|were) {NEG}caused by {_np('subject')}$", re.IGNORECASE), "causes", "entity"),
+    (re.compile(rf"^{_np('subject')} (?:does |do |can |may )?{NEG}(?P<verb>causes?|leads? to|results? in|produces?|drives?|induces?|triggers?|increases?|raises?|decreases?|reduces?|lowers?|inhibits?) {_np('object')}$", re.IGNORECASE), "verb_relation", "entity"),
+    (re.compile(rf"^{_np('subject')} (?:is|are) {NEG}(?:a |an )?(?:part|component) of {_np('object')}$", re.IGNORECASE), "part_of", "entity"),
+    (re.compile(rf"^{_np('subject')} (?:consists|consist) of {_np('object')}$", re.IGNORECASE), "contains", "entity_list"),
+    (re.compile(rf"^{_np('subject')} (?:contains|contain|includes|include) {_np('object')}$", re.IGNORECASE), "contains", "entity_list"),
+    (re.compile(rf"^{_np('subject')} (?:is|are) {NEG}(?:widely |commonly |often )?used (?:in|for) {_np('object')}$", re.IGNORECASE), "used_for", "entity_list"),
+    (re.compile(rf"^{_np('subject')} (?:is|are) measured in {_np('object')}$", re.IGNORECASE), "measured_in", "entity"),
+    (re.compile(rf"^{_np('subject')} (?:was|were) discovered by {_np('object')}(?: in (?P<year>\d{{3,4}}))?$", re.IGNORECASE), "discovered_by", "entity"),
+    (re.compile(rf"^{_np('subject')} (?:is|are) (?:located|found) in {_np('object')}$", re.IGNORECASE), "located_in", "entity"),
+    (re.compile(rf"^{_np('subject')} (?:is|are|was) {NEG}(?:a|an|the) {_np('object')}$", re.IGNORECASE), "is_a", "entity"),
+    (re.compile(rf"^{_np('subject')} (?:equals|is equal to) {VALUE}$", re.IGNORECASE), "value", "quantity"),
 ]
 
 VERB_ATTRIBUTES = {"boil": "boiling_point", "melt": "melting_point", "freeze": "freezing_point", "sublime": "sublimation_point"}
 VERB_RELATIONS = {"cause": "causes", "lead": "causes", "result": "causes", "produce": "causes", "drive": "causes",
                   "induce": "causes", "trigger": "causes", "increase": "increases", "raise": "increases",
                   "decrease": "decreases", "reduce": "decreases", "lower": "decreases", "inhibit": "decreases"}
-CUT_WORDS = re.compile(r"\b(which|that|who|whose|where|when|because|while|although|if|since|whereas)\b.*$", re.I)
+CUT_WORDS = re.compile(r"\b(which|that|who|whose|where|when|because|while|although|if|since|whereas)\b.*$", re.IGNORECASE)
 
 
 @dataclass
@@ -98,8 +98,8 @@ class Claim:
 
 def clean_np(text: str) -> str:
     text = CUT_WORDS.sub("", text).strip(" ,;:.\"'()[]")
-    text = re.sub(r"^(?:the|a|an|this|these|those|its|their)\s+", "", text, flags=re.I)
-    text = re.sub(r"\s+(?:also|too|as well)$", "", text, flags=re.I)
+    text = re.sub(r"^(?:the|a|an|this|these|those|its|their)\s+", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\s+(?:also|too|as well)$", "", text, flags=re.IGNORECASE)
     words = text.split()
     while words and words[-1].lower() in STOPWORDS:
         words.pop()
@@ -137,7 +137,7 @@ class KnowledgeExtractor:
         for sentence in sentences(text):
             body = sentence.strip().rstrip(".!?;")
             body = re.sub(r"^(?:in (?:general|practice|addition)|however|thus|therefore|moreover|typically|"
-                          r"at (?:sea level|standard pressure|room temperature)),?\s+", "", body, flags=re.I)
+                          r"at (?:sea level|standard pressure|room temperature)),?\s+", "", body, flags=re.IGNORECASE)
             for pattern, relation, kind in TEXT_PATTERNS:
                 match = pattern.match(body)
                 if not match:
@@ -196,7 +196,7 @@ class KnowledgeExtractor:
                 continue
             ratio = f.n_unique / max(1, schema.n_rows)
             name_bonus = 1.0 if re.search(r"(name|material|element|entity|substance|item|title|label|compound|species|"
-                                          r"concept|subject|term)", f.name, re.I) else 0.0
+                                          r"concept|subject|term)", f.name, re.IGNORECASE) else 0.0
             candidates.append((name_bonus + ratio, f.name))
         if not candidates:
             return None

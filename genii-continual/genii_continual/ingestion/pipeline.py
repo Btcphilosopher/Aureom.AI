@@ -16,7 +16,7 @@ import io
 import time
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -29,10 +29,23 @@ from ..common.config import Settings, SourceConfig
 from ..common.hashing import is_holdout, record_hash, sha256_text
 from ..common.ids import dataset_id_for, iso_now, utcnow, version_id_for
 from ..common.logging import get_logger
-from ..infrastructure.database import Database, DatasetRow, DatasetVersionRow, RecordRow, StreamOffsetRow
+from ..infrastructure.database import (
+    Database,
+    DatasetRow,
+    DatasetVersionRow,
+    RecordRow,
+    StreamOffsetRow,
+)
 from ..infrastructure.object_store import ObjectStore
 from ..memory.raw_memory import RawArchive
-from .data_loader import GROUP_LOADERS, LOADER_VERSION, SUPPORTED_KINDS, LoadedData, load_file, load_group
+from .data_loader import (
+    GROUP_LOADERS,
+    LOADER_VERSION,
+    SUPPORTED_KINDS,
+    LoadedData,
+    load_file,
+    load_group,
+)
 from .data_validator import validate
 from .provenance import Provenance
 from .schema_detector import DatasetSchema, detect_schema
@@ -201,6 +214,26 @@ class IngestionEngine:
             versions = [s.get(DatasetVersionRow, d.current_version_id) for d in datasets if d.current_version_id]
             return bool(versions) and all(v is not None and v.provenance_json.get("sha256") == sha for v in versions)
 
+    def pending_files(self) -> int:
+        """Files in directory sources that are new or changed since their last version (a cheap size/mtime check
+        against the recorded provenance; used only to plan the cycle)."""
+        count = 0
+        for source in self.settings.sources:
+            if source.kind not in {"directory", "file"}:
+                continue
+            with self.db.session() as s:
+                known = {d.uri: d.current_version_id for d in s.execute(
+                    select(DatasetRow).where(DatasetRow.source_name == source.name)).scalars()}
+                sizes = {}
+                for uri, vid in known.items():
+                    v = s.get(DatasetVersionRow, vid) if vid else None
+                    if v is not None:
+                        sizes[uri.split("#", 1)[0]] = v.provenance_json.get("size_bytes")
+            for path in self.discover(source):
+                if sizes.get(str(path)) != path.stat().st_size:
+                    count += 1
+        return count
+
     # -------------------------------------------------------------------------------------- run
     def run(self, cycle_id: str | None = None, sources: list[SourceConfig] | None = None) -> IngestionSummary:
         start = time.perf_counter()
@@ -211,7 +244,7 @@ class IngestionEngine:
                     self._run_files(source, summary, cycle_id)
                 else:
                     self._run_stream(source, summary, cycle_id)
-            except Exception as exc:  # noqa: BLE001 - one broken source must not stop the others
+            except Exception as exc:
                 log.exception("source %s failed", source.name)
                 summary.errors.append({"source": source.name, "error": str(exc)})
         summary.seconds = time.perf_counter() - start
@@ -247,7 +280,7 @@ class IngestionEngine:
                 provenance = Provenance(
                     source_name=source.name, source_kind=source.kind, uri=uri, part=data.part, sha256=scan.sha256,
                     size_bytes=scan.size, fetched_at=iso_now(), loader=data.loader, loader_version=LOADER_VERSION,
-                    file_modified_at=datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat(),
+                    file_modified_at=datetime.fromtimestamp(path.stat().st_mtime, UTC).isoformat(),
                     config_hash=self.settings.config_hash(), archive_manifest_key=archive.manifest_key,
                     native_backend=native.BACKEND)
                 content_sha = sha256_text(f"{scan.sha256}#{data.part}")

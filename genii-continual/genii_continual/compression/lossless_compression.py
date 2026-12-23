@@ -208,7 +208,7 @@ def _encode_column(name: str, col: pa.Array, level: int) -> ColumnBlock:
     nulls = _zstd(np.packbits(null_mask).tobytes(), level) if null_mask.any() else b""
     if pa.types.is_integer(t) or pa.types.is_timestamp(t) or pa.types.is_date(t) or pa.types.is_time(t) \
             or pa.types.is_duration(t):
-        physical = col.cast(pa.int64()) if not pa.types.is_integer(t) else col.cast(pa.int64())
+        physical = col.cast(pa.int64())
         values = np.asarray(physical.fill_null(0).to_numpy(zero_copy_only=False), dtype=np.int64)
         raw = _zstd(values.tobytes(), level)
         delta = _zstd(native.delta_zigzag_encode(values).tobytes(), level)

@@ -26,8 +26,8 @@ from typing import Any
 
 import numpy as np
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
+from torch import nn
 from torch.utils.checkpoint import checkpoint
 
 from ..common.hashing import sha256_bytes
@@ -580,7 +580,7 @@ class GeniiRemoteAdapter(ModelAdapter):  # pragma: no cover - needs a GENII plat
         return {**super().describe(), "url": self.url, "remote": self._call("describe", {})}
 
 
-def make_model(settings, device: str | None = None) -> ModelAdapter:  # noqa: ANN001
+def make_model(settings, device: str | None = None) -> ModelAdapter:
     cfg = settings.learning.model
     if cfg.adapter == "huggingface":
         if not cfg.hf_model_path:

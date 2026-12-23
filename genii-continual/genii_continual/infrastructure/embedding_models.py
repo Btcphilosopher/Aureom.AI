@@ -62,13 +62,13 @@ class Embedder(ABC):
     def fingerprint(self) -> str:
         return sha256_json({"name": self.name, "dim": self.dim})[:12]
 
-    def fit(self, texts: Sequence[str]) -> None:  # noqa: B027 - optional hook
+    def fit(self, texts: Sequence[str]) -> None:
         """Update corpus statistics (no-op for embedders without any)."""
 
     def state_bytes(self) -> bytes:
         return b""
 
-    def load_state_bytes(self, data: bytes) -> None:  # noqa: B027 - optional hook
+    def load_state_bytes(self, data: bytes) -> None:
         pass
 
 
@@ -146,7 +146,7 @@ class LearnedEmbedder(Embedder):
             self.bag.weight.copy_(torch.randn(buckets, dim, generator=generator) / math.sqrt(dim))
         self.steps_trained = 0
 
-    def _batch(self, texts: Sequence[str]):  # noqa: ANN202
+    def _batch(self, texts: Sequence[str]):
         import torch
 
         indices: list[int] = []
@@ -162,7 +162,7 @@ class LearnedEmbedder(Embedder):
         return (torch.tensor(indices, dtype=torch.long), torch.tensor(offsets, dtype=torch.long),
                 torch.tensor(weights, dtype=torch.float32))
 
-    def forward(self, texts: Sequence[str]):  # noqa: ANN201
+    def forward(self, texts: Sequence[str]):
         import torch
 
         idx, off, w = self._batch(texts)
@@ -247,7 +247,7 @@ class SentenceTransformerEmbedder(Embedder):  # pragma: no cover - needs a downl
         return sha256_json({"name": self.name, "model": self.model_name})[:12]
 
 
-def make_embedder(settings) -> Embedder:  # noqa: ANN001
+def make_embedder(settings) -> Embedder:
     cfg = settings.embeddings
     if cfg.backend == "sentence_transformers":
         if not cfg.model_name:

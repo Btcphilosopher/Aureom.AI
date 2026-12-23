@@ -19,7 +19,7 @@ from ..common import units
 from ..ingestion.schema_detector import UNIT_VALUE_RE, DatasetSchema
 
 
-def _xp(backend: str):  # noqa: ANN202 - returns a numpy-compatible module
+def _xp(backend: str):
     if backend == "jax":
         try:
             import jax.numpy as jnp
@@ -134,7 +134,14 @@ def temporal_regularities(series: np.ndarray, name: str, max_lag: int = 48) -> d
     t = np.arange(n, dtype=float)
     slope, intercept, r_trend, p_trend, _ = stats.linregress(t, y)
     detrended = y - (intercept + slope * t)
-    acf = [float(np.corrcoef(detrended[:-k], detrended[k:])[0, 1]) for k in range(1, min(max_lag, n // 3) + 1)]
+    if np.std(detrended) <= 1e-12 * (np.abs(y).max() + 1.0):
+        # an exact linear trend (a counter, a timestamp): two parameters describe it completely
+        return {"column": name, "trend_slope": float(slope), "trend_r2": 1.0, "trend_p": float(p_trend),
+                "lag1_autocorrelation": None, "exact_linear": True, "model_parameters": 2}
+    acf = []
+    for k in range(1, min(max_lag, n // 3) + 1):
+        a, b = detrended[:-k], detrended[k:]
+        acf.append(float(np.corrcoef(a, b)[0, 1]) if np.std(a) > 0 and np.std(b) > 0 else 0.0)
     power = np.abs(np.fft.rfft(detrended - detrended.mean())) ** 2
     freqs = np.fft.rfftfreq(n)
     out: dict[str, Any] = {"column": name, "trend_slope": float(slope), "trend_r2": float(r_trend ** 2),
@@ -143,7 +150,8 @@ def temporal_regularities(series: np.ndarray, name: str, max_lag: int = 48) -> d
         k = int(np.argmax(power[1:]) + 1)
         period = 1.0 / freqs[k] if freqs[k] > 0 else None
         out["dominant_period"] = float(period) if period else None
-        out["period_power_share"] = float(power[k] / power[1:].sum())
+        total = power[1:].sum()
+        out["period_power_share"] = float(power[k] / total) if total > 0 else 0.0
         if period and 2 <= period <= n / 2:
             p = int(round(period))
             phase = np.arange(n) % p

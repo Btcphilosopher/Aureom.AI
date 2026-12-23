@@ -176,7 +176,7 @@ class DynamicSampler:
         self.skipped += 1
         return False
 
-    def filter(self, items: list[Any], key=lambda x: x.key) -> list[Any]:  # noqa: ANN001
+    def filter(self, items: list[Any], key=lambda x: x.key) -> list[Any]:
         return [x for x in items if self.keep(key(x))]
 
     def stats(self) -> dict[str, Any]:

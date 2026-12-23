@@ -251,10 +251,11 @@ def write_wav(path: Path, freq: float, seconds: float = 3.0, rate: int = 8000) -
         handle.writeframes((signal * 32767).astype("<i2").tobytes())
 
 
-def main() -> None:
-    if ROOT.exists():
-        shutil.rmtree(ROOT)
-    c1, c2, c3 = (ROOT / f"cycle_{i}" for i in (1, 2, 3))
+def main(root: Path | str | None = None) -> Path:
+    root = Path(root) if root else ROOT
+    if root.exists():
+        shutil.rmtree(root)
+    c1, c2, c3 = (root / f"cycle_{i}" for i in (1, 2, 3))
 
     # ---------------------------------------------------------------- cycle 1
     (c1 / "physics").mkdir(parents=True)
@@ -424,10 +425,12 @@ def main() -> None:
         for row in physics_observations(120, 2001, seed_offset=2):
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
 
-    total = sum(f.stat().st_size for f in ROOT.rglob("*") if f.is_file())
-    print(f"wrote {sum(1 for f in ROOT.rglob('*') if f.is_file())} files, {total / 1024:.0f} KiB, under {ROOT}")
-
+    total = sum(f.stat().st_size for f in root.rglob("*") if f.is_file())
+    print(f"wrote {sum(1 for f in root.rglob('*') if f.is_file())} files, {total / 1024:.0f} KiB, under {root}")
+    return root
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    main(sys.argv[1] if len(sys.argv) > 1 else None)
