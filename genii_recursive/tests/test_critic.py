@@ -67,7 +67,7 @@ def test_answers_are_read_from_what_models_write(text, answer):
 
 def test_of_two_versions_of_a_program_the_later_one_counts():
     text = "```python\ndef f():\n    return 1\n```\nBetter:\n```python\ndef f():\n    return 2\n```"
-    space: dict[str, object] = {}
+    space: dict = {}
     exec(extract_code(text), space)  # noqa: S102
     assert space["f"]() == 2
 

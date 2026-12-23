@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
+import threading
 import time
 
 import pytest
@@ -58,6 +60,52 @@ def test_the_graph_stands_for_the_record(client):
     assert all(e["source"] in known and e["target"] in known for e in graph["edges"])
     # Nothing is shown as working once the run is over.
     assert not any(n["activity"] for n in graph["nodes"])
+
+
+def test_activity_in_the_graph_is_a_model_call_that_is_running(make_engine, settings):
+    """The model is held up on purpose. As long as it is, and no longer, the graph shows that it is at work."""
+    engine = make_engine(Script(direct=RIGHT), other())
+    adapter = engine.models.get("generator")
+    reply, go_on = adapter.generate, threading.Event()
+
+    async def held_up(request):
+        await asyncio.to_thread(go_on.wait, 20)
+        return await reply(request)
+
+    adapter.generate = held_up
+    with TestClient(create_app(settings, engine), base_url="http://127.0.0.1:8430") as client:
+        run = client.post("/v1/runs", json=BODY).json()["id"]
+
+        def at_work() -> dict[str, list[str]]:
+            return {n["kind"]: n["activity"] for n in client.get(f"/v1/runs/{run}/graph").json()["nodes"] if n["activity"]}
+
+        until = time.monotonic() + 10
+        while not at_work() and time.monotonic() < until:
+            time.sleep(0.02)
+        assert at_work() == {"branch": ["generator: reasoning"]}
+        assert client.get(f"/v1/runs/{run}").json()["status"] == "running"
+        go_on.set()
+        while client.get(f"/v1/runs/{run}").json()["status"] == "running" and time.monotonic() < until:
+            time.sleep(0.02)
+        assert at_work() == {}
+        assert client.get(f"/v1/runs/{run}").json()["status"] == "finished"
+
+
+def test_a_run_can_be_cancelled(make_engine, settings):
+    engine = make_engine(Script(direct=RIGHT), other())
+
+    async def endless(request):
+        await asyncio.sleep(3600)
+
+    engine.models.get("generator").generate = endless
+    with TestClient(create_app(settings, engine), base_url="http://127.0.0.1:8430") as client:
+        run = client.post("/v1/runs", json=BODY).json()["id"]
+        assert client.post(f"/v1/runs/{run}/cancel").json() == {"cancelled": True}
+        until = time.monotonic() + 10
+        while (record := client.get(f"/v1/runs/{run}").json())["status"] == "running" and time.monotonic() < until:
+            time.sleep(0.02)
+        assert record["status"] == "cancelled"
+        assert client.post(f"/v1/runs/{run}/cancel").json() == {"cancelled": False}
 
 
 def test_events_can_be_followed_and_resumed(client):
