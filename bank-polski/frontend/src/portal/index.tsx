@@ -52,7 +52,7 @@ const pays = (a: any) => ['CURRENT', 'BUSINESS'].includes(a.family)
 
 const Tile = ({ a }: { a: any }) => {
   const i = useI18n()
-  return <Link to={`/accounts/${a.id}`} className={`account ${a.family}`}><span>{i.loc(a, 'product')}</span><strong>{i.money(a.balance, a.currency)}</strong><small className="mono">{i.iban(a.number)}</small><small>{i.f('available')}: {i.money(a.available, a.currency)}{a.role !== 'OWNER' && ` · ${i.v(a.role)}`}</small></Link>
+  return <Link to={`/accounts/${a.id}`} className={`account ${a.family}`}><span>{i.loc(a, 'product')}</span><strong>{i.money(a.balance, a.currency)}</strong>{a.family === 'CREDIT_CARD' && <small>{i.t('owed')}</small>}<small className="mono">{i.iban(a.number)}</small><small>{i.f('available')}: {i.money(a.available, a.currency)}{a.role !== 'OWNER' && ` · ${i.v(a.role)}`}</small></Link>
 }
 const Signed = ({ r }: { r: any }) => { const i = useI18n(); return <span>{r.side === 'D' ? '−' : '+'}{i.money(r.amount, r.currency)}</span> }
 
@@ -63,7 +63,7 @@ function Overview({ d }: Props) {
     <Page title={i.t('welcome', { name: d.customer.display_name })} actions={<>{d.accounts.some((a: any) => a.family === 'CURRENT') && <Blik d={d} />}{can('portal.pay') && <Link to="/transfers"><button type="button" className="primary" tabIndex={-1}>{i.t('newTransfer')}</button></Link>}</>}>
       {d.customer.kyc_status !== 'VERIFIED' && <div className="note">{i.t('kycPending')}</div>}
       <Kpis><Kpi label={i.t('totalSavings')} value={i.money(d.totals.deposits_pln)} /><Kpi label={i.t('totalDebt')} value={i.money(d.totals.loans_pln)} /></Kpis>
-      <div className="accounts">{d.accounts.map((a: any) => <Tile key={a.id} a={a} />)}</div>
+      <div className="accounts">{d.accounts.filter((a: any) => a.status !== 'CLOSED').map((a: any) => <Tile key={a.id} a={a} />)}</div>
       <Grid>
         <Panel title={i.t('recentTransactions')}><Table sortable={false} rows={d.recent ?? []} columns={['booking_date', 'description', { key: 'amount', type: 'num', render: r => <Signed r={r} /> }]} /></Panel>
         <div>
@@ -160,7 +160,7 @@ function Savings({ d }: Props) {
   const products = useProducts(d)
   const deposits = products.filter((p: any) => p.family === 'TERM_DEPOSIT')
   const accounts = products.filter((p: any) => ['CURRENT', 'SAVINGS', 'BUSINESS'].includes(p.family))
-  const mine = d.accounts.filter((a: any) => ['SAVINGS', 'TERM_DEPOSIT'].includes(a.family))
+  const mine = d.accounts.filter((a: any) => a.status !== 'CLOSED' && ['SAVINGS', 'TERM_DEPOSIT'].includes(a.family))
   return (
     <Page title={i.t('p_savings')} actions={products.length > 0 && <>
       <FormButton primary label={i.t('openDeposit')} path="/portal/accounts" fields={[F('product_code', 'select', { wide: true, options: deposits.map((p: any) => [p.code, `${i.loc(p)} · ${i.pct(p.interest_rate)}`]) }), pick('funding_account_id', a => pays(a) && a.currency === 'PLN'), F('amount', 'money', { hint: 'PLN' }), F('maturity_action', 'select', { options: ['PAY_OUT', 'ROLL_OVER'], value: 'PAY_OUT' })]} />

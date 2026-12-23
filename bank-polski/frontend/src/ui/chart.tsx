@@ -24,11 +24,11 @@ export function useUnits(unit: Unit, currency = 'PLN') {
 }
 
 /** Round tick positions that cover the range. */
-export function ticks(lo: number, hi: number, wanted = 4): number[] {
+export function ticks(lo: number, hi: number, wanted = 4, whole = false): number[] {
   if (!(hi > lo)) hi = lo + (Math.abs(lo) || 1)
   const raw = (hi - lo) / wanted
   const mag = 10 ** Math.floor(Math.log10(raw))
-  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw * 0.999)!
+  const step = Math.max([1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw * 0.999)!, whole ? 1 : 0)
   const out: number[] = []
   for (let k = Math.floor(lo / step + 1e-9); k * step < hi + step * 0.999; k++) out.push(+(k * step).toPrecision(12))
   return out
@@ -82,7 +82,7 @@ function Plot({ data, x, series, type, height = 230, reference, name, units, zer
   }
   if (reference) { lo = Math.min(lo, reference.value); hi = Math.max(hi, reference.value) }
   if (!isLine || zero || (lo > 0 && lo < hi * 0.6)) { lo = Math.min(0, lo); hi = Math.max(0, hi) }
-  const ty = ticks(lo, hi)
+  const ty = ticks(lo, hi, 4, data.every(r => series.every(s => Number.isInteger(val(r, s)))))
   const [y0, y1] = [ty[0], ty.at(-1)!]
   const left = Math.max(...ty.map(v => units.axis(v).length)) * 6.6 + 12
   const box = { l: left, r: W - 12, t: 10, b: H - 24 }
@@ -118,7 +118,7 @@ function Plot({ data, x, series, type, height = 230, reference, name, units, zer
             const points = data.flatMap((r, k) => (r[s] === null || r[s] === undefined ? [] : [`${X(k).toFixed(1)} ${Y(val(r, s)).toFixed(1)}`]))
             const k = at ?? data.length - 1
             return <g key={s}>
-              {series.length === 1 && <path fill={colour(s, n)} opacity={0.1} d={`M${points.join('L')}L${X(data.length - 1)} ${Y(Math.max(y0, 0))}L${X(0)} ${Y(Math.max(y0, 0))}Z`} />}
+              {series.length === 1 && y0 <= 0 && <path fill={colour(s, n)} opacity={0.1} d={`M${points.join('L')}L${X(data.length - 1)} ${Y(Math.max(y0, 0))}L${X(0)} ${Y(Math.max(y0, 0))}Z`} />}
               <path fill="none" stroke={colour(s, n)} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" d={`M${points.join('L')}`} />
               {data[k][s] !== null && data[k][s] !== undefined && <circle cx={X(k)} cy={Y(val(data[k], s))} r={4.500} fill={colour(s, n)} stroke="#fff" strokeWidth={2} />}
             </g>

@@ -38,6 +38,15 @@ function BranchMap({ rows, selected, pick }: { rows: any[]; selected?: number; p
   const Y = (lat: number) => (55 - lat) * 78 + 10
   const most = Math.max(...rows.map(r => Number(r.deposits)), 1)
   const size = (r: any) => 5 + 13 * Math.sqrt(Number(r.deposits) / most)
+  // labels: below the circle, else above, right or left of it, where they cover no other label
+  const placed: { x: number; y: number; w: number }[] = []
+  const label = (r: any) => {
+    const [x, y, s, w] = [X(Number(r.lon)), Y(Number(r.lat)), size(r), r.city.length * 5.8]
+    const places = [[x, y + s + 11], [x, y - s - 5], [x + s + 4 + w / 2, y + 4], [x - s - 4 - w / 2, y + 4]].map(([x, y]) => ({ x, y, w }))
+    const free = places.find(p => placed.every(q => Math.abs(p.x - q.x) > (p.w + q.w) / 2 + 2 || Math.abs(p.y - q.y) > 12)) ?? places[0]
+    placed.push(free)
+    return <text key={r.id} x={free.x} y={free.y} textAnchor="middle">{r.city}</text>
+  }
   const cities = new Map<string, any>()
   for (const r of [...rows].sort((a, b) => Number(b.deposits) - Number(a.deposits))) if (!cities.has(r.city)) cities.set(r.city, r)
   return (
@@ -48,7 +57,7 @@ function BranchMap({ rows, selected, pick }: { rows: any[]; selected?: number; p
           <title>{`${r.name}: ${i.compact(r.deposits, 'PLN')}`}</title>
         </circle>
       ))}
-      {[...cities.values()].map(r => <text key={r.id} x={X(Number(r.lon))} y={Y(Number(r.lat)) + size(r) + 11} textAnchor="middle">{r.city}</text>)}
+      {[...cities.values()].map(label)}
     </svg>
   )
 }
@@ -137,7 +146,7 @@ function EndOfDay() {
     <Load path="/core/eod?days=5">{d => <>
       <Kpis><Kpi label={i.t('businessDate')} value={i.date(d.state.business_date)} /><Kpi label={i.t('phase')} value={i.v(`PHASE_${d.state.phase}`)} /><Kpi label={i.t('monthEnd')} value={i.t(d.month_end ? 'yes' : 'no')} /></Kpis>
       <Panel title={i.t('endOfDay')} actions={<Action primary label={i.t('runEod')} perm="system.operate" path="/core/eod/run" confirm={i.t('runEodAsk', { date: i.date(me.business_date) })} onDone={r => toast(`${i.t('businessDate')}: ${i.date(r.business_date)}`)} />}>
-        <Table rows={d.runs} columns={['business_date', { key: 'step', type: 'val' }, 'status', 'finished_at', { key: 'result', render: r => <span className="mono">{Object.entries(r.result ?? {}).filter(([, x]) => typeof x !== 'object').slice(0, 4).map(([k, x]) => `${k}=${x}`).join(' ')}</span> }]} />
+        <Table rows={d.runs} columns={['business_date', { key: 'step', render: r => i.v(`step_${r.step}`) }, 'status', 'finished_at', { key: 'result', render: r => <span className="mono">{Object.entries(r.result ?? {}).filter(([, x]) => typeof x !== 'object').slice(0, 4).map(([k, x]) => `${k}=${x}`).join(' ')}</span> }]} />
       </Panel>
     </>}</Load>
   )

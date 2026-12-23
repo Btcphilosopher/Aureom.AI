@@ -33,8 +33,9 @@ export async function open(browser, username, lang = 'pl', options = {}) {
   let running = 0
   let quietSince = Date.now()
   const api = r => r.url().includes('/api/')
-  const ended = r => { if (api(r)) { running--; quietSince = Date.now() } }
-  page.on('request', r => { if (api(r)) running++ })
+  const ended = r => { if (api(r)) { running = Math.max(0, running - 1); quietSince = Date.now() } }
+  // requests of a page that is left are cancelled without a notice
+  page.on('request', r => { if (r.isNavigationRequest() && r.frame() === page.mainFrame()) running = 0; else if (api(r)) running++ })
   page.on('requestfinished', ended)
   page.on('requestfailed', ended)
   const quiet = async () => { for (const end = Date.now() + 20_000; Date.now() < end; await new Promise(r => setTimeout(r, 20))) if (running <= 0 && Date.now() - quietSince > 60) return }

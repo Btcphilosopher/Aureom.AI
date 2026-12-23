@@ -121,7 +121,7 @@ def expire_due(db: Db) -> dict:
 
 
 # ── company cash management ──
-def dashboard(db: Db, customer_id: int, months: int = 6) -> dict:
+def dashboard(db: Db, customer_id: int, months: int = 4) -> dict:
     c = db.need("SELECT c.id, c.number, c.display_name, c.kyc_status, c.risk_class, co.* FROM crm.customers c JOIN crm.companies co ON co.customer_id=c.id WHERE c.id=%s", (customer_id,))
     accounts = db.all("""SELECT a.id, a.number, a.name, a.currency, a.matures_on, b.balance, b.available, round(b.balance*fx.mid(a.currency, core.business_date()),2) AS balance_pln
         FROM core.accounts a JOIN core.account_balances b ON b.account_id=a.id WHERE a.customer_id=%s AND a.kind='CUSTOMER' AND a.status<>'CLOSED' ORDER BY balance_pln DESC""", (customer_id,))

@@ -3,7 +3,7 @@ import { useI18n } from '../i18n'
 import { Action, Grid, Kpi, Kpis, Load, Page, Panel, Status, Tabs } from '../ui/basics'
 import { Chart, Meter } from '../ui/chart'
 import { CURRENCIES, F, FormButton, O, currency } from '../ui/form'
-import { Facts, List, Table } from '../ui/table'
+import { Facts, List, Table, cols } from '../ui/table'
 import { FinancialTable } from './customers'
 
 export default () => <Routes><Route index element={<Overview />} /><Route path=":id" element={<Client />} /></Routes>
@@ -19,7 +19,7 @@ function Overview() {
       <FormButton label={i.t('newMandate')} perm="corporate.operate" path="/corporate/mandates" fields={[company, F('kind', 'select', { options: ['M_AND_A_ADVISORY', 'EQUITY_PARTICIPATION', 'MEZZANINE', 'CAPITAL_RAISING'] }), F('value_pln', 'money'), F('title', 'text', { wide: true }), F('fee_pct', 'percent', { value: '1' }), O('target_close', 'date')]} />
     </>}>
       <Tabs tabs={[
-        { key: 'clients', label: i.t('companies'), body: () => <List path="/corporate/clients" search={i.t('findCustomer')} link={r => `/corporate/${r.id}`} columns="number display_name nip:mono industry annual_revenue:pln deposits_pln loans_pln trade_pln kyc_status risk_class" /> },
+        { key: 'clients', label: i.t('companies'), body: () => <List path="/corporate/clients" search={i.t('findCustomer')} link={r => `/corporate/${r.id}`} columns={[...cols('number display_name nip:mono industry annual_revenue:pln deposits_pln loans_pln'), { key: 'trade_pln', type: 'pln', label: i.t('tradeFinance') }, ...cols('kyc_status risk_class')]} /> },
         { key: 'trade', label: i.t('tradeFinance'), body: () => <List path="/corporate/trade" filters={[{ key: 'kind', options: TRADE }, { key: 'status', options: ['IN_APPROVAL', 'ISSUED', 'DOCUMENTS_PRESENTED', 'PAID', 'EXPIRED', 'REJECTED'] }]}
           columns={['reference', 'kind', 'customer', 'counterparty', 'counterparty_country', 'amount', 'currency', 'fee_rate', 'issued_on', 'expires_on', 'status', { key: 'do', label: '', render: r => <div className="actions">
             {r.status === 'ISSUED' && r.kind === 'LETTER_OF_CREDIT' && <FormButton small label={i.t('presentDocuments')} perm="corporate.operate" path={`/corporate/trade/${r.id}/documents`} fields={[F('note', 'textarea')]} />}

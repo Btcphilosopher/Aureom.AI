@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { parseDate } from '../lib/format'
+import { DateInput } from './date'
 import { useI18n, type I18n } from '../i18n'
 import { query, saveBlob, useApi } from '../lib/api'
 import { ErrorNote, Status } from './basics'
@@ -93,7 +95,7 @@ export function Table({ columns, rows, link, onRow, empty, foot, selected, sorta
               {cs.map((c, k) => {
                 const to = c.link ? c.link(r) : k === 0 && link ? link(r) : null
                 const cell = show(i, c, r)
-                return <td key={c.key} className={NUMERIC.has(c.type!) ? (Number(r[c.key]) < 0 ? 'n neg' : 'n') : undefined}>
+                return <td key={c.key} className={NUMERIC.has(c.type!) ? (Number(r[c.key]) < 0 ? 'n neg' : 'n') : c.type === 'loc' ? 'wide' : undefined}>
                   {to ? <Link to={to} onClick={e => e.stopPropagation()}>{cell}</Link> : k === 0 && onRow ? <button type="button" className="link" onClick={e => { e.stopPropagation(); onRow(r) }}>{cell}</button> : cell}
                 </td>
               })}
@@ -151,7 +153,7 @@ export function List({ path, columns, filters = [], search, dates, link, onRow, 
               </select>
             </label>
           ))}
-          {dates && ['date_from', 'date_to'].map(k => <label key={k}><span>{i.f(k)}</span><input type="date" value={chosen[k] ?? ''} onChange={e => pick(k, e.target.value)} /></label>)}
+          {dates && ['date_from', 'date_to'].map(k => <label key={k}><span>{i.f(k)}</span><DateInput value={chosen[k] ?? ''} onChange={v => (v === '' || parseDate(v)) && pick(k, v)} /></label>)}
           <div className="actions">
             <button type="button" className="quiet" disabled={rows.length === 0} onClick={() => saveBlob(new Blob([toCsv(i, cs, rows)], { type: 'text/csv' }), `${path.split('/').filter(Boolean).join('-')}.csv`)}>{i.t('export')}</button>
             {actions}

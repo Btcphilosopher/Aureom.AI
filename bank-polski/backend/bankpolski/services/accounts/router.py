@@ -62,7 +62,7 @@ class Authorisation(BaseModel):
 
 
 @router.get("/products")
-def products(ctx: Ctx = Depends(permit("accounts.view", "portal.view"))):
+def products(ctx: Ctx = Depends(permit("customers.view", "accounts.view", "portal.view"))):
     with ctx.tx() as db:
         return db.all("SELECT * FROM core.products WHERE active ORDER BY family, code")
 

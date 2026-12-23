@@ -44,7 +44,7 @@ def overview(ctx: Ctx = Depends(permit("treasury.view"))):
         return {**service.overview(db), "liquidity": engine.liquidity(db), "maturities": service.next_maturities(db),
                 "history": db.all("""SELECT snapshot_date AS date, sum(balance_pln) FILTER (WHERE gl_code IN ('2010','2020','2030','2040','2050')) AS deposits,
                     sum(balance_pln) FILTER (WHERE gl_code IN ('1210','1220','1230','1240','1250','1260')) AS loans, sum(balance_pln) FILTER (WHERE gl_code IN ('1010','1020','1110','1130')) AS cash
-                    FROM accounting.daily_balances GROUP BY 1 ORDER BY 1""")}
+                    FROM accounting.daily_balances WHERE snapshot_date > core.business_date() - 150 GROUP BY 1 ORDER BY 1""")}
 
 
 @router.get("/ladder")

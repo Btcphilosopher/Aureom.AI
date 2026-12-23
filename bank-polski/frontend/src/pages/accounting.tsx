@@ -1,8 +1,10 @@
 import { Fragment, useState } from 'react'
 import { useI18n } from '../i18n'
+import { parseDate } from '../lib/format'
 import { useMe } from '../lib/session'
 import { Action, Grid, Kpi, Kpis, Load, Modal, Page, Panel, Status, Tabs } from '../ui/basics'
 import { CURRENCIES, F, FormButton, O } from '../ui/form'
+import { DateInput } from '../ui/date'
 import { Facts, List, Table, cols } from '../ui/table'
 import { Integrity } from './accounts'
 
@@ -31,7 +33,7 @@ export default function Accounting() {
 
 const glType = (i: ReturnType<typeof useI18n>) => ({ key: 'type', render: (r: any) => i.v(`GL_${r.type}`) })
 const lastDay = (d: string) => { const x = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, 0); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` }
-const DateBox = ({ label, value, set }: { label: string; value: string; set: (v: string) => void }) => <label><span>{label}</span><input type="date" value={value} onChange={e => e.target.value && set(e.target.value)} /></label>
+const DateBox = ({ label, value, set }: { label: string; value: string; set: (v: string) => void }) => <label><span>{label}</span><DateInput value={value} onChange={v => parseDate(v) && set(v)} /></label>
 
 export function BalanceSheet({ b, p }: { b: any; p?: any }) {
   const i = useI18n()

@@ -57,6 +57,17 @@ export function parseDecimal(text: string, money = false): string | null {
   return /^-?\d+(\.\d+)?$/.test(s) ? s : null
 }
 
+/** "12.06.2026", "12/6/2026" or "2026-06-12" → "2026-06-12"; '' stays empty; null when it is not a date. */
+export function parseDate(text: string): string | null {
+  const t = text.trim()
+  if (t === '') return ''
+  const m = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(t)
+  const [y, mo, d] = m ? [+m[3], +m[2], +m[1]] : /^\d{4}-\d{2}-\d{2}$/.test(t) ? t.split('-').map(Number) : [0, 0, 0]
+  const date = new Date(Date.UTC(y, mo - 1, d))
+  if (!y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return null
+  return date.toISOString().slice(0, 10)
+}
+
 /** Moves the decimal point two places to the left without floating point: "5.25" → "0.0525". */
 export function percentToRatio(decimal: string): string {
   const negative = decimal.startsWith('-')

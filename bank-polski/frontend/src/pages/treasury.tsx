@@ -37,7 +37,7 @@ function Position() {
         </Kpis>
         <Grid>
           <Panel title={i.t('fundsHistory')}><Chart type="line" data={d.history} x="date" series={['deposits', 'loans', 'cash']} /></Panel>
-          <Panel title={i.t('liquidAssets')}><Table sortable={false} rows={['cash', 'nbp_account', 'nostro', 'interbank_placed', 'nbp_bills', 'securities', 'interbank_borrowed'].map(k => ({ line: k, amount: d[k] }))} columns="line:val amount:pln" /></Panel>
+          <Panel title={i.t('liquidAssets')}><Table sortable={false} rows={['cash', 'nbp_account', 'nostro', 'interbank_placed', 'nbp_bills', 'securities'].map(k => ({ line: k, amount: d[k] }))} columns="line:val amount:pln" /></Panel>
         </Grid>
         <Panel title={i.t('comingMaturities')}><Table rows={d.maturities} columns="reference kind name notional currency rate maturity_date" /></Panel>
       </>

@@ -1,9 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useI18n } from '../i18n'
 import { ApiError, useApi, useSend } from '../lib/api'
-import { parseDecimal, percentToRatio } from '../lib/format'
+import { parseDate, parseDecimal, percentToRatio } from '../lib/format'
 import { useCan } from '../lib/session'
 import { ErrorNote, Modal, useToast } from './basics'
+import { DateInput } from './date'
 
 export type FieldType = 'text' | 'textarea' | 'money' | 'decimal' | 'int' | 'percent' | 'date' | 'select' | 'bool' | 'customer' | 'account' | 'iban' | 'password' | 'file'
 type Option = string | [string | number, string]
@@ -37,6 +38,9 @@ export function collect(fields: Field[], values: Values): { body: Values; wrong:
       const d = parseDecimal(String(text), f.type === 'money')
       if (d === null || (f.type === 'money' && !/^-?\d+(\.\d{1,2})?$/.test(d))) wrong[f.name] = 'badFormat'
       else body[f.name] = f.type === 'percent' ? percentToRatio(d) : d
+    } else if (f.type === 'date') {
+      if (parseDate(String(text))) body[f.name] = parseDate(String(text))
+      else wrong[f.name] = 'badFormat'
     } else if (f.type === 'int') {
       if (/^-?\d+$/.test(String(text))) body[f.name] = Number(text)
       else wrong[f.name] = 'badFormat'
@@ -124,7 +128,8 @@ function Input({ field: f, value, error, set, values }: { field: Field; value: a
     case 'bool': return <label className="check wide"><input type="checkbox" checked={!!value} onChange={e => set(e.target.checked)} /><span>{f.label ?? i.f(f.name)}{f.hint && <small>{f.hint}</small>}</span></label>
     case 'customer': case 'account': input = <Search field={f} value={value} set={set} common={common} values={values} />; break
     case 'file': input = <input {...common} type="file" accept=".csv,text/csv,text/plain" onChange={e => void e.target.files?.[0]?.text().then(set)} />; break
-    default: input = <input {...common} type={f.type === 'date' ? 'date' : f.type === 'password' ? 'password' : 'text'} value={value} maxLength={f.max} autoComplete={f.type === 'password' ? 'new-password' : 'off'}
+    case 'date': input = <DateInput {...common} value={value} onChange={set} />; break
+    default: input = <input {...common} type={f.type === 'password' ? 'password' : 'text'} value={value} maxLength={f.max} autoComplete={f.type === 'password' ? 'new-password' : 'off'}
       inputMode={['money', 'decimal', 'percent'].includes(f.type!) ? 'decimal' : f.type === 'int' || f.code ? 'numeric' : undefined}
       className={['money', 'decimal', 'percent', 'int'].includes(f.type!) ? 'n' : f.type === 'iban' ? 'mono' : undefined}
       onChange={e => set(e.target.value)}

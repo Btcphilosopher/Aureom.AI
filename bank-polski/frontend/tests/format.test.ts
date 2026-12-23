@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { formats, parseDecimal, percentToRatio } from '../src/lib/format'
+import { formats, parseDate, parseDecimal, percentToRatio } from '../src/lib/format'
 
 const pl = formats('pl')
 const en = formats('en')
@@ -37,6 +37,11 @@ describe('input', () => {
     expect(parseDecimal('1.234', true)).toBe('1234')
     expect(parseDecimal('4,251')).toBe('4.251') // a rate, not an amount
     expect(parseDecimal('1,23', true)).toBe('1.23')
+  })
+  test('dates in Polish and English notation', () => {
+    for (const t of ['12.06.2026', '12/6/2026', '2026-06-12', ' 12.6.2026 ']) expect(parseDate(t)).toBe('2026-06-12')
+    for (const t of ['31.02.2026', '12.13.2026', 'jutro', '12.06.26']) expect(parseDate(t)).toBeNull()
+    expect(parseDate('')).toBe('')
   })
   test('percentages become ratios without rounding errors', () => {
     expect(percentToRatio('5.25')).toBe('0.0525')

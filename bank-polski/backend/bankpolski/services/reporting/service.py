@@ -28,7 +28,7 @@ def table(key: str, columns: list[tuple[str, str]], rows: list[dict]) -> dict:
     return {"key": key, "columns": [{"key": k, "unit": u} for k, u in columns], "rows": rows}
 
 
-def history(db: Db, days: int = 180) -> list[dict]:
+def history(db: Db, days: int = 150) -> list[dict]:
     """Balance-sheet history from the end-of-day snapshots."""
     return db.all("""SELECT d.snapshot_date AS date,
           round(sum(CASE WHEN g.type='ASSET' THEN CASE g.normal_side WHEN 'D' THEN d.balance_pln ELSE -d.balance_pln END ELSE 0 END),2) AS total_assets,
