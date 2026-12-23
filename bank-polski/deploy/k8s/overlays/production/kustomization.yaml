@@ -1,0 +1,20 @@
+# Production. It does not start before the bank supplies its own adapters: with simulated rails, simulated market data or development
+# keys the services refuse to run (backend/bankpolski/shared/config.py). See docs/DEPLOYMENT.md, 'Production'.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bankpolski
+resources: [../../base, secrets.yaml, external.yaml]
+# Replace by the registry of the bank and pin the digest that passed the tests.
+images:
+  - { name: bankpolski/backend, newName: registry.example/bankpolski/backend, newTag: 1.0.0 }
+  - { name: bankpolski/gateway, newName: registry.example/bankpolski/gateway, newTag: 1.0.0 }
+  - { name: bankpolski/ledger-engine, newName: registry.example/bankpolski/ledger-engine, newTag: 1.0.0 }
+# The ConfigMap backup-certificate (key backup.pem) is created once by hand: docs/DEPLOYMENT.md, 'Backups'.
+configMapGenerator:
+  - name: bankpolski
+    behavior: merge
+    literals: [BP_ENV=production, "BP_CORS_ORIGINS=https://bank.example", BP_KMS_PROVIDER=external, BP_PAYMENT_RAILS=certified, BP_MARKET_DATA=nbp, BP_EXTENSIONS=bank_adapters]
+patches:
+  - target: { kind: NetworkPolicy, name: data }        # managed PostgreSQL and Redis
+    patch: |
+      - { op: replace, path: /spec/egress/0/to, value: [{ ipBlock: { cidr: 10.20.0.0/24 } }] }

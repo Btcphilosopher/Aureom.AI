@@ -1,0 +1,103 @@
+apiVersion: v1
+kind: Namespace
+metadata: { name: bankpolski, labels: { pod-security.kubernetes.io/enforce: restricted } }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: bankpolski }
+automountServiceAccountToken: false
+---
+# Gateway: web interface, rate limits and routing to the services.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: gateway, labels: { app: gateway } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: gateway } }
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  template:
+    metadata: { labels: { app: gateway } }
+    spec:
+      serviceAccountName: bankpolski
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 101, fsGroup: 101, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: gateway
+          image: bankpolski/gateway
+          env:
+            - { name: ROUTES, value: services }
+            - { name: SERVICE_SUFFIX, value: .bankpolski.svc.cluster.local }
+            - { name: TRUSTED_PROXY, value: 10.0.0.0/8 }
+          ports: [{ name: http, containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 15 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 50m, memory: 32Mi }, limits: { memory: 128Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }, { name: conf, mountPath: /etc/nginx/conf.d }]
+      volumes: [{ name: tmp, emptyDir: {} }, { name: conf, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: gateway }
+spec: { selector: { app: gateway }, ports: [{ name: http, port: 80, targetPort: http }] }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: gateway }
+spec: { minAvailable: 1, selector: { matchLabels: { app: gateway } } }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gateway
+  annotations: { nginx.ingress.kubernetes.io/ssl-redirect: "true" }
+spec:
+  ingressClassName: nginx
+  tls: [{ hosts: [bank.example], secretName: gateway-tls }]
+  rules: [{ host: bank.example, http: { paths: [{ path: /, pathType: Prefix, backend: { service: { name: gateway, port: { name: http } } } }] } }]
+---
+# Relays the event outbox and runs the clearing sessions. Several workers would be safe (SKIP LOCKED); one is enough.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: worker, labels: { app: worker, tier: service } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: worker } }
+  template:
+    metadata: { labels: { app: worker, tier: service } }
+    spec:
+      serviceAccountName: bankpolski
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: worker
+          image: bankpolski/backend
+          command: [bankpolski, worker]
+          envFrom: [{ configMapRef: { name: bankpolski } }, { secretRef: { name: bankpolski-app } }]
+          resources: { requests: { cpu: 50m, memory: 192Mi }, limits: { memory: 512Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+---
+# Recomputes the ledger every five minutes, independently of the services.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ledger-engine, labels: { app: ledger-engine } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: ledger-engine } }
+  template:
+    metadata:
+      labels: { app: ledger-engine }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "9100", prometheus.io/path: /metrics }
+    spec:
+      serviceAccountName: bankpolski
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: ledger-engine
+          image: bankpolski/ledger-engine
+          env: [{ name: BP_DATABASE_URL, valueFrom: { secretKeyRef: { name: bankpolski-app, key: BP_DATABASE_URL } } }]
+          ports: [{ name: metrics, containerPort: 9100 }]
+          livenessProbe: { httpGet: { path: /healthz, port: metrics } }
+          resources: { requests: { cpu: 50m, memory: 32Mi }, limits: { memory: 512Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }

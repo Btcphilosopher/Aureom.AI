@@ -1,0 +1,36 @@
+# A cluster on one machine (kind, minikube) with its own PostgreSQL and Redis and synthetic data.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bankpolski
+resources: [../../base, ../../../postgres, data.yaml]
+images:
+  - { name: bankpolski/backend, newTag: dev }
+  - { name: bankpolski/gateway, newTag: dev }
+  - { name: bankpolski/ledger-engine, newTag: dev }
+configMapGenerator:
+  - { name: bankpolski, behavior: merge, literals: [BP_ENV=development, BP_REDIS_URL=redis://redis:6379/0] }
+  - { name: backup-certificate, files: [backup.pem] }
+# These passwords protect synthetic data only.
+secretGenerator:
+  - { name: bankpolski-app, literals: ["BP_DATABASE_URL=postgresql://bp_app:dev-app@postgres:5432/bankpolski?sslmode=disable"] }
+  - { name: bankpolski-owner, literals: ["BP_OWNER_DATABASE_URL=postgresql://bp_owner:dev-owner@postgres:5432/bankpolski?sslmode=disable"] }
+  - { name: bankpolski-backup, literals: [PGHOST=postgres, PGUSER=bp_owner, PGPASSWORD=dev-owner, PGDATABASE=bankpolski] }
+  - { name: postgres, literals: [POSTGRES_PASSWORD=dev-postgres, BP_OWNER_PASSWORD=dev-owner, BP_APP_PASSWORD=dev-app] }
+patches:
+  - target: { kind: Deployment }
+    patch: |
+      - { op: replace, path: /spec/replicas, value: 1 }
+  - target: { kind: HorizontalPodAutoscaler }
+    patch: |
+      { $patch: delete, apiVersion: autoscaling/v2, kind: HorizontalPodAutoscaler, metadata: { name: any } }
+  - target: { kind: PodDisruptionBudget }
+    patch: |
+      { $patch: delete, apiVersion: policy/v1, kind: PodDisruptionBudget, metadata: { name: any } }
+  - target: { kind: PersistentVolumeClaim, name: backup }
+    patch: |
+      - { op: replace, path: /spec/resources/requests/storage, value: 2Gi }
+  - target: { kind: Job, name: migrate }
+    patch: |
+      - op: replace
+        path: /spec/template/spec/containers/0/command
+        value: [sh, -c, "bankpolski migrate && bankpolski seed --if-empty --profile test"]

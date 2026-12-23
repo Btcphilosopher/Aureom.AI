@@ -1,0 +1,17 @@
+# Path prefix -> service; the same table as SERVICES in backend/bankpolski/app.py.
+~^/api/v1/identity/     identity;
+~^/api/v1/core/         core;
+~^/api/v1/accounts      accounts;
+~^/api/v1/payments      payments;
+~^/api/v1/lending       lending;
+~^/api/v1/corporate     lending;
+~^/api/v1/treasury      treasury;
+~^/api/v1/fx            fx;
+~^/api/v1/investments   investment;
+~^/api/v1/compliance    compliance;
+~^/api/v1/risk          risk;
+~^/api/v1/accounting    accounting;
+~^/api/v1/customers     customer;
+~^/api/v1/portal        customer;
+~^/api/v1/organisation  customer;
+~^/api/v1/reporting     reporting;

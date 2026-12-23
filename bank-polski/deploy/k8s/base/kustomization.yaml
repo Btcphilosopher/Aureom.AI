@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bankpolski
+resources: [platform.yaml, services.yaml, jobs.yaml, network.yaml, ../../backup]
+# FORWARDED_ALLOW_IPS: only the gateway reaches the services (network.yaml) and it sets the header itself.
+configMapGenerator:
+  - name: bankpolski
+    literals: [BP_LOG_LEVEL=INFO, BP_POOL_SIZE=5, FORWARDED_ALLOW_IPS=*]

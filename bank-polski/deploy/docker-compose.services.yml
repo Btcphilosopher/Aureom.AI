@@ -1,0 +1,50 @@
+# One container per service behind the same gateway. Use together with docker-compose.yml.
+x-service: &service
+  image: bankpolski/backend:dev
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  depends_on:
+    prepare: { condition: service_completed_successfully }
+    redis: { condition: service_healthy }
+
+x-environment: &environment
+  BP_ENV: development
+  BP_DATABASE_URL: postgresql://bp_app:${BP_APP_PASSWORD:-dev-app}@postgres:5432/bankpolski
+  BP_REDIS_URL: redis://redis:6379/0
+  FORWARDED_ALLOW_IPS: "*"
+
+services:
+  api: { profiles: [monolith] }
+  gateway:
+    environment: { ROUTES: services }
+    depends_on: !override
+      identity: { condition: service_healthy }
+      core: { condition: service_healthy }
+      accounts: { condition: service_healthy }
+      payments: { condition: service_healthy }
+      lending: { condition: service_healthy }
+      treasury: { condition: service_healthy }
+      fx: { condition: service_healthy }
+      investment: { condition: service_healthy }
+      compliance: { condition: service_healthy }
+      risk: { condition: service_healthy }
+      accounting: { condition: service_healthy }
+      customer: { condition: service_healthy }
+      reporting: { condition: service_healthy }
+
+  identity: { <<: *service, environment: { <<: *environment, BP_SERVICE: identity } }
+  core: { <<: *service, environment: { <<: *environment, BP_SERVICE: core } }
+  accounts: { <<: *service, environment: { <<: *environment, BP_SERVICE: accounts } }
+  payments: { <<: *service, environment: { <<: *environment, BP_SERVICE: payments } }
+  lending: { <<: *service, environment: { <<: *environment, BP_SERVICE: lending } }
+  treasury: { <<: *service, environment: { <<: *environment, BP_SERVICE: treasury } }
+  fx: { <<: *service, environment: { <<: *environment, BP_SERVICE: fx } }
+  investment: { <<: *service, environment: { <<: *environment, BP_SERVICE: investment } }
+  compliance: { <<: *service, environment: { <<: *environment, BP_SERVICE: compliance } }
+  risk: { <<: *service, environment: { <<: *environment, BP_SERVICE: risk } }
+  accounting: { <<: *service, environment: { <<: *environment, BP_SERVICE: accounting } }
+  customer: { <<: *service, environment: { <<: *environment, BP_SERVICE: customer } }
+  reporting: { <<: *service, environment: { <<: *environment, BP_SERVICE: reporting } }

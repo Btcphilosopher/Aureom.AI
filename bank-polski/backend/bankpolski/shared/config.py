@@ -1,4 +1,5 @@
 """Environment-driven configuration. Development, test and production are separate deployments with separate keys."""
+import importlib
 from functools import lru_cache
 
 from pydantic import model_validator
@@ -29,6 +30,7 @@ class Settings(BaseSettings):
 
     payment_rails: str = "simulated"      # simulated | certified adapters registered by the deployment
     market_data: str = "simulated"        # simulated | nbp
+    extensions: str = ""                  # comma-separated modules that register payment rails, key providers and data sources
     bank_approval_threshold_pln: int = 1_000_000
 
     bank_name: str = "Bank Polski"
@@ -58,6 +60,12 @@ class Settings(BaseSettings):
             if problems:
                 raise ValueError("refusing to start in production with: " + ", ".join(problems))
         return self
+
+
+def load_extensions():
+    """Import the bank's own adapters. They call payments.rails.register and shared.crypto.register_key_provider."""
+    for name in filter(None, (n.strip() for n in settings().extensions.split(","))):
+        importlib.import_module(name)
 
 
 @lru_cache

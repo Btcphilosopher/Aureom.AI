@@ -3,7 +3,7 @@ import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { useI18n } from '../i18n'
 import { request, useApi } from '../lib/api'
 import { useCan } from '../lib/session'
-import { Action, ErrorNote, Grid, Kpi, Kpis, Load, Page, Panel, Status, Tabs } from '../ui/basics'
+import { Action, Grid, Kpi, Kpis, Load, Page, Panel, Status, Tabs } from '../ui/basics'
 import { Chart, Meter } from '../ui/chart'
 import { F, Form, FormButton, O, type Field } from '../ui/form'
 import { Facts, List, Table, cols } from '../ui/table'
@@ -118,7 +118,7 @@ function Application() {
             <Panel title={i.t('scoreFactors')}><Table sortable={false} rows={s.factors} columns={[{ key: 'code', type: 'val', label: i.f('factor') }, { key: 'value', type: 'num', render: f => (['DSTI', 'LTV', 'EQUITY_RATIO'].includes(f.code) ? i.pct(f.value) : i.num(f.value, Number.isInteger(Number(f.value)) ? 0 : 2)) }, { key: 'points', type: 'num', render: f => `${f.points > 0 ? '+' : ''}${i.num(f.points)}` }]} /></Panel>
             <Panel title={i.t('metrics')}>
               <dl className="facts c1">{Object.entries(s.metrics).filter(([k]) => k !== 'bureau').map(([k, x]) => <div key={k}><dt>{i.f(k)}</dt><dd>{metric(k, x)}</dd></div>)}<div><dt>{i.f('bureau')}</dt><dd>{i.num(s.metrics.bureau.score)} · {i.v(s.metrics.bureau.source)}</dd></div></dl>
-              {s.breaches.length > 0 && <ErrorNote error={{ message: s.breaches.map((b: any) => i.v(b.code)).join(' · ') }} />}
+              {s.breaches.length > 0 && <Table sortable={false} rows={s.breaches} columns={[{ key: 'code', label: i.t('criteriaNotMet'), render: b => <Status tone="bad">{i.v(b.code)}</Status> }, ...(['value', 'limit'] as const).map(key => ({ key, type: 'num' as const, render: (b: any) => (b[key] === null ? '–' : b.code === 'INTERNAL_ARREARS' || b.code === 'DSCR_MIN' ? i.num(b[key], b.code === 'DSCR_MIN' ? 2 : 0) : i.pct(b[key])) }))]} />}
             </Panel>
           </Grid>}
         </Page>

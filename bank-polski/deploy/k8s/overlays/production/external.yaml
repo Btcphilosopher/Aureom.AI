@@ -1,0 +1,9 @@
+# Connections to the outside: clearing houses and SWIFT for the payments service and the worker, the NBP rates for the end of day.
+# Fill in the addresses of the leased lines and the HSM; 192.0.2.0/24 is a documentation range.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: external }
+spec:
+  podSelector: { matchExpressions: [{ key: app, operator: In, values: [payments, worker, fx, end-of-day] }] }
+  policyTypes: [Egress]
+  egress: [{ to: [{ ipBlock: { cidr: 192.0.2.0/24 } }], ports: [{ port: 443 }] }]

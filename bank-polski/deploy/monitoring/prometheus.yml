@@ -1,0 +1,11 @@
+global: { scrape_interval: 15s, evaluation_interval: 15s }
+rule_files: [alerts.yml]
+scrape_configs:
+  - job_name: bankpolski
+    # Names that do not exist in the chosen layout (one process or one per service) simply have no address.
+    dns_sd_configs:
+      - { names: [api, identity, core, accounts, payments, lending, treasury, fx, investment, compliance, risk, accounting, customer, reporting], type: A, port: 8000, refresh_interval: 30s }
+    relabel_configs:
+      - { source_labels: [__meta_dns_name], target_label: service }
+  - job_name: ledger-engine
+    static_configs: [{ targets: ["ledger-engine:9100"] }]

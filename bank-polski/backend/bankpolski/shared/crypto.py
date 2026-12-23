@@ -43,7 +43,7 @@ _external: KeyProvider | None = None
 
 
 def register_key_provider(provider: KeyProvider):
-    """Called by the deployment's start-up module with a PKCS#11 or cloud KMS implementation."""
+    """Called by a module named in BP_EXTENSIONS with a PKCS#11 or cloud KMS implementation."""
     global _external
     _external = provider
 

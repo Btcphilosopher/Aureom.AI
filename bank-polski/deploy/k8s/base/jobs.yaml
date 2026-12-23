@@ -1,0 +1,84 @@
+# Of the workloads only migrate and backup use the owner of the schema. A Job cannot be changed: delete the old one before applying a new version.
+apiVersion: batch/v1
+kind: Job
+metadata: { name: migrate }
+spec:
+  backoffLimit: 6
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata: { labels: { app: migrate, tier: job } }
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: bankpolski
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: migrate
+          image: bankpolski/backend
+          command: [bankpolski, migrate]
+          envFrom: [{ configMapRef: { name: bankpolski } }, { secretRef: { name: bankpolski-app } }, { secretRef: { name: bankpolski-owner } }]
+          resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { memory: 512Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: backup }
+spec:
+  schedule: "0 */6 * * *"
+  timeZone: Europe/Warsaw
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata: { labels: { app: backup, tier: job } }
+        spec:
+          restartPolicy: Never
+          serviceAccountName: bankpolski
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 999, fsGroup: 999, seccompProfile: { type: RuntimeDefault } }
+          containers:
+            - name: backup
+              image: postgres:16
+              command: [bash, /scripts/backup.sh]
+              envFrom: [{ secretRef: { name: bankpolski-backup } }]
+              env: [{ name: BACKUP_DIR, value: /backup }, { name: BACKUP_CERTIFICATE, value: /certificate/backup.pem }]
+              resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { memory: 1Gi } }
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+              volumeMounts: [{ name: scripts, mountPath: /scripts }, { name: certificate, mountPath: /certificate }, { name: backup, mountPath: /backup }, { name: tmp, mountPath: /tmp }]
+          volumes:
+            - { name: scripts, configMap: { name: backup-scripts } }
+            - { name: certificate, configMap: { name: backup-certificate } }
+            - { name: backup, persistentVolumeClaim: { claimName: backup } }
+            - { name: tmp, emptyDir: {} }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: backup }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 50Gi } } }
+---
+# Closes the business day. Operations can also do it by hand in Administration > End of day.
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: end-of-day }
+spec:
+  schedule: "30 22 * * 1-5"
+  timeZone: Europe/Warsaw
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0        # a failed close is looked at by a person before it runs again
+      template:
+        metadata: { labels: { app: end-of-day, tier: job } }
+        spec:
+          restartPolicy: Never
+          serviceAccountName: bankpolski
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+          containers:
+            - name: end-of-day
+              image: bankpolski/backend
+              command: [bankpolski, eod]
+              envFrom: [{ configMapRef: { name: bankpolski } }, { secretRef: { name: bankpolski-app } }]
+              resources: { requests: { cpu: 200m, memory: 256Mi }, limits: { memory: 1Gi } }
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }

@@ -31,6 +31,8 @@ describe('dictionaries', () => {
       for (const [, column, list] of sql.matchAll(/CHECK \((\w+) IN \(([^)]*)\)\)/g))
         if (/status|kind|type|frequency|side|priority|severity|category|stage|direction|scope|channel|frequency|audience|family/.test(column)) for (const [, code] of list.matchAll(/'(\w+)'/g)) if (!(code in known) && !other.has(code)) missing.add(`${column}:${code}`)
     }
+    const rules = readFileSync(new URL('../services/lending/assessment.py', migrations), 'utf8')
+    for (const [, code] of rules.matchAll(/(?:require|factor)\("(\w+)"/g)) if (!(code in known)) missing.add(`assessment:${code}`)
     expect([...missing]).toEqual([])
   })
 })

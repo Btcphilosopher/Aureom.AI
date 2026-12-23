@@ -1,0 +1,19 @@
+# Acceptance environment: the production layout with synthetic data and simulated payment rails, in its own cluster with its own keys.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bankpolski
+resources: [../../base, secrets.yaml]
+# Replace by the registry of the bank and pin the digest that passed the tests.
+images:
+  - { name: bankpolski/backend, newName: registry.example/bankpolski/backend, newTag: 1.0.0 }
+  - { name: bankpolski/gateway, newName: registry.example/bankpolski/gateway, newTag: 1.0.0 }
+  - { name: bankpolski/ledger-engine, newName: registry.example/bankpolski/ledger-engine, newTag: 1.0.0 }
+# The ConfigMap backup-certificate (key backup.pem) is created once by hand: docs/DEPLOYMENT.md, 'Backups'.
+configMapGenerator:
+  - name: bankpolski
+    behavior: merge
+    literals: [BP_ENV=test, "BP_CORS_ORIGINS=https://bank-test.example"]
+patches:
+  - target: { kind: NetworkPolicy, name: data }        # managed PostgreSQL and Redis
+    patch: |
+      - { op: replace, path: /spec/egress/0/to, value: [{ ipBlock: { cidr: 10.20.0.0/24 } }] }

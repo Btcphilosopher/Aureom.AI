@@ -1,0 +1,56 @@
+# GitHub Actions. To use it, copy this file to .github/workflows/ of the repository.
+name: Bank Polski
+on:
+  push: { paths: ["bank-polski/**"] }
+  pull_request: { paths: ["bank-polski/**"] }
+permissions: { contents: read }
+defaults: { run: { working-directory: bank-polski } }
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: bank-polski/backend/pyproject.toml }
+      - run: |
+          psql postgresql://postgres:postgres@localhost/postgres -c "CREATE ROLE bp_owner LOGIN CREATEROLE CREATEDB PASSWORD 'dev-owner'" -c "CREATE ROLE bp_app LOGIN PASSWORD 'dev-app'"
+      - run: pip install --require-hashes -r backend/requirements.lock && pip install -e "backend[dev]"
+      - run: cd backend && ruff check . && python -m pytest -n auto
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: bank-polski/frontend/package-lock.json }
+      - run: cd frontend && npm ci && npm test && npm run build
+  ledger-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd ledger-engine && cargo test --locked && cargo clippy --locked -- -D warnings
+  deployment:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 deploy/k8s/generate.py --check
+      - run: for e in development test production; do kubectl kustomize deploy/k8s/overlays/$e > /dev/null || exit 1; done
+      - run: docker run --rm -v "$PWD/deploy/monitoring:/m:ro" --entrypoint promtool prom/prometheus:v3.17.0 check config /m/prometheus.yml
+  system:         # every page and six complete business processes, against one container per service
+    needs: [backend, frontend, ledger-engine]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env: { BP_SEED_PROFILE: test, COMPOSE_FILE: "docker-compose.yml:deploy/docker-compose.services.yml", BP_WEB: "http://localhost:8080" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --wait --wait-timeout 300 gateway worker ledger-engine
+      - run: npm install --global playwright && playwright install --with-deps chromium
+      - run: NODE_PATH=$(npm root -g) node frontend/e2e/smoke.mjs && NODE_PATH=$(npm root -g) node frontend/e2e/flows.mjs
+      - run: docker compose run --rm ledger-engine verify
+      - if: failure()
+        run: docker compose logs --tail 200

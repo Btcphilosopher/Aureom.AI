@@ -48,6 +48,7 @@ def main():
     s = sub.add_parser("seed", help="development: create synthetic data")
     s.add_argument("--profile", choices=["demo", "test"], default="demo")
     s.add_argument("--end", type=date.fromisoformat, default=None, help="last business day of the generated history")
+    s.add_argument("--if-empty", action="store_true", help="do nothing when the database already holds data")
     b = sub.add_parser("bootstrap", help="initialise an empty installation")
     b.add_argument("--date", type=date.fromisoformat, default=date.today())
     sub.add_parser("eod", help="close the business day and open the next one")
@@ -66,6 +67,10 @@ def main():
         reset()
     elif a.command == "seed":
         from .seed import PASSWORD, seed
+        if a.if_empty:
+            with transaction() as db:
+                if db.val("SELECT 1 FROM core.system_state"):
+                    raise SystemExit(0)
         seed(a.profile, a.end)
         print(f"Synthetic users are ready. Password: {PASSWORD}")
     elif a.command == "bootstrap":

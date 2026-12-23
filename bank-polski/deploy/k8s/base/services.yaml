@@ -1,0 +1,663 @@
+# Written by ../generate.py - do not edit.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: identity, labels: { app: identity, tier: service } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: identity } }
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  template:
+    metadata:
+      labels: { app: identity, tier: service }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000", prometheus.io/path: /metrics }
+    spec:
+      serviceAccountName: bankpolski
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: identity } } }
+      containers:
+        - name: identity
+          image: bankpolski/backend
+          envFrom: [{ configMapRef: { name: bankpolski } }, { secretRef: { name: bankpolski-app } }]
+          env: [{ name: BP_SERVICE, value: identity }]
+          ports: [{ name: http, containerPort: 8000 }]
+          startupProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 2, failureThreshold: 60 }
+          livenessProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 15, timeoutSeconds: 5 }
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 768Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { medium: Memory, sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: identity, labels: { app: identity } }
+spec: { selector: { app: identity }, ports: [{ name: http, port: 8000, targetPort: http }] }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: identity }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: identity }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: identity }
+spec: { minAvailable: 1, selector: { matchLabels: { app: identity } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: core, labels: { app: core, tier: service } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: core } }
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  template:
+    metadata:
+      labels: { app: core, tier: service }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000", prometheus.io/path: /metrics }
+    spec:
+      serviceAccountName: bankpolski
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: core } } }
+      containers:
+        - name: core
+          image: bankpolski/backend
+          envFrom: [{ configMapRef: { name: bankpolski } }, { secretRef: { name: bankpolski-app } }]
+          env: [{ name: BP_SERVICE, value: core }]
+          ports: [{ name: http, containerPort: 8000 }]
+          startupProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 2, failureThreshold: 60 }
+          livenessProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 15, timeoutSeconds: 5 }
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 768Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { medium: Memory, sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: core, labels: { app: core } }
+spec: { selector: { app: core }, ports: [{ name: http, port: 8000, targetPort: http }] }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: core }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: core }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: core }
+spec: { minAvailable: 1, selector: { matchLabels: { app: core } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: accounts, labels: { app: accounts, tier: service } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: accounts } }
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  template:
+    metadata:
+      labels: { app: accounts, tier: service }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000", prometheus.io/path: /metrics }
+    spec:
+      serviceAccountName: bankpolski
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: accounts } } }
+      containers:
+        - name: accounts
+          image: bankpolski/backend
+          envFrom: [{ configMapRef: { name: bankpolski } }, { secretRef: { name: bankpolski-app } }]
+          env: [{ name: BP_SERVICE, value: accounts }]
+          ports: [{ name: http, containerPort: 8000 }]
+          startupProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 2, failureThreshold: 60 }
+          livenessProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 15, timeoutSeconds: 5 }
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 768Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { medium: Memory, sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: accounts, labels: { app: accounts } }
+spec: { selector: { app: accounts }, ports: [{ name: http, port: 8000, targetPort: http }] }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: accounts }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: accounts }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: accounts }
+spec: { minAvailable: 1, selector: { matchLabels: { app: accounts } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: payments, labels: { app: payments, tier: service } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: payments } }
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  template:
+    metadata:
+      labels: { app: payments, tier: service }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000", prometheus.io/path: /metrics }
+    spec:
+      serviceAccountName: bankpolski
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: payments } } }
+      containers:
+        - name: payments
+          image: bankpolski/backend
+          envFrom: [{ configMapRef: { name: bankpolski } }, { secretRef: { name: bankpolski-app } }]
+          env: [{ name: BP_SERVICE, value: payments }]
+          ports: [{ name: http, containerPort: 8000 }]
+          startupProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 2, failureThreshold: 60 }
+          livenessProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 15, timeoutSeconds: 5 }
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 768Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { medium: Memory, sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: payments, labels: { app: payments } }
+spec: { selector: { app: payments }, ports: [{ name: http, port: 8000, targetPort: http }] }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: payments }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: payments }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: payments }
+spec: { minAvailable: 1, selector: { matchLabels: { app: payments } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: lending, labels: { app: lending, tier: service } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: lending } }
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  template:
+    metadata:
+      labels: { app: lending, tier: service }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000", prometheus.io/path: /metrics }
+    spec:
+      serviceAccountName: bankpolski
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: lending } } }
+      containers:
+        - name: lending
+          image: bankpolski/backend
+          envFrom: [{ configMapRef: { name: bankpolski } }, { secretRef: { name: bankpolski-app } }]
+          env: [{ name: BP_SERVICE, value: lending }]
+          ports: [{ name: http, containerPort: 8000 }]
+          startupProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 2, failureThreshold: 60 }
+          livenessProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 15, timeoutSeconds: 5 }
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 768Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { medium: Memory, sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: lending, labels: { app: lending } }
+spec: { selector: { app: lending }, ports: [{ name: http, port: 8000, targetPort: http }] }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: lending }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: lending }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: lending }
+spec: { minAvailable: 1, selector: { matchLabels: { app: lending } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: treasury, labels: { app: treasury, tier: service } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: treasury } }
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  template:
+    metadata:
+      labels: { app: treasury, tier: service }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000", prometheus.io/path: /metrics }
+    spec:
+      serviceAccountName: bankpolski
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: treasury } } }
+      containers:
+        - name: treasury
+          image: bankpolski/backend
+          envFrom: [{ configMapRef: { name: bankpolski } }, { secretRef: { name: bankpolski-app } }]
+          env: [{ name: BP_SERVICE, value: treasury }]
+          ports: [{ name: http, containerPort: 8000 }]
+          startupProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 2, failureThreshold: 60 }
+          livenessProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 15, timeoutSeconds: 5 }
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 768Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { medium: Memory, sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: treasury, labels: { app: treasury } }
+spec: { selector: { app: treasury }, ports: [{ name: http, port: 8000, targetPort: http }] }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: treasury }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: treasury }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: treasury }
+spec: { minAvailable: 1, selector: { matchLabels: { app: treasury } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: fx, labels: { app: fx, tier: service } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: fx } }
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  template:
+    metadata:
+      labels: { app: fx, tier: service }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000", prometheus.io/path: /metrics }
+    spec:
+      serviceAccountName: bankpolski
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: fx } } }
+      containers:
+        - name: fx
+          image: bankpolski/backend
+          envFrom: [{ configMapRef: { name: bankpolski } }, { secretRef: { name: bankpolski-app } }]
+          env: [{ name: BP_SERVICE, value: fx }]
+          ports: [{ name: http, containerPort: 8000 }]
+          startupProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 2, failureThreshold: 60 }
+          livenessProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 15, timeoutSeconds: 5 }
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 768Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { medium: Memory, sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: fx, labels: { app: fx } }
+spec: { selector: { app: fx }, ports: [{ name: http, port: 8000, targetPort: http }] }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: fx }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: fx }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: fx }
+spec: { minAvailable: 1, selector: { matchLabels: { app: fx } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: investment, labels: { app: investment, tier: service } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: investment } }
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  template:
+    metadata:
+      labels: { app: investment, tier: service }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000", prometheus.io/path: /metrics }
+    spec:
+      serviceAccountName: bankpolski
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: investment } } }
+      containers:
+        - name: investment
+          image: bankpolski/backend
+          envFrom: [{ configMapRef: { name: bankpolski } }, { secretRef: { name: bankpolski-app } }]
+          env: [{ name: BP_SERVICE, value: investment }]
+          ports: [{ name: http, containerPort: 8000 }]
+          startupProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 2, failureThreshold: 60 }
+          livenessProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 15, timeoutSeconds: 5 }
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 768Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { medium: Memory, sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: investment, labels: { app: investment } }
+spec: { selector: { app: investment }, ports: [{ name: http, port: 8000, targetPort: http }] }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: investment }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: investment }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: investment }
+spec: { minAvailable: 1, selector: { matchLabels: { app: investment } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: compliance, labels: { app: compliance, tier: service } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: compliance } }
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  template:
+    metadata:
+      labels: { app: compliance, tier: service }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000", prometheus.io/path: /metrics }
+    spec:
+      serviceAccountName: bankpolski
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: compliance } } }
+      containers:
+        - name: compliance
+          image: bankpolski/backend
+          envFrom: [{ configMapRef: { name: bankpolski } }, { secretRef: { name: bankpolski-app } }]
+          env: [{ name: BP_SERVICE, value: compliance }]
+          ports: [{ name: http, containerPort: 8000 }]
+          startupProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 2, failureThreshold: 60 }
+          livenessProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 15, timeoutSeconds: 5 }
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 768Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { medium: Memory, sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: compliance, labels: { app: compliance } }
+spec: { selector: { app: compliance }, ports: [{ name: http, port: 8000, targetPort: http }] }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: compliance }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: compliance }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: compliance }
+spec: { minAvailable: 1, selector: { matchLabels: { app: compliance } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: risk, labels: { app: risk, tier: service } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: risk } }
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  template:
+    metadata:
+      labels: { app: risk, tier: service }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000", prometheus.io/path: /metrics }
+    spec:
+      serviceAccountName: bankpolski
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: risk } } }
+      containers:
+        - name: risk
+          image: bankpolski/backend
+          envFrom: [{ configMapRef: { name: bankpolski } }, { secretRef: { name: bankpolski-app } }]
+          env: [{ name: BP_SERVICE, value: risk }]
+          ports: [{ name: http, containerPort: 8000 }]
+          startupProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 2, failureThreshold: 60 }
+          livenessProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 15, timeoutSeconds: 5 }
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 768Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { medium: Memory, sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: risk, labels: { app: risk } }
+spec: { selector: { app: risk }, ports: [{ name: http, port: 8000, targetPort: http }] }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: risk }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: risk }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: risk }
+spec: { minAvailable: 1, selector: { matchLabels: { app: risk } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: accounting, labels: { app: accounting, tier: service } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: accounting } }
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  template:
+    metadata:
+      labels: { app: accounting, tier: service }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000", prometheus.io/path: /metrics }
+    spec:
+      serviceAccountName: bankpolski
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: accounting } } }
+      containers:
+        - name: accounting
+          image: bankpolski/backend
+          envFrom: [{ configMapRef: { name: bankpolski } }, { secretRef: { name: bankpolski-app } }]
+          env: [{ name: BP_SERVICE, value: accounting }]
+          ports: [{ name: http, containerPort: 8000 }]
+          startupProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 2, failureThreshold: 60 }
+          livenessProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 15, timeoutSeconds: 5 }
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 768Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { medium: Memory, sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: accounting, labels: { app: accounting } }
+spec: { selector: { app: accounting }, ports: [{ name: http, port: 8000, targetPort: http }] }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: accounting }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: accounting }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: accounting }
+spec: { minAvailable: 1, selector: { matchLabels: { app: accounting } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: customer, labels: { app: customer, tier: service } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: customer } }
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  template:
+    metadata:
+      labels: { app: customer, tier: service }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000", prometheus.io/path: /metrics }
+    spec:
+      serviceAccountName: bankpolski
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: customer } } }
+      containers:
+        - name: customer
+          image: bankpolski/backend
+          envFrom: [{ configMapRef: { name: bankpolski } }, { secretRef: { name: bankpolski-app } }]
+          env: [{ name: BP_SERVICE, value: customer }]
+          ports: [{ name: http, containerPort: 8000 }]
+          startupProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 2, failureThreshold: 60 }
+          livenessProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 15, timeoutSeconds: 5 }
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 768Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { medium: Memory, sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: customer, labels: { app: customer } }
+spec: { selector: { app: customer }, ports: [{ name: http, port: 8000, targetPort: http }] }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: customer }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: customer }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: customer }
+spec: { minAvailable: 1, selector: { matchLabels: { app: customer } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: reporting, labels: { app: reporting, tier: service } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: reporting } }
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  template:
+    metadata:
+      labels: { app: reporting, tier: service }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000", prometheus.io/path: /metrics }
+    spec:
+      serviceAccountName: bankpolski
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: reporting } } }
+      containers:
+        - name: reporting
+          image: bankpolski/backend
+          envFrom: [{ configMapRef: { name: bankpolski } }, { secretRef: { name: bankpolski-app } }]
+          env: [{ name: BP_SERVICE, value: reporting }]
+          ports: [{ name: http, containerPort: 8000 }]
+          startupProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 2, failureThreshold: 60 }
+          livenessProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 15, timeoutSeconds: 5 }
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 768Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { medium: Memory, sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: reporting, labels: { app: reporting } }
+spec: { selector: { app: reporting }, ports: [{ name: http, port: 8000, targetPort: http }] }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: reporting }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: reporting }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: reporting }
+spec: { minAvailable: 1, selector: { matchLabels: { app: reporting } } }

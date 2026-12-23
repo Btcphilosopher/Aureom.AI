@@ -22,6 +22,7 @@ from .services.portal.router import router as portal
 from .services.reporting.router import router as reporting
 from .services.risk.router import router as risk
 from .services.treasury.router import router as treasury
+from .shared.config import load_extensions
 from .shared.web import create_app
 
 # All modules are imported in every process because an approval may execute an operation that belongs to another service.
@@ -33,5 +34,6 @@ SERVICES = {
 }
 
 logging.basicConfig(level=os.environ.get("BP_LOG_LEVEL", "INFO"), format='{"at":"%(asctime)s","level":"%(levelname)s","logger":"%(name)s","message":"%(message)s"}')
+load_extensions()
 _name = os.environ.get("BP_SERVICE", "all")
 app = create_app("Enterprise Core Banking", [r for _, routers in SERVICES.values() for r in routers]) if _name == "all" else create_app(*SERVICES[_name])

@@ -1,0 +1,101 @@
+# Bank Polski on one machine, for development and demonstration.
+#
+#   docker compose up --build                                                     all services in one process
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.services.yml up --build    one container per service
+#   docker compose --profile monitoring up                                        with Prometheus and Grafana
+#
+# Web interface: http://localhost:8080. The passwords below protect synthetic data on this machine only.
+name: bankpolski
+
+x-hardened: &hardened
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+x-backend: &backend
+  <<: *hardened
+  build: { context: backend }
+  image: bankpolski/backend:dev
+  environment: &backend-environment
+    BP_ENV: development
+    BP_DATABASE_URL: postgresql://bp_app:${BP_APP_PASSWORD:-dev-app}@postgres:5432/bankpolski
+    BP_OWNER_DATABASE_URL: postgresql://bp_owner:${BP_OWNER_PASSWORD:-dev-owner}@postgres:5432/bankpolski
+    BP_REDIS_URL: redis://redis:6379/0
+    FORWARDED_ALLOW_IPS: "*"        # only the gateway can reach the services
+  depends_on:
+    prepare: { condition: service_completed_successfully }
+    redis: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev-postgres}
+      BP_OWNER_PASSWORD: ${BP_OWNER_PASSWORD:-dev-owner}
+      BP_APP_PASSWORD: ${BP_APP_PASSWORD:-dev-app}
+      POSTGRES_INITDB_ARGS: --data-checksums
+    command: [postgres, -c, max_connections=300, -c, shared_buffers=512MB]
+    volumes: ["postgres:/var/lib/postgresql/data", "./deploy/postgres:/docker-entrypoint-initdb.d:ro"]
+    healthcheck: { test: [CMD, pg_isready, -h, 127.0.0.1, -U, bp_owner, -d, bankpolski], interval: 3s, retries: 30 }
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, "yes"]
+    volumes: ["redis:/data"]
+    healthcheck: { test: [CMD, redis-cli, ping], interval: 3s, retries: 20 }
+    restart: unless-stopped
+
+  prepare:        # migrations, then synthetic data when the database is empty (about three minutes, once)
+    <<: *backend
+    command: [sh, -c, "bankpolski migrate && bankpolski seed --if-empty --profile ${BP_SEED_PROFILE:-demo}"]
+    healthcheck: { disable: true }
+    restart: "no"
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *backend
+
+  worker:
+    <<: *backend
+    command: [bankpolski, worker]
+    healthcheck: { disable: true }
+
+  ledger-engine:  # recomputes the ledger every five minutes, independently of the services
+    <<: *hardened
+    build: { context: ledger-engine }
+    image: bankpolski/ledger-engine:dev
+    environment:
+      BP_DATABASE_URL: postgresql://bp_app:${BP_APP_PASSWORD:-dev-app}@postgres:5432/bankpolski?sslmode=disable
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+
+  gateway:
+    <<: *hardened
+    build: { context: ., dockerfile: deploy/gateway/Dockerfile }
+    image: bankpolski/gateway:dev
+    tmpfs: [/tmp, "/etc/nginx/conf.d:uid=101"]
+    ports: ["127.0.0.1:${BP_PORT:-8080}:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  prometheus:
+    <<: *hardened
+    profiles: [monitoring]
+    image: prom/prometheus:v3.17.0
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=30d]
+    volumes: ["./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro", "./deploy/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro", "prometheus:/prometheus"]
+    ports: ["127.0.0.1:9090:9090"]
+
+  grafana:
+    <<: *hardened
+    profiles: [monitoring]
+    image: grafana/grafana:13.4.1
+    environment: { GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_PASSWORD:-dev-grafana}", GF_ANALYTICS_REPORTING_ENABLED: "false", GF_ANALYTICS_CHECK_FOR_UPDATES: "false", GF_PLUGINS_PREINSTALL_DISABLED: "true" }
+    volumes: ["./deploy/monitoring/grafana:/etc/grafana/provisioning:ro", "grafana:/var/lib/grafana"]
+    ports: ["127.0.0.1:3000:3000"]
+
+volumes: { postgres: , redis: , prometheus: , grafana: }

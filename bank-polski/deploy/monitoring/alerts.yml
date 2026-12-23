@@ -1,0 +1,34 @@
+groups:
+  - name: ledger
+    rules:
+      - alert: LedgerDifference
+        expr: bankpolski_ledger_ok == 0
+        labels: { severity: critical }
+        annotations: { summary: "The independent verification found differences in the ledger", action: "Stop the end of day and follow docs/DISASTER-RECOVERY.md, 'Difference in the ledger'" }
+      - alert: LedgerNotVerified
+        expr: bankpolski_ledger_ok == -1 or absent(bankpolski_ledger_ok)
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: "The ledger has not been verified for 15 minutes" }
+  - name: services
+    rules:
+      - alert: ServiceDown
+        expr: up{job="bankpolski"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "{{ $labels.service }} does not answer" }
+      - alert: ServerErrors
+        expr: sum by (service) (rate(bp_http_requests_total{status=~"5.."}[5m])) / sum by (service) (rate(bp_http_requests_total[5m])) > 0.01
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "More than 1% of the requests to {{ $labels.service }} fail" }
+      - alert: SlowPayments
+        expr: histogram_quantile(0.95, sum by (le) (rate(bp_http_request_seconds_bucket{route=~"/api/v1/(payments|portal/transfers).*"}[10m]))) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "5% of the payment requests take longer than one second" }
+      - alert: ManyRefusedSignIns
+        expr: sum(rate(bp_http_requests_total{route="/api/v1/identity/login",status="401"}[5m])) * 60 > 30
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "More than 30 refused sign-ins per minute: possible credential stuffing" }
