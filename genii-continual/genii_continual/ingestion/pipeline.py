@@ -80,6 +80,31 @@ class IngestedVersion:
         return self.schema.text_column
 
 
+def record_text(row: dict[str, Any], schema: DatasetSchema, max_chars: int = 600) -> str:
+    """One record as text: its text column if it has one, otherwise 'column: value' pairs in schema order.
+    Used wherever records need a textual form (semantic memory, language-model training, retrieval tests)."""
+    if schema.text_column and row.get(schema.text_column):
+        return str(row[schema.text_column])[:max_chars]
+    parts = []
+    for f in schema.fields:
+        if f.name.startswith("_") or f.semantic_type in {"vector", "binary"}:
+            continue
+        value = row.get(f.name)
+        if value is None or (isinstance(value, float) and value != value):
+            continue
+        if isinstance(value, float):
+            value = f"{value:.6g}"
+        parts.append(f"{f.name.replace('_', ' ')}: {value}")
+    return "; ".join(parts)[:max_chars]
+
+
+def record_texts(version: IngestedVersion, table: pa.Table | None = None) -> list[tuple[str, str, str]]:
+    """(record_id, split, text) for every row of ``table`` (default: the version's new rows)."""
+    table = version.new_rows() if table is None else table
+    rows = table.to_pylist()
+    return [(r["_record_id"], r.get("_split", "train"), record_text(r, version.schema)) for r in rows]
+
+
 def version_from_row(row: DatasetVersionRow, dataset: DatasetRow, store: ObjectStore) -> IngestedVersion:
     return IngestedVersion(
         dataset_id=dataset.id, version_id=row.id, number=row.number, name=dataset.name, uri=dataset.uri,

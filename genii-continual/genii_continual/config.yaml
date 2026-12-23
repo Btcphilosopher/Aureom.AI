@@ -195,7 +195,7 @@ synthetic:
   generators: [programmatic, copula, vae, agent_based]   # also: gan, diffusion, transformer
   per_dataset: 120
   max_training_fraction: 0.2       # synthetic examples never exceed this share of a training mix
-  min_distance_to_record: 0.02     # closer than this (normalised) to a real record counts as copying
+  min_distance_to_record: 0.1      # DCR below this fraction of the real nearest-neighbour distance = copying
   drift_alpha: 0.001
   min_coverage: 0.3
   use_hypotheses_in_training: false

@@ -474,7 +474,8 @@ class KnowledgeGraph:
         graph = nx.MultiDiGraph()
         with self._s() as s:
             for n in s.execute(select(KGNodeRow)).scalars():
-                graph.add_node(n.id, label=n.label, concept=n.concept, status=n.status)
+                graph.add_node(n.id, label=n.label, concept=n.concept, status=n.status,
+                               attributes=n.attributes_json or {})
             q = select(KGEdgeRow)
             if statuses is not None:
                 q = q.where(KGEdgeRow.status.in_(list(statuses)))

@@ -297,7 +297,7 @@ class SyntheticConfig(_Model):
     generators: list[str] = Field(default_factory=lambda: ["programmatic", "copula", "vae", "agent_based"])
     per_dataset: int = 120
     max_training_fraction: float = 0.2
-    min_distance_to_record: float = 0.02
+    min_distance_to_record: float = 0.1
     drift_alpha: float = 0.001
     min_coverage: float = 0.3
     use_hypotheses_in_training: bool = False
