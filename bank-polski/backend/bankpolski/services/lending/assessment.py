@@ -5,7 +5,9 @@ from decimal import Decimal
 from typing import Protocol
 
 from ...shared import ledger
+from ...shared.config import settings
 from ...shared.db import Db
+from ...shared.errors import DomainError
 from . import amortisation
 
 MODEL_VERSION = "BP-SCORE 1.0"
@@ -24,7 +26,19 @@ class SimulatedBureau:
         return {"source": "SIMULATED", "score": 95 - (h // 100) % 30 - late * 12, "late_payments_24m": late}
 
 
-BUREAU: CreditBureau = SimulatedBureau()
+_bureau: CreditBureau | None = None
+
+
+def register_bureau(bureau: CreditBureau):
+    """Called by a module named in BP_EXTENSIONS with a connection to a real bureau."""
+    global _bureau
+    _bureau = bureau
+
+
+def bureau() -> CreditBureau:
+    if _bureau is None and settings().is_production:
+        raise DomainError("BUREAU_NOT_CONFIGURED")   # a credit decision never rests on invented history
+    return _bureau or SimulatedBureau()
 
 
 def band(value, *steps):
@@ -43,11 +57,11 @@ def rating(pd: Decimal) -> str:
 def assess(db: Db, app: dict) -> dict:
     customer = db.need("SELECT * FROM crm.customers WHERE id=%s", (app["customer_id"],))
     product = db.need("SELECT * FROM lending.products WHERE code=%s", (app["product_code"],))
-    bureau = BUREAU.history(customer)
+    history = bureau().history(customer)
     base = db.val("SELECT rate FROM lending.index_rates WHERE code=%s ORDER BY rate_date DESC LIMIT 1", (product["base_index"],)) if product["base_index"] else D(0)
     rate = (base or D(0)) + product["margin"]
     factors, breaches = [], []
-    metrics = {"rate": rate, "bureau": bureau}
+    metrics = {"rate": rate, "bureau": history}
 
     def factor(code, value, points):
         factors.append({"code": code, "value": value, "points": points})
@@ -57,8 +71,8 @@ def assess(db: Db, app: dict) -> dict:
             breaches.append({"code": code, "value": value, "limit": limit})
 
     internal_dpd = db.val("SELECT COALESCE(max(days_past_due),0) FROM lending.loans WHERE customer_id=%s", (customer["id"],))
-    factor("BUREAU_SCORE", bureau["score"], band(bureau["score"], (45, -120), (60, -40), (75, 20), (None, 80)))
-    factor("LATE_PAYMENTS", bureau["late_payments_24m"], band(bureau["late_payments_24m"], (0, 40), (1, -30), (None, -120)))
+    factor("BUREAU_SCORE", history["score"], band(history["score"], (45, -120), (60, -40), (75, 20), (None, 80)))
+    factor("LATE_PAYMENTS", history["late_payments_24m"], band(history["late_payments_24m"], (0, 40), (1, -30), (None, -120)))
     if internal_dpd:
         factor("INTERNAL_ARREARS", internal_dpd, band(internal_dpd, (30, -60), (None, -250)))
         require("INTERNAL_ARREARS", internal_dpd <= 30, internal_dpd, 30)

@@ -58,6 +58,7 @@ MESSAGES: dict[str, tuple[int, str, str]] = {
     "RAIL_LIMIT": (422, "The amount exceeds the limit of this payment system.", "Kwota przekracza limit tego systemu płatniczego."),
     "RAIL_UNREACHABLE_BANK": (422, "The recipient's bank is not reachable through this payment system.", "Bank odbiorcy nie jest dostępny w tym systemie płatniczym."),
     "RAIL_NOT_CONFIGURED": (503, "This payment system is not connected.", "Ten system płatniczy nie jest podłączony."),
+    "BUREAU_NOT_CONFIGURED": (503, "No credit bureau is connected.", "Brak połączenia z biurem informacji kredytowej."),
     "COUNTRY_PROHIBITED": (422, "Payments to this country are prohibited.", "Płatności do tego kraju są zabronione."),
     "DUPLICATE_FILE": (409, "This payment file has already been submitted.", "Ten plik płatności został już przesłany."),
     "FILE_INVALID": (422, "The payment file contains errors.", "Plik płatności zawiera błędy."),

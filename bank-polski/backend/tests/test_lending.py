@@ -143,3 +143,12 @@ def test_database_blocks_self_approval(tx, borrower):
     with pytest.raises(psycopg.Error) as err, tx() as db:
         db.exec("INSERT INTO iam.approval_votes(request_id, user_id, decision) VALUES (%s,%s,'APPROVE')", (r["id"], r["requested_by"]))
     assert "FOUR_EYES" in str(err.value)
+
+
+def test_production_has_no_invented_credit_history(monkeypatch):
+    from bankpolski.services.lending import assessment
+    from bankpolski.shared.config import Settings
+    assert assessment.bureau().history({"number": "K1"})["source"] == "SIMULATED"
+    monkeypatch.setattr(assessment, "settings", lambda: Settings.model_construct(env="production"))
+    with expect("BUREAU_NOT_CONFIGURED"):
+        assessment.bureau()
