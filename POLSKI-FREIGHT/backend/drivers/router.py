@@ -156,7 +156,7 @@ def add_driver(body: DriverIn, db: Db, me: Principal = require("drivers:write"))
 def update_driver(driver_id: uuid.UUID, body: DriverIn, db: Db, me: Principal = require("drivers:write")) -> DriverOut:
     driver = own_driver(db, driver_id, me)
     _check_login(db, me, body.user_id)
-    for field, value in body.model_dump().items():
+    for field, value in body.model_dump(exclude_unset=True).items():
         setattr(driver, field, value)
     audit(db, me, "driver.updated", "driver", driver.id)
     db.flush()

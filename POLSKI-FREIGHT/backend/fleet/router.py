@@ -168,7 +168,8 @@ def _save(db: Session, vehicle: Vehicle, body: VehicleIn, me: Principal, action:
         driver = db.get(Driver, body.driver_id)
         if driver is None or driver.company_id != me.company.id:
             raise ApiError(422, "validation_error", "driver_id")
-    for field, value in body.model_dump().items():
+    # An edit changes the fields it names; a new vehicle takes the defaults for the rest.
+    for field, value in body.model_dump(exclude_unset=vehicle in db).items():
         # A vehicle on the road is released by its shipment, not by editing its profile.
         if field == "status" and vehicle.status == VehicleStatus.in_transit:
             continue

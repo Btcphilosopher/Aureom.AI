@@ -87,6 +87,7 @@ class Profile(Out):
     company_kind: str
     company_verification: str
     company_currency: str
+    company_is_synthetic: bool
     role: str
     permissions: list[str]
     memberships: list[Membership]
@@ -242,6 +243,7 @@ def me_(me: Me, db: Db) -> Profile:
         company_kind=me.company.kind,
         company_verification=me.company.verification,
         company_currency=me.company.currency,
+        company_is_synthetic=me.company.is_synthetic,
         role=me.role,
         permissions=sorted(me.permissions),
         memberships=[
