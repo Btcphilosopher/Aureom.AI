@@ -278,6 +278,18 @@ def delta_zigzag_decode(encoded: np.ndarray) -> np.ndarray:
         return np.cumsum(d, dtype=np.int64)
 
 
+def zstd_compress_many(blocks: list[bytes], level: int = 19) -> list[bytes]:
+    """Compress independent blocks with Zstandard: in parallel in Rust, sequentially in Python. Both produce
+    standard zstd frames that either side decompresses."""
+    level = max(1, min(level, 22))
+    if _native is not None and hasattr(_native, "zstd_compress_many") and len(blocks) > 1:
+        return list(_native.zstd_compress_many([bytes(b) for b in blocks], level))
+    import zstandard
+
+    compressor = zstandard.ZstdCompressor(level=level)
+    return [compressor.compress(b) for b in blocks]
+
+
 # --------------------------------------------------------------------------------------------- record index
 
 class RecordIndex:
@@ -309,5 +321,14 @@ class RecordIndex:
         return [rid in self._ids for rid in ids]
 
 
-def native_info() -> dict[str, str | None]:
-    return {"backend": BACKEND, "version": NATIVE_VERSION}
+def native_info() -> dict[str, str | bool | None]:
+    return {"backend": BACKEND, "version": NATIVE_VERSION, "available": _native is not None}
+
+
+def py_cdc_chunks(data: bytes, min_size: int = 2048, avg_size: int = 8192, max_size: int = 65536) -> list[Chunk]:
+    """The Python implementation, whatever backend is active (benchmarks and parity tests)."""
+    return _cdc_python(data, min_size, avg_size, max_size)
+
+
+def py_minhash_signatures(texts: list[str], num_perm: int = 128, shingle: int = 5, seed: int = 7) -> np.ndarray:
+    return _minhash_python(texts, num_perm, shingle, seed)

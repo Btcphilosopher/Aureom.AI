@@ -84,9 +84,15 @@ def cycle_progress(rt: Any) -> CycleProgress:
         runs = list(s.execute(select(StageRunRow).where(StageRunRow.cycle_id == cycle.id)).scalars())
     order = {st: i for i, st in enumerate(STAGE_ORDER)}
     runs.sort(key=lambda r: order.get(r.stage, 99))
+    def clock(r: Any, key: str) -> str | None:
+        value = ((r.result_json or {}).get("_clock") or {}).get(key)
+        return value if isinstance(value, str) else None
+
     timeline = [StageRunOut(stage=r.stage, status=r.status, planned_start=_iso(r.planned_start),
                             planned_end=_iso(r.planned_end), started_at=_iso(r.started_at), ended_at=_iso(r.ended_at),
+                            cycle_time_start=clock(r, "start"), cycle_time_end=clock(r, "end"),
                             compute_seconds=r.compute_seconds or 0.0, work_done=r.work_done or 0,
+                            work_total=r.work_total or 0,
                             error=(r.error or "").splitlines()[0] if r.error else None) for r in runs]
     heartbeat = status.get("heartbeat")
     age = None
@@ -105,7 +111,8 @@ def cycle_progress(rt: Any) -> CycleProgress:
                          time_scale=status.get("time_scale"), current_stage=current,
                          stages_completed=sum(1 for r in runs if r.status in {"completed", "skipped"}),
                          stages_total=len(STAGE_ORDER), time_fraction=fraction, virtual_now=vnow, heartbeat=heartbeat,
-                         heartbeat_age_seconds=age, paused=bool(control.get("paused")), timeline=timeline)
+                         heartbeat_age_seconds=age, paused=bool(control.get("paused")),
+                         cycle_start=_iso(cycle.planned_start), cycle_end=_iso(cycle.planned_end), timeline=timeline)
 
 
 def headline(rt: Any) -> Headline:

@@ -112,6 +112,7 @@ class TrainReport:
     synthetic_examples: int = 0
     tokens: int = 0
     seconds: float = 0.0
+    overhead_seconds: float = 0.0  # end-of-task consolidation (replay admission, EWC Fisher), after the steps
     loss_first: float | None = None
     loss_last: float | None = None
     curve: list[tuple[int, float]] = field(default_factory=list)
@@ -168,8 +169,10 @@ class IncrementalTrainer:
         self.cfg = config
         self.vault = vault
         self.strategies = set(config.strategies)
-        self.replay = replay if replay is not None else (ReplayBuffer(seed=config.seed) if "replay" in self.strategies else None)
-        self.ewc = ewc if ewc is not None else (EWC() if "ewc" in self.strategies else None)
+        # a strategy that is not configured is not applied, even when its state object is supplied
+        self.replay = (replay if replay is not None else ReplayBuffer(seed=config.seed)) \
+            if "replay" in self.strategies else None
+        self.ewc = (ewc if ewc is not None else EWC()) if "ewc" in self.strategies else None
         self.lwf = LwF(config.lwf_temperature, config.lwf_weight) if "lwf" in self.strategies else None
         self.teacher = teacher if "distillation" in self.strategies else None
         self.sampler = sampler or DynamicSampler(config.well_represented_loss, config.spot_check,
@@ -344,7 +347,9 @@ class IncrementalTrainer:
         if self.lwf is not None:
             self.lwf.end_task()
         if consolidate and report.steps:
+            c0 = time.time()
             self.consolidate_task(task)
+            report.overhead_seconds = time.time() - c0
         report.seconds = time.time() - started
         return report
 

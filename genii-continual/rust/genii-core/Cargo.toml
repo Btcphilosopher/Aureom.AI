@@ -1,0 +1,31 @@
+[package]
+name = "genii-core"
+version = "0.1.0"
+edition = "2021"
+description = "GENII-CONTINUAL native backend: parallel file scanning, content-defined chunking, MinHash, numeric codecs, parallel zstd and a compact record index"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "genii_core"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "genii-scan"
+path = "src/bin/genii_scan.rs"
+
+[features]
+default = []
+python = ["dep:pyo3"]
+
+[dependencies]
+pyo3 = { version = "0.23", features = ["extension-module", "abi3-py311"], optional = true }
+rayon = "1.10"
+sha2 = "0.10"
+zstd = "0.13"
+hex = "0.4"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

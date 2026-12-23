@@ -224,6 +224,8 @@ class CycleScheduler:
             run.started_at = run.started_at or utcnow()
             run.planned_start, run.planned_end = plan.start, plan.end
             run.error = None
+            # started_at/ended_at are wall-clock; the cycle-clock times place the run on the (accelerated) 24 h axis
+            cycle_start = (run.result_json or {}).get("_clock", {}).get("start") or self.clock.now().isoformat()
         self._status(cycle_id=cycle.id, cycle_number=cycle.number, stage=plan.stage, stage_status="running",
                      stage_deadline=plan.end.isoformat())
         deadline = self.clock.real_deadline(plan.end)
@@ -249,7 +251,10 @@ class CycleScheduler:
             run.status = status
             run.ended_at = utcnow() if status != "paused" else None
             run.compute_seconds = (run.compute_seconds or 0.0) + seconds
-            run.result_json = _summarise(result)
+            summary = _summarise(result)
+            summary["_clock"] = {"start": cycle_start,
+                                 "end": self.clock.now().isoformat() if status != "paused" else None}
+            run.result_json = summary
             run.error = error
             run.work_total = max(run.work_total or 0, run.work_done or 0)
         self.db.record_metrics({f"stage.{plan.stage}.seconds": seconds,

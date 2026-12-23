@@ -51,16 +51,21 @@ class RawArchive:
         else:
             pieces = [native.Chunk(0, len(data), digest)]
         entries = []
-        new_chunks = 0
-        added = 0
+        missing: dict[str, native.Chunk] = {}
         for piece in pieces:
             chunk_key = f"archive/chunks/{piece.sha256[:2]}/{piece.sha256}.{self.codec}"
-            if not self.store.exists(chunk_key):
-                payload = compress_bytes(data[piece.offset:piece.offset + piece.length], self.codec, self.level)
-                self.store.put(chunk_key, payload)
-                new_chunks += 1
-                added += len(payload)
+            if chunk_key not in missing and not self.store.exists(chunk_key):
+                missing[chunk_key] = piece
             entries.append({"sha256": piece.sha256, "length": piece.length, "key": chunk_key})
+        blocks = [data[p.offset:p.offset + p.length] for p in missing.values()]
+        if self.codec == "zstd":
+            payloads = native.zstd_compress_many(blocks, self.level)  # parallel in Rust; standard zstd frames
+        else:
+            payloads = [compress_bytes(b, self.codec, self.level) for b in blocks]
+        for chunk_key, payload in zip(missing, payloads, strict=True):
+            self.store.put(chunk_key, payload)
+        new_chunks = len(missing)
+        added = sum(len(x) for x in payloads)
         manifest = {"sha256": digest, "size": len(data), "codec": self.codec, "chunks": entries,
                     "chunker": native.BACKEND, "metadata": metadata or {}}
         encoded = json.dumps(manifest, sort_keys=True).encode()

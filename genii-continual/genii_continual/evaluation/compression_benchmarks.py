@@ -22,10 +22,10 @@ from ..infrastructure.database import CompressionResultRow, Database
 
 
 def benchmark_table(table: pa.Table, schema: Any = None, text_column: str | None = None,
-                    embedder: Any = None) -> dict[str, Any]:
+                    embedder: Any = None, codecs: list[str] | None = None, level: int = 19) -> dict[str, Any]:
     out: dict[str, Any] = {"rows": table.num_rows, "columns": table.num_columns, "methods": []}
     started = time.time()
-    for r in compress_table_lossless(table):
+    for r in compress_table_lossless(table, codecs or ["zstd", "lz4", "brotli"], level):
         out["methods"].append({"method": r.method, "lossless": True, "verified": r.verified, "ratio": r.ratio,
                                "bytes": r.compressed_bytes, "original_bytes": r.original_bytes,
                                "seconds": r.seconds})

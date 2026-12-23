@@ -73,9 +73,13 @@ class ResourceMonitor:
             out = []
             for i in range(torch.cuda.device_count()):
                 free, total = torch.cuda.mem_get_info(i)
+                try:  # compute utilisation needs NVML (pynvml); report None rather than guess without it
+                    utilisation: float | None = float(torch.cuda.utilization(i))
+                except Exception:  # noqa: BLE001
+                    utilisation = None
                 out.append({"index": i, "name": torch.cuda.get_device_name(i), "memory_total": total,
                             "memory_used": total - free, "memory_fraction": (total - free) / total,
-                            "allocated": torch.cuda.memory_allocated(i)})
+                            "allocated": torch.cuda.memory_allocated(i), "utilisation_percent": utilisation})
             return out
         except Exception:  # noqa: BLE001 - telemetry must never fail a stage
             return []

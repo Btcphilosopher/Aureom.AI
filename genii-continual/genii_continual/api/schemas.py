@@ -45,10 +45,13 @@ class StageRunOut(BaseModel):
     status: str
     planned_start: str
     planned_end: str
-    started_at: str | None = None
+    started_at: str | None = None  # wall clock
     ended_at: str | None = None
+    cycle_time_start: str | None = None  # on the cycle's clock (same axis as planned_*; differs when accelerated)
+    cycle_time_end: str | None = None
     compute_seconds: float = 0.0
     work_done: int = 0
+    work_total: int = 0
     error: str | None = None
 
 
@@ -66,6 +69,8 @@ class CycleProgress(BaseModel):
     heartbeat: str | None = None
     heartbeat_age_seconds: float | None = None
     paused: bool = False
+    cycle_start: str | None = None  # the cycle's 24 h window on its own clock
+    cycle_end: str | None = None
     timeline: list[StageRunOut] = Field(default_factory=list)
 
 

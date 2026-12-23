@@ -158,12 +158,22 @@ class LearningController:
         """Measured training throughput (exponential moving average over tasks and cycles)."""
         return self.db.get_control("learning.timing", {}).get("seconds_per_step")
 
-    def _record_timing(self, seconds_per_step: float) -> None:
+    def _record_timing(self, seconds_per_step: float | None = None, **costs: float) -> None:
+        """Moving averages of measured costs: seconds per training step, and the fixed costs that follow the steps
+        (task_overhead: end-of-task consolidation; finalise: merge, checkpoint and learner-state save), which the
+        deadline arithmetic reserves."""
         timing = self.db.get_control("learning.timing", {})
-        previous = timing.get("seconds_per_step")
-        timing["seconds_per_step"] = seconds_per_step if previous is None else 0.5 * previous + 0.5 * seconds_per_step
-        timing["samples"] = timing.get("samples", 0) + 1
+        values = dict(costs)
+        if seconds_per_step is not None:
+            values["seconds_per_step"] = seconds_per_step
+            timing["samples"] = timing.get("samples", 0) + 1
+        for key, value in values.items():
+            previous = timing.get(key)
+            timing[key] = value if previous is None else 0.5 * previous + 0.5 * value
         self.db.set_control("learning.timing", timing)
+
+    def _cost(self, key: str, default: float) -> float:
+        return float(self.db.get_control("learning.timing", {}).get(key, default))
 
     def _synthetic_by_dataset(self, cycle_id: str) -> dict[str | None, list[Example]]:
         """Approved synthetic examples from the previous cycle's expansion stage, grouped by source dataset
@@ -262,14 +272,16 @@ class LearningController:
             if deadline is not None:
                 rest = sum(steps_for.get(t.id, 0) for t in pending[idx:]) or 1
                 remaining_tasks = len(pending) - idx
-                reserve = 2.0 + score_cost * sum(n_known + len(trained) + j + 1 for j in range(remaining_tasks))
+                reserve = (1.0 + self._cost("finalise", 1.5) + self._cost("task_overhead", 0.5) * remaining_tasks
+                           + score_cost * sum(n_known + len(trained) + j + 2 for j in range(remaining_tasks)))
                 usable = max(0.0, deadline - time.time() - reserve)
                 task_deadline = time.time() + usable * 0.9 * steps_for.get(task.id, 0) / rest
             report = trainer.train_task(task, extra, steps=steps_for.get(task.id), deadline=task_deadline,
                                         should_stop=should_stop)
             reports.append(report.to_dict())
             if report.steps:
-                self._record_timing(report.seconds / report.steps)
+                self._record_timing((report.seconds - report.overhead_seconds) / report.steps,
+                                    task_overhead=report.overhead_seconds)
             stage_over = report.stopped == "paused" or (deadline is not None and time.time() >= deadline)
             if stage_over:
                 status = "paused" if report.stopped == "paused" else "deadline"
@@ -281,6 +293,8 @@ class LearningController:
             # gives weak tasks more steps
             trained.append(task.id)
             known = [t for t in self.all_trained() if t.id not in trained] + [t for t in tasks if t.id in trained]
+            if idx + 1 < len(pending):
+                known.append(pending[idx + 1])  # scored before it is learned: forward transfer
             self._matrix_add(f"{cycle_id}:{task.id}", task.id, cycle_id,
                              {t.id: retention_score(model, t) for t in known},
                              baseline={task.id: baseline[task.id]})
@@ -290,6 +304,7 @@ class LearningController:
                 break
         if not trained and not resume_id:
             return {"tasks": len(tasks), "trained": 0, "status": status, "reports": reports}
+        finalise_started = time.time()
         if model.has_lora():
             PEFT.merge(model)  # EWC entries use canonical names, so they stay valid after merging
         provenance = {"kind": "training", "cycle_id": cycle_id, "parent": base_id, "tasks": trained,
@@ -301,6 +316,7 @@ class LearningController:
                       "steps": sum(r["steps"] for r in reports), "allocation": [a.to_dict() for a in allocation]}
         n_updated = sum(p.numel() for p in model.trainable_parameters())
         candidate = self.state.save_candidate(model, cycle_id, production_id, provenance, learner, n_updated)
+        self._record_timing(finalise=time.time() - finalise_started)
         self._mark_trained(trained)
         self._store_scores("baseline", cycle_id, {t: {"retention": v, "n_retention": 0, "n_holdout": 0}
                                                   for t, v in baseline.items()}, "baseline_")
@@ -361,7 +377,8 @@ class LearningController:
         mixture += replayed
         trainer = self._trainer(model, learner)
         # keep time for re-scoring the rehearsed tasks and writing the checkpoint
-        rehearse_deadline = None if deadline is None else deadline - 2.0 - score_cost * len(allocation)
+        rehearse_deadline = None if deadline is None else \
+            deadline - 1.0 - self._cost("finalise", 1.5) - score_cost * len(allocation)
         report = trainer.rehearse(mixture, sum(a.steps for a in allocation), rehearse_deadline, should_stop)
         if model.has_lora():
             PEFT.merge(model)
