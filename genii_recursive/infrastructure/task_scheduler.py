@@ -19,6 +19,7 @@ import json
 import os
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
+from pathlib import Path
 from typing import Any, Protocol
 
 from ..core.config import SchedulerSettings, Settings
@@ -161,7 +162,12 @@ class RayScheduler:
         self._ray = ray
         self._own = not ray.is_initialized()
         if self._own:
-            ray.init(log_to_driver=False, include_dashboard=False, configure_logging=False)
+            # Workers must find this package, also when it runs from its source folder.
+            path = os.pathsep.join(filter(None, [str(Path(__file__).parents[2]), os.environ.get("PYTHONPATH")]))
+            ray.init(
+                log_to_driver=False, include_dashboard=False, configure_logging=False,
+                runtime_env={"env_vars": {"PYTHONPATH": path}},
+            )  # fmt: skip
         self._settings = settings.model_dump()
         # A model call mostly waits, so it reserves a fraction of a processor.
         share = 1 / settings.scheduler.model_concurrency
@@ -240,6 +246,7 @@ class BrokerScheduler:
                 self._listener = asyncio.create_task(self._listen())
 
     async def _listen(self) -> None:
+        reason = "The connection to the broker was lost"
         try:
             while message := await self._connection.receive():
                 if message["op"] == "result":
@@ -248,10 +255,13 @@ class BrokerScheduler:
                         future.set_result(message)
                 elif message["op"] == "stats" and self._stats:
                     self._stats.pop(0).set_result(message)
+                elif message["op"] == "error":
+                    reason = f"The broker did not understand a message: {message['error']}"
+                    break
         finally:
             for future in [*self._waiting.values(), *self._stats]:
                 if not future.done():
-                    future.set_exception(ConnectionError("The connection to the broker was lost"))
+                    future.set_exception(ConnectionError(reason))
             self._waiting.clear()
             self._stats.clear()
 

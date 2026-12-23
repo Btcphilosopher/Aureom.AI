@@ -467,10 +467,10 @@ async def run_benchmark(
     benchmark = Benchmark(settings, folder, cycles=cycles, max_tokens=max_tokens, parallel=parallel, report=report)
     chosen = systems or SYSTEMS
     try:
-        # Without a sandbox programs could not be scored. This raises if there is none.
-        await benchmark.sandbox.backend()
+        if await benchmark.sandbox.backend() == "none":
+            raise RuntimeError(f"Programs cannot be scored without a sandbox: {benchmark.sandbox.reason}")
         meta = {
-            "models": {r: getattr(settings.models, r).model if getattr(settings.models, r) else None for r in ("generator", "critic", "verifier")},
+            "models": {role: benchmark.services.models.get(role).identity for role in ("generator", "critic", "verifier")},
             "train_per_domain": train, "test_per_domain": test, "systems": chosen, "seed": seed, "cycles": cycles,
             "budget": benchmark.budget.model_dump(), "samples": benchmark.samples, "machine": f"{platform.machine()}, {platform.system()}",
             "started": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()) + " UTC",

@@ -203,7 +203,15 @@ def shared_errors(rows: list[Row]) -> list[dict[str, Any]]:
                 entry[2] += not b.right
                 entry[3] += not a.right and not b.right
     return [
-        {"a": a, "b": b, "problems": n, "a_wrong": x / n, "b_wrong": y / n, "both_wrong": z / n, "expected_if_separate": x * y / n**2}
+        {
+            "a": a,
+            "b": b,
+            "problems": n,
+            "a_wrong": x / n,
+            "b_wrong": y / n,
+            "both_wrong": z / n,
+            "expected_if_separate": x * y / n**2,
+        }  # fmt: skip
         for (a, b), (n, x, y, z) in sorted(counts.items())
     ]
 
@@ -283,7 +291,8 @@ def as_text(result: dict[str, Any]) -> str:
         good = percent(s["accepted_right"] / s["accepted"]) if s["accepted"] else "-"
         p = "-" if s["p_value"] is None else f"{s['p_value']:.2f}"
         error = "-" if s["calibration_error"] is None else f"{s['calibration_error']:.2f}"
-        lines.append(f"{LETTERS[s['system']] + ' ' + s['system']:14}{percent(s['accuracy']):>7}{interval:>15}{s['repaired']:>10}{s['lost']:>6}"
+        name = f"{LETTERS[s['system']]} {s['system']}"
+        lines.append(f"{name:14}{percent(s['accuracy']):>7}{interval:>15}{s['repaired']:>10}{s['lost']:>6}"
                      f"{p:>7}{kept:>10}{good:>16}{error:>7}{s['tokens']:>8.0f}")  # fmt: skip
     lines += ["", f"{'cycle':14}{'right':>7}{'gain':>7}{'repaired':>10}{'broken':>8}{'used by':>9}{'extra tokens':>14}"]
     for c in result["cycles"]:

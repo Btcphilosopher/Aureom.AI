@@ -52,7 +52,8 @@ class GeniiVerifier:
         failed = [c for c in checks if c.outcome is Outcome.FAIL]
         passed = [c for c in checks if c.outcome is Outcome.PASS]
         for check in failed:
-            if check.conclusive or check.name == "bounds":
+            # A function whose result depends on earlier calls gives the examples' results only once.
+            if check.conclusive or check.name in ("bounds", "integration"):
                 return Verdict.REJECTED, check.detail
         for check in passed:
             if check.conclusive and check.basis == "problem":

@@ -36,6 +36,7 @@ pub enum Request {
         token: String,
     },
     // From clients.
+    #[serde(skip_deserializing)]
     Submit {
         task: TaskSpec,
     },
@@ -48,6 +49,7 @@ pub enum Request {
         room: HashMap<String, usize>,
     },
     Heartbeat,
+    #[serde(skip_deserializing)]
     Complete {
         task_id: String,
         attempt: u32,
@@ -60,6 +62,36 @@ pub enum Request {
         #[serde(default)]
         retry: bool,
     },
+}
+
+impl Request {
+    /// Payloads and results stay the text they came as. serde cannot do that inside a tagged enum, so the two messages
+    /// that carry one are read here.
+    pub fn parse(text: &str) -> serde_json::Result<Self> {
+        #[derive(Deserialize)]
+        struct Op {
+            op: String,
+        }
+        #[derive(Deserialize)]
+        struct Submit {
+            task: TaskSpec,
+        }
+        #[derive(Deserialize)]
+        struct Complete {
+            task_id: String,
+            attempt: u32,
+            result: Box<RawValue>,
+        }
+        match serde_json::from_str::<Op>(text)?.op.as_str() {
+            "submit" => serde_json::from_str(text).map(|Submit { task }| Self::Submit { task }),
+            "complete" => serde_json::from_str(text).map(|c: Complete| Self::Complete {
+                task_id: c.task_id,
+                attempt: c.attempt,
+                result: c.result,
+            }),
+            _ => serde_json::from_str(text),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

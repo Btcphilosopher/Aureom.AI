@@ -57,7 +57,7 @@ async fn connection(peer: Peer, stream: TcpStream, token: String, broker: mpsc::
     let mut framed = Framed::new(stream, LinesCodec::new_with_max_length(MAX_LINE));
     let hello = tokio::time::timeout(Duration::from_secs(HELLO_SECONDS), framed.next()).await;
     let accepted = matches!(hello, Ok(Some(Ok(text)))
-        if matches!(serde_json::from_str(&text), Ok(Request::Hello { token: given }) if same(&given, &token)));
+        if matches!(Request::parse(&text), Ok(Request::Hello { token: given }) if same(&given, &token)));
     if !accepted {
         let _ = framed
             .send(line(&Reply::Error {
@@ -81,7 +81,7 @@ async fn connection(peer: Peer, stream: TcpStream, token: String, broker: mpsc::
                 None => break,
             },
             incoming = read.next() => match incoming {
-                Some(Ok(text)) => match serde_json::from_str(&text) {
+                Some(Ok(text)) => match Request::parse(&text) {
                     Ok(request) => if broker.send(Input::Said(peer, request)).await.is_err() { break },
                     Err(error) => {
                         let text = format!("not understood: {error}");

@@ -227,7 +227,10 @@ class ReasoningMemory:
         s = self.settings
         with Session(self.engine) as session, session.begin():
             known = search(session, KnowledgeRow, vector, s.max_results, s.min_similarity,
-                           KnowledgeRow.status == "active", KnowledgeRow.domain == state.domain.value)  # fmt: skip
+                           KnowledgeRow.status == "active", KnowledgeRow.domain == state.domain.value,
+                           # Its own earlier answer would make a problem that comes back look solved. Solved again
+                           # without it, the two results confirm or contradict each other.
+                           KnowledgeRow.fingerprint != fingerprint(state.definition))  # fmt: skip
             failed = search(session, HypothesisRow, vector, s.max_results, s.min_similarity,
                             HypothesisRow.outcome == "failed", HypothesisRow.domain == state.domain.value)  # fmt: skip
             found = Recall()

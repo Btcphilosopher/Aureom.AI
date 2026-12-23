@@ -29,7 +29,6 @@ class Plan(BaseModel):
     """What GENII-META decided before the first attempt."""
 
     strategies: list[str]
-    max_iterations: int
     decompose: bool
     findings: list[Finding] = Field(default_factory=list)
 
@@ -66,8 +65,7 @@ class MetaReasoner:
         if state.dataset or state.quantities:
             specialist = specialist or "calculation by program or solver"
         note("Is another specialist required?", specialist or "no", f"the domain is {state.domain.value}")
-        return Plan(strategies=[s.name for s in strategies], max_iterations=self.recursion.max_iterations,
-                    decompose=decompose, findings=findings)  # fmt: skip
+        return Plan(strategies=[s.name for s in strategies], decompose=decompose, findings=findings)
 
     @staticmethod
     def _verification(state: ProblemState) -> tuple[str, str]:
@@ -85,6 +83,8 @@ class MetaReasoner:
             return False, f"the depth limit of {self.recursion.max_depth} is reached"
         if state.answer_kind is AnswerKind.CODE:
             return False, "a single function is tested as a whole"
+        if state.domain is Domain.ANALYTICAL and state.answer_kind in (AnswerKind.CHOICE, AnswerKind.LIST):
+            return False, "the clues of a puzzle only decide together"
         words, sentences = len(state.definition.split()), state.definition.count(". ") + 1
         asked = max(len(state.unknown), state.definition.count("?"))
         if words > 90 or asked >= 3 or (words > 60 and len(state.quantities) >= 6):

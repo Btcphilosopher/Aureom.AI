@@ -58,27 +58,35 @@ def arithmetic_claims(text: str) -> list[tuple[str, float, float, bool]]:
     claims = []
     for line in _plain(text).splitlines():
         line = re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line)
-        parts = re.split(r"(?<![<>!:=])(=|≈)(?!=)", line)
-        for k in range(1, len(parts) - 1, 2):
-            left, sign, right = _tail(parts[k - 1]), parts[k], _head(parts[k + 1])
-            if not left or not right or not (re.search(r"[+\-*/×÷·^(]", left.lstrip("-+(")) or "sqrt" in left):
-                continue
-            a, b = evaluate(left), evaluate(right)
-            if a is None or b is None:
-                continue
-            single = re.fullmatch(r"[-+]?[\d,]*(?:\.(\d+))?", right)
-            decimals = len(single[1]) if single and single[1] else 0
-            # A result rounded to the digits shown is right.
-            margin = 0.5 * 10**-decimals if decimals or sign == "≈" else 0
-            holds = abs(a - b) <= max(margin * 1.01, 1e-6 * max(abs(a), abs(b)), 1e-9)
-            # A percentage written without its sign, as in `3 / 4 = 75%`, is right too.
-            if re.match(rf"\s*{re.escape(right)}\s*%", parts[k + 1]):
-                holds = holds or close(a * 100, b, 1e-2)
-            # `15 * 4 = 60 - 10 = 50` is a running calculation: careless notation, but no mistake.
-            running = re.match(r"([\d,]+(?:\.\d+)?)\s*[-+*/×÷·]", right)
-            if not holds and running and close(a, float(running[1].replace(",", "")), 1e-6):
-                continue
-            claims.append((f"{left} {sign} {right}", a, b, holds))
+        # A number at the end of a sentence does not belong to the calculation the next one starts with.
+        for sentence in re.split(r"[.,;]\s+", line):
+            claims += _claims_in(sentence)
+    return claims
+
+
+def _claims_in(sentence: str) -> list[tuple[str, float, float, bool]]:
+    claims = []
+    parts = re.split(r"(?<![<>!:=])(=|≈)(?!=)", sentence)
+    for k in range(1, len(parts) - 1, 2):
+        left, sign, right = _tail(parts[k - 1]), parts[k], _head(parts[k + 1])
+        if not left or not right or not (re.search(r"[+\-*/×÷·^(]", left.lstrip("-+(")) or "sqrt" in left):
+            continue
+        a, b = evaluate(left), evaluate(right)
+        if a is None or b is None:
+            continue
+        single = re.fullmatch(r"[-+]?[\d,]*(?:\.(\d+))?", right)
+        decimals = len(single[1]) if single and single[1] else 0
+        # A result rounded to the digits shown is right.
+        margin = 0.5 * 10**-decimals if decimals or sign == "≈" else 0
+        holds = abs(a - b) <= max(margin * 1.01, 1e-6 * max(abs(a), abs(b)), 1e-9)
+        # A percentage written without its sign, as in `3 / 4 = 75%`, is right too.
+        if re.match(rf"\s*{re.escape(right)}\s*%", parts[k + 1]):
+            holds = holds or close(a * 100, b, 1e-2)
+        # `15 * 4 = 60 - 10 = 50` is a running calculation: careless notation, but no mistake.
+        running = re.match(r"([\d,]+(?:\.\d+)?)\s*[-+*/×÷·]", right)
+        if not holds and running and close(a, float(running[1].replace(",", "")), 1e-6):
+            continue
+        claims.append((f"{left} {sign} {right}", a, b, holds))
     return claims
 
 
