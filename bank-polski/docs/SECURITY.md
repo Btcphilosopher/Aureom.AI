@@ -8,7 +8,7 @@
 | Sessions | Random tokens, stored only as a hash. They end after 20 minutes without use or after 8 hours. Changing a password ends all other sessions of the user; administrators see all sessions and can end them. |
 | Sensitive actions | Customer payments, approvals, disbursements, the end of day and changes of rights require a fresh code, valid for five minutes (step-up). |
 | Permissions | 25 roles. Every endpoint names the permission it needs; a customer sees only their own records. The interface hides what the API would refuse, it does not decide. |
-| Four eyes | Credit decisions and write-offs, large payments, treasury and securities deals above a limit, adjustments, KYC decisions, rights, risk limits and regulatory reports need a second person. A database trigger enforces it. |
+| Four eyes | Credit decisions and write-offs, large payments, all treasury and securities deals, adjustments, KYC decisions, rights, risk limits and regulatory reports need a second person. A database trigger enforces it. |
 | Personal data | PESEL, identity documents and second-factor secrets are encrypted with AES-256-GCM, one data key per value, wrapped by a master key. Search uses a keyed hash. Values are shown masked. |
 | Keys | `KeyProvider` interface for an HSM or cloud KMS. Production does not start with development keys. |
 | Transport | TLS ends at the ingress. PostgreSQL and Redis connections use TLS in the test and production overlays. Traffic inside the cluster is restricted by network policies; for encryption there, add a service mesh. |
