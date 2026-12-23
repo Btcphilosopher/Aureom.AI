@@ -57,11 +57,14 @@ def test_many_answers_of_one_model_are_not_many_witnesses():
         ("**ANSWER: 1,250 dollars**", "1,250 dollars"),
         ("So \\boxed{17}", "17"),
         ("ANSWER: 3\nWait, that is wrong.\nANSWER: 4", "4"),
+        ("ANSWER: ANSWER: 19", "19"),
+        ("**ANSWER:** Answer: Ben", "Ben"),
         ("I do not know", None),
     ],
 )
 def test_answers_are_read_from_what_models_write(text, answer):
     found = extract_answer(text)
+    assert "ANSWER" not in (found or "").upper()
     assert found == answer or (answer and same_answer(found, answer, AnswerKind.NUMBER, 1e-9, None))
 
 

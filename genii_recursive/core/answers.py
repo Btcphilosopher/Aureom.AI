@@ -21,7 +21,8 @@ _NUMBER = r"[-+−]?(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)?(?:\.\d+)?(?:[eE][-+]?\d+)?
 _FRACTION = re.compile(r"(?P<a>[-+−]?\d+(?:\.\d+)?)\s*/\s*(?P<b>\d+(?:\.\d+)?)")
 _SCIENTIFIC = re.compile(r"(?P<m>[-+−]?\d+(?:\.\d+)?)\s*(?:×|x|\*|\\times)\s*10\s*(?:\^|\*\*)\s*[{(]?\s*(?P<e>[-+−]?\d+)\s*[)}]?")
 _PLAIN = re.compile(_NUMBER)
-_ANSWER_LINE = re.compile(r"(?im)^[\s>*#_`-]*(?:final\s+)?answer\s*[*_`]*\s*(?:is\s*)?[:=][*_`\s]*(?P<v>\S.*?)\s*$")
+# Some models write the word twice: "ANSWER: ANSWER: 19".
+_ANSWER_LINE = re.compile(r"(?im)^[\s>*#_`-]*(?:(?:final\s+)?answer\s*[*_`]*\s*(?:is\s*)?[:=][*_`\s]*)+(?P<v>\S.*?)\s*$")
 _ANSWER_PHRASE = re.compile(r"(?i)\banswer\s+is\s*:?\s*(?P<v>[^\n]+?)(?:\.(?=\s|$)|$)", re.M)
 _BOXED = re.compile(r"\\boxed\{((?:[^{}]|\{[^{}]*\})*)\}")
 _FENCE = re.compile(r"```[ \t]*(?P<lang>[\w+-]*)[ \t]*\r?\n(?P<body>.*?)(?:```|\Z)", re.S)
