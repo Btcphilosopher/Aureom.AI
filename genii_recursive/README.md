@@ -42,6 +42,8 @@ with a limit of 14,000 tokens for each. Qwen3-1.7B wrote the answers and Llama-3
   lost one. For E the cycles changed nothing in the end: it had 17 before the first cycle and 17 after the last. So its lead does
   not come from recursion. D tries several approaches too and reached 13. E also has memory and strategies learned in
   training, but between the two the first answers differ on only eight problems, six in favour of E, and that can be chance.
+- **It takes time.** On four processor cores without a graphics card, one problem took 24 seconds with A, 72 with V, and 5.6
+  minutes with E (mean of four problems, one from each domain, solved one at a time).
 - **Revision without a check from outside hardly helps.** B rewrote its answer 54 times and repaired one.
 - **Refusing bad revisions matters more than writing them.** In C and E, 8 of 50 rewrites repaired a wrong answer, and 12 of 56
   broke a right one. Of those 12, 11 were refused.
