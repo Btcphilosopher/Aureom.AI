@@ -1,0 +1,1088 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- brand -->
+    <string name="slogan">Polish logistics. European reach.</string>
+    <string name="synthetic_short">Demo</string>
+    <string name="synthetic_data">Synthetic demo data</string>
+    <string name="synthetic_note">Companies, cargo and rates on this platform are made up.</string>
+    <string name="simulated">simulated</string>
+
+    <!-- general -->
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="back">Back</string>
+    <string name="menu">Menu</string>
+    <string name="retry">Try again</string>
+    <string name="search">Search</string>
+    <string name="clear">Clear</string>
+    <string name="all">All</string>
+    <string name="any">Any</string>
+    <string name="none">None</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="choose">Choose</string>
+    <string name="optional">optional</string>
+    <string name="saved_toast">Saved.</string>
+    <string name="offline_title">The server cannot be reached.</string>
+    <string name="offline_kept">Offline. Data saved %1$s.</string>
+    <string name="error_internal">The server could not complete the request. Try again in a moment.</string>
+    <string name="required">Fill in this field.</string>
+    <string name="fix_fields">Please correct: %1$s</string>
+    <string name="not_a_number">Enter a number.</string>
+    <string name="not_a_time">Enter a date and time, e.g. 2026-12-24 08:00.</string>
+    <string name="not_a_date">Enter a date, e.g. 2026-12-24.</string>
+    <string name="time_hint">yyyy-mm-dd hh:mm, Polish time</string>
+    <string name="date_hint">yyyy-mm-dd</string>
+    <string name="nothing_found">Nothing found.</string>
+    <string name="details">Details</string>
+    <string name="status">Status</string>
+    <string name="total">Total</string>
+    <string name="currency">Currency</string>
+    <string name="company">Company</string>
+    <string name="date">Date</string>
+    <string name="amount">Amount</string>
+    <string name="place">Place</string>
+    <string name="reference">Reference</string>
+    <string name="type">Type</string>
+    <string name="send">Send</string>
+    <string name="period_days">Last %1$s days</string>
+
+    <!-- sign in -->
+    <string name="sign_in">Sign in</string>
+    <string name="sign_out">Sign out</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="mfa_code">Code from your authenticator app</string>
+    <string name="create_account">Create a company account</string>
+    <string name="have_account">Have an account? Sign in</string>
+    <string name="track_shipment">Track a shipment</string>
+    <string name="track_hint">Shipment reference, e.g. PF-S-AB12CD34</string>
+    <string name="server">Server</string>
+    <string name="server_address">Server address</string>
+    <string name="full_name">Full name</string>
+    <string name="company_name">Company name</string>
+    <string name="company_kind">Line of business</string>
+    <string name="vat_id">VAT number</string>
+    <string name="registration_no">Registration number</string>
+    <string name="city">City</string>
+    <string name="country">Country</string>
+    <string name="licence_no">Licence number</string>
+    <string name="licence_until">Licence valid until</string>
+    <string name="insurance_policy">Liability policy number</string>
+    <string name="insurance_amount">Insured amount</string>
+    <string name="insurance_until">Policy valid until</string>
+    <string name="password_rule">At least 12 characters</string>
+    <string name="register_note">An administrator checks the company before it can trade on the exchange.</string>
+
+    <!-- areas -->
+    <string name="area_Overview">Overview</string>
+    <string name="area_Jobs">My jobs</string>
+    <string name="area_Exchange">Freight Exchange</string>
+    <string name="area_Shipments">Shipments</string>
+    <string name="area_Fleet">Fleet</string>
+    <string name="area_Drivers">Drivers</string>
+    <string name="area_Routes">Routes</string>
+    <string name="area_Pricing">Pricing</string>
+    <string name="area_Warehouses">Warehouses</string>
+    <string name="area_Finance">Finance</string>
+    <string name="area_Analytics">Analytics</string>
+    <string name="area_Administration">Administration</string>
+    <string name="area_Settings">Settings</string>
+    <string name="workspace_Shipper">Shipper</string>
+    <string name="workspace_Carrier">Carrier</string>
+    <string name="workspace_Forwarder">Freight Forwarder</string>
+    <string name="workspace_Dispatcher">Dispatcher</string>
+    <string name="workspace_Driver">Driver</string>
+    <string name="workspace_WarehouseManager">Warehouse manager</string>
+    <string name="workspace_Finance">Finance</string>
+    <string name="workspace_Administrator">Platform administrator</string>
+    <string name="unverified_note">Your company is awaiting verification. You can browse the exchange but not yet quote or publish.</string>
+
+    <!-- notifications -->
+    <string name="notifications">Notifications</string>
+    <string name="no_notifications">You have no notifications.</string>
+    <string name="notice_offer_received">New offer of %1$s for cargo %2$s</string>
+    <string name="notice_offer_countered">Counteroffer of %1$s for cargo %2$s</string>
+    <string name="notice_offer_rejected">Offer for cargo %2$s was not accepted</string>
+    <string name="notice_offer_withdrawn">A carrier withdrew its offer for cargo %2$s</string>
+    <string name="notice_contract_concluded">Contract %2$s concluded</string>
+    <string name="notice_match_proposed">Match proposed at %1$s for cargo %2$s</string>
+    <string name="notice_shipment_status">Shipment %2$s: %1$s</string>
+    <string name="notice_invoice_received">Invoice %2$s for %1$s</string>
+    <string name="notice_dispute_resolved">Dispute about shipment %2$s resolved</string>
+    <string name="notice_company_verified">Your company has been verified</string>
+    <string name="notice_company_rejected">Company verification was declined</string>
+    <string name="notice_company_suspended">Your company account was suspended</string>
+
+    <!-- overview -->
+    <string name="map">Map</string>
+    <string name="figures">Figures</string>
+    <string name="figures_transport">Transport</string>
+    <string name="figures_market">Market</string>
+    <string name="figures_money">Settlement, %1$s days</string>
+    <string name="figures_storage">Warehouses</string>
+    <string name="kpi_orders">Freight orders, %1$s days</string>
+    <string name="kpi_active">Active shipments</string>
+    <string name="kpi_transit">Trucks in transit</string>
+    <string name="kpi_delayed">Delayed</string>
+    <string name="kpi_completed">Deliveries completed</string>
+    <string name="kpi_trucks">Available Vehicles</string>
+    <string name="kpi_unallocated">Unallocated cargo</string>
+    <string name="kpi_capacity">Freight capacity</string>
+    <string name="kpi_rate">Average rate per kilometre</string>
+    <string name="kpi_carriers">Active carriers</string>
+    <string name="kpi_revenue">Freight revenue</string>
+    <string name="kpi_expenditure">Transport expenditure</string>
+    <string name="kpi_margin">Gross margin</string>
+    <string name="kpi_invoices">Outstanding invoices</string>
+    <string name="kpi_outstanding">Outstanding amount</string>
+    <string name="kpi_pallets">Free pallet places</string>
+    <string name="filter_country">Country</string>
+    <string name="filter_vehicle">Vehicle type</string>
+    <string name="filter_status">Shipment status</string>
+    <string name="filter_company">Company</string>
+    <string name="mark_VehicleAvailable">Available vehicle</string>
+    <string name="mark_VehicleInTransit">Vehicle in transit</string>
+    <string name="mark_Collection">Loading Location</string>
+    <string name="mark_Delivery">Unloading Location</string>
+    <string name="mark_Warehouse">Warehouse</string>
+    <string name="mark_DistributionCentre">Distribution centre</string>
+    <string name="mark_Port">Port</string>
+    <string name="mark_RailTerminal">Rail terminal</string>
+    <string name="map_note">Vehicle positions: last signal received. The map does not show traffic.</string>
+    <string name="position_simulated">Simulated position</string>
+    <string name="position_approximate">Approximate position</string>
+    <string name="more_here">%1$s more at this place</string>
+    <string name="corridors">Transport corridors</string>
+
+    <!-- exchange -->
+    <string name="available_cargo">Available Cargo</string>
+    <string name="available_vehicles">Available Vehicles</string>
+    <string name="my_cargo">My cargo</string>
+    <string name="my_vehicles_listed">My listed vehicles</string>
+    <string name="my_offers">Offers</string>
+    <string name="proposals">Matches</string>
+    <string name="contracts">Contracts</string>
+    <string name="publish_cargo">Publish cargo</string>
+    <string name="publish_vehicle">Publish vehicle</string>
+    <string name="route">Route</string>
+    <string name="cargo">Cargo</string>
+    <string name="load">Loading</string>
+    <string name="unload">Unloading</string>
+    <string name="loading_place">Loading Location</string>
+    <string name="unloading_place">Unloading Location</string>
+    <string name="collect_at">Collection</string>
+    <string name="deliver_by">Deliver by</string>
+    <string name="eta">Estimated Delivery Time</string>
+    <string name="weight">Weight</string>
+    <string name="weight_kg">Weight, kg</string>
+    <string name="volume_m3">Volume, m³</string>
+    <string name="volume">Volume</string>
+    <string name="pallets">Pallets</string>
+    <string name="distance">Distance</string>
+    <string name="price">Price</string>
+    <string name="price_open">open to offers</string>
+    <string name="rate_km">Rate per Kilometre</string>
+    <string name="vehicle">Vehicle</string>
+    <string name="vehicles">Vehicles</string>
+    <string name="vehicle_types">Vehicle types</string>
+    <string name="equipment">Equipment</string>
+    <string name="temperature">Temperature</string>
+    <string name="temp_min">Temperature from, °C</string>
+    <string name="temp_max">Temperature to, °C</string>
+    <string name="adr_class">ADR class</string>
+    <string name="loading_requirements">Loading requirements</string>
+    <string name="unloading_requirements">Unloading requirements</string>
+    <string name="pricing_model">Pricing model</string>
+    <string name="unit_rate">Unit rate</string>
+    <string name="payment_terms">Payment terms, days</string>
+    <string name="payment_days">%1$s days</string>
+    <string name="instructions">Notes for the carrier</string>
+    <string name="instant_booking">Instant booking at the listed price</string>
+    <string name="instant_short">Instant</string>
+    <string name="premium">Promote the listing (paid)</string>
+    <string name="premium_short">Promoted</string>
+    <string name="description">Goods</string>
+    <string name="shipper">Shipper</string>
+    <string name="carrier">Carrier</string>
+    <string name="current_location">Current location</string>
+    <string name="next_location">Next location</string>
+    <string name="destination">Destination</string>
+    <string name="available_from">Available from</string>
+    <string name="available_until">Available until</string>
+    <string name="available_weight">Available capacity, kg</string>
+    <string name="available_volume">Available volume, m³</string>
+    <string name="capacity">Capacity</string>
+    <string name="preferred_countries">Preferred countries</string>
+    <string name="minimum_charge">Minimum charge</string>
+    <string name="withdraw_listing">Withdraw listing</string>
+    <string name="empty_running">Empty running</string>
+    <string name="kilometres">%1$s km</string>
+    <string name="offers">Offers</string>
+    <string name="offers_count">Offers: %1$s</string>
+    <string name="no_offers">No offers yet.</string>
+    <string name="no_cargo">No cargo matches these filters.</string>
+    <string name="no_vehicles">No vehicle matches these filters.</string>
+    <string name="make_offer">Submit a quote</string>
+    <string name="accept_price">Accept the price</string>
+    <string name="accept_offer">Accept offer</string>
+    <string name="counter_offer">Counteroffer</string>
+    <string name="reject_offer">Decline</string>
+    <string name="withdraw_offer">Withdraw offer</string>
+    <string name="offer_history">Offer history</string>
+    <string name="offer_valid">Valid until</string>
+    <string name="valid_hours">Offer validity, hours</string>
+    <string name="conditions">Conditions</string>
+    <string name="sort_Price">Lowest price</string>
+    <string name="sort_Delivery">Earliest delivery</string>
+    <string name="sort_Score">Best rating</string>
+    <string name="sort_by">Order</string>
+    <string name="rating">Rating</string>
+    <string name="rating_from">%1$s from %2$s shipments</string>
+    <string name="insurance">Insurance</string>
+    <string name="accept_question">Accept this offer?</string>
+    <string name="accept_warning">This concludes a binding transport contract with %1$s for %2$s.</string>
+    <string name="book_question">Book this cargo?</string>
+    <string name="contract_done">Contract %1$s concluded. Shipment: %2$s.</string>
+    <string name="offer_sent">Offer sent.</string>
+    <string name="waiting_other">Waiting for the other party</string>
+    <string name="waiting_you">Waiting for your answer</string>
+    <string name="contract">Contract</string>
+    <string name="freight_order">Freight Order</string>
+    <string name="basis">Basis</string>
+    <string name="published">Published on the exchange.</string>
+
+    <!-- matching -->
+    <string name="matches">Matches</string>
+    <string name="find_vehicles">Find vehicles</string>
+    <string name="find_cargo">Find cargo</string>
+    <string name="score">Match score</string>
+    <string name="score_of">%1$s of 100</string>
+    <string name="why">Explanation</string>
+    <string name="match_propose">Propose</string>
+    <string name="match_proposed">Proposal sent. A contract follows once both sides approve.</string>
+    <string name="match_approve">Approve</string>
+    <string name="match_decline">Decline</string>
+    <string name="match_approve_question">Approve this match?</string>
+    <string name="shipper_approval">Shipper approval</string>
+    <string name="carrier_approval">Carrier approval</string>
+    <string name="transport_cost">Transport Cost</string>
+    <string name="estimated_margin">Estimated margin</string>
+    <string name="cost_fuel">Fuel</string>
+    <string name="cost_toll">Tolls</string>
+    <string name="cost_driver">Driver</string>
+    <string name="cost_vehicle">Vehicle</string>
+    <string name="transit_time">Transit time</string>
+    <string name="considered">Checked: %1$s, suitable: %2$s</string>
+    <string name="excluded">Ruled out</string>
+    <string name="no_matches">Nothing meets the requirements.</string>
+    <string name="matching_rule">Matching rules</string>
+    <string name="matching_rule_note">A contract is concluded automatically only when both sides have set such a rule. Saving it authorises contracts within its limits.</string>
+    <string name="rule_mode">Mode</string>
+    <string name="rule_min_score">Minimum score</string>
+    <string name="rule_max_empty">Maximum empty running, km</string>
+    <string name="rule_rate_limit">Rate limit, €/km</string>
+    <string name="as_side">As %1$s</string>
+
+    <!-- shipments -->
+    <string name="shipment">Shipment</string>
+    <string name="search_shipments">Reference, town or goods</string>
+    <string name="only_delayed">Delayed only</string>
+    <string name="no_shipments">No shipments.</string>
+    <string name="delayed">Delayed</string>
+    <string name="delivery">Delivery</string>
+    <string name="delivered_on">Delivered</string>
+    <string name="driver">Driver</string>
+    <string name="assign">Assign vehicle and driver</string>
+    <string name="assign_short">Assign</string>
+    <string name="unassigned">Not assigned</string>
+    <string name="change_status">Change status</string>
+    <string name="set_status">Mark as: %1$s</string>
+    <string name="status_question">Change the shipment status?</string>
+    <string name="note">Note</string>
+    <string name="cancel_shipment">Cancel shipment</string>
+    <string name="reason">Reason</string>
+    <string name="timeline">Timeline</string>
+    <string name="documents">Documents</string>
+    <string name="transport_document">Transport Document</string>
+    <string name="settlement">Settlement</string>
+    <string name="upload_document">Add document</string>
+    <string name="document_kind">Document type</string>
+    <string name="choose_file">Choose file</string>
+    <string name="documents_missing">Missing: %1$s</string>
+    <string name="no_documents">No documents.</string>
+    <string name="draft_cmr">Prepare CMR draft</string>
+    <string name="draft_note">Draft generated by software. It is not a signed transport document.</string>
+    <string name="draft">draft</string>
+    <string name="send_ecmr">Send eCMR (simulation)</string>
+    <string name="customs">Customs</string>
+    <string name="add_customs">Add customs record</string>
+    <string name="customs_needed">This route needs customs clearance.</string>
+    <string name="broker">Customs broker</string>
+    <string name="hs_code">HS code</string>
+    <string name="goods_value">Goods value</string>
+    <string name="office_from">Office of departure</string>
+    <string name="office_to">Office of destination</string>
+    <string name="submit_customs">Submit (simulation)</string>
+    <string name="enter_mrn">Enter MRN</string>
+    <string name="disputes">Disputes</string>
+    <string name="open_dispute">Open a dispute</string>
+    <string name="claimed_amount">Claimed amount</string>
+    <string name="dispute_description">What happened</string>
+    <string name="add_evidence">Add evidence</string>
+    <string name="rate_partner">Rate the other party</string>
+    <string name="rate_note">This rating counts because it concerns a completed shipment.</string>
+    <string name="rate_reliability">Reliability, 1–5</string>
+    <string name="rate_punctuality">Punctuality, 1–5</string>
+    <string name="rate_communication">Communication, 1–5</string>
+    <string name="rate_documentation">Documentation, 1–5</string>
+    <string name="rate_payment">Payment, 1–5</string>
+    <string name="rate_damage">The goods were damaged</string>
+    <string name="comment">Comment</string>
+    <string name="rated">Rated</string>
+    <string name="issue_invoice">Issue invoice</string>
+    <string name="remaining">Remaining</string>
+    <string name="last_position">Last position</string>
+    <string name="no_position">The vehicle has not reported a position yet.</string>
+    <string name="speed">Speed</string>
+    <string name="off_route">The vehicle is %1$s off the planned route.</string>
+    <string name="stopped">Unplanned stop</string>
+    <string name="delay_by">Delay</string>
+    <string name="progress">Route covered</string>
+    <string name="opened">Opened file %1$s.</string>
+    <string name="share_reference">The customer tracks this shipment with reference %1$s.</string>
+
+    <!-- driver -->
+    <string name="no_jobs">No jobs are assigned to you.</string>
+    <string name="finished_jobs">Finished</string>
+    <string name="queued">Offline. The status will be sent automatically.</string>
+    <string name="queued_count">Status reports waiting to be sent: %1$s</string>
+    <string name="photo_pod">Add proof of delivery</string>
+    <string name="open_navigation">Open in navigation</string>
+
+    <!-- fleet -->
+    <string name="add_vehicle">Add vehicle</string>
+    <string name="edit">Edit</string>
+    <string name="registration">Registration</string>
+    <string name="vin">VIN</string>
+    <string name="manufacturer">Manufacturer</string>
+    <string name="model">Model</string>
+    <string name="year">Year</string>
+    <string name="capacity_kg">Capacity, kg</string>
+    <string name="pallet_places">Pallet places</string>
+    <string name="gross_weight">Gross weight, t</string>
+    <string name="height_m">Height, m</string>
+    <string name="euro_class">Euro class</string>
+    <string name="fuel">Fuel</string>
+    <string name="consumption">Consumption, l/100 km</string>
+    <string name="mileage">Mileage, km</string>
+    <string name="running_cost">Running cost, €/km</string>
+    <string name="vehicle_policy">Insurance policy</string>
+    <string name="insured_until">Insured until</string>
+    <string name="inspected_until">Inspection valid until</string>
+    <string name="gps_device">GPS device</string>
+    <string name="assigned_driver">Regular driver</string>
+    <string name="current_shipment">Current shipment</string>
+    <string name="technical_data">Technical data</string>
+    <string name="maintenance">Maintenance</string>
+    <string name="add_maintenance">Schedule maintenance</string>
+    <string name="maintenance_kind">Work</string>
+    <string name="scheduled_on">Scheduled for</string>
+    <string name="completed_on">Completed on</string>
+    <string name="mark_done">Mark as done</string>
+    <string name="cost">Cost</string>
+    <string name="utilisation">Utilisation</string>
+    <string name="fleet_utilisation">Fleet utilisation</string>
+    <string name="weight_utilisation">Payload utilisation</string>
+    <string name="trips">Trips</string>
+    <string name="loaded_km">Loaded distance</string>
+    <string name="revenue">Revenue</string>
+    <string name="direct_costs">Direct costs</string>
+    <string name="running_costs">Estimated running costs</string>
+    <string name="contribution">Gross contribution</string>
+    <string name="contribution_note">Gross contribution is revenue less direct costs. It leaves out overheads, financing and tax, so it is not net profit.</string>
+    <string name="no_fleet">Add your first vehicle to publish it on the exchange and assign it to shipments.</string>
+
+    <!-- drivers -->
+    <string name="add_driver">Add driver</string>
+    <string name="phone">Phone</string>
+    <string name="employment">Employment</string>
+    <string name="licence_categories">Licence categories</string>
+    <string name="driver_licence_no">Driving licence number</string>
+    <string name="driver_licence_until">Driving licence valid until</string>
+    <string name="languages">Languages</string>
+    <string name="languages_hint">e.g. pl, de, en</string>
+    <string name="hourly_cost">Hourly cost, €</string>
+    <string name="available">Available</string>
+    <string name="busy">On a job</string>
+    <string name="delivered_count">Deliveries</string>
+    <string name="on_time">On time</string>
+    <string name="driving_time">Driving time</string>
+    <string name="left_today">Left today</string>
+    <string name="left_week">Left this week</string>
+    <string name="driving_today">Driving today</string>
+    <string name="driving_week">Driving this week</string>
+    <string name="driving_fortnight">Driving in two weeks</string>
+    <string name="hours">%1$s h</string>
+    <string name="duty_note">Planning aid based on Regulation (EC) 561/2006. It does not replace the tachograph.</string>
+    <string name="duty_records">Duty records</string>
+    <string name="add_duty">Add record</string>
+    <string name="correct_duty">Correct</string>
+    <string name="correction_note">A correction does not remove the original record. Both versions and the reason stay on file.</string>
+    <string name="corrected">corrected</string>
+    <string name="starts_at">Start</string>
+    <string name="ends_at">End</string>
+    <string name="activity">Activity</string>
+    <string name="source">Source</string>
+    <string name="qualifications">Licences and training</string>
+    <string name="add_qualification">Add licence or training</string>
+    <string name="document_number">Number</string>
+    <string name="valid_until">Valid until</string>
+    <string name="no_findings">No breaches found.</string>
+    <string name="schedule">Schedule</string>
+
+    <!-- routes -->
+    <string name="plan_route">Plan route</string>
+    <string name="stops">Stops</string>
+    <string name="add_stop">Add stop</string>
+    <string name="remove">Remove</string>
+    <string name="round_trip">Return to the start</string>
+    <string name="start">Start</string>
+    <string name="optimise_order">Find the best order</string>
+    <string name="route_note">A planning route on the main road network including driver breaks. It is not navigation and has no live traffic.</string>
+    <string name="objective">Variant</string>
+    <string name="driving_time_total">Driving time</string>
+    <string name="total_time">Total time with breaks</string>
+    <string name="tolls">Tolls</string>
+    <string name="roads">Roads</string>
+    <string name="route_order">Order</string>
+    <string name="saved_km">%1$s shorter than the order given</string>
+    <string name="same_everywhere">All three variants follow the same road.</string>
+    <string name="vehicle_for_route">Vehicle to plan for</string>
+    <string name="standard_truck">40 t truck, Euro 6</string>
+    <string name="action">Action</string>
+    <string name="stops_need">Choose at least two places.</string>
+
+    <!-- pricing -->
+    <string name="simulator">Simulator</string>
+    <string name="inputs">Inputs</string>
+    <string name="result">Result</string>
+    <string name="distance_km">Distance, km</string>
+    <string name="empty_km">Empty distance, km</string>
+    <string name="fuel_price">Fuel price, €/l</string>
+    <string name="toll_eur">Tolls, €</string>
+    <string name="driver_cost_h">Driver cost, €/h</string>
+    <string name="waiting_minutes">Waiting, min</string>
+    <string name="loading_minutes">Loading, min</string>
+    <string name="unloading_minutes">Unloading, min</string>
+    <string name="urgency">Urgency</string>
+    <string name="target_margin">Target margin, %</string>
+    <string name="overheads">Overheads</string>
+    <string name="overhead_percent">Overheads, %</string>
+    <string name="fee_percent">Platform fee, %</string>
+    <string name="return_probability">Chance of a return load, %</string>
+    <string name="operating_cost_input">Own transport cost, €</string>
+    <string name="own_price">Customer price, €</string>
+    <string name="calculate">Calculate</string>
+    <string name="suggested_price">Suggested price</string>
+    <string name="cost_adjustment">Adjustment to the entered cost</string>
+    <string name="marketplace_fee">Platform fee</string>
+    <string name="net_profit">Estimated net profit before tax</string>
+    <string name="margin">Margin</string>
+    <string name="per_tonne">Per tonne</string>
+    <string name="per_pallet">Per pallet</string>
+    <string name="per_cbm">Per m³</string>
+    <string name="curve_fuel_price">Fuel price</string>
+    <string name="curve_distance">Distance</string>
+    <string name="curve_utilisation">Payload utilisation</string>
+    <string name="market_price">Market price</string>
+    <string name="market_price_note">Model estimate from concluded contracts. Mean error: %1$s €/km.</string>
+    <string name="price_range">Range</string>
+    <string name="example_note">Example: Warsaw–Berlin</string>
+    <string name="synthetic_rates">Fuel prices and market rates are synthetic demo data.</string>
+
+    <!-- warehouses -->
+    <string name="warehouse">Warehouse</string>
+    <string name="add_warehouse">Add warehouse</string>
+    <string name="name">Name</string>
+    <string name="free_places">Free places</string>
+    <string name="occupancy">Occupancy</string>
+    <string name="docks">Docks</string>
+    <string name="dock">Dock</string>
+    <string name="pallet_capacity">Pallet places</string>
+    <string name="cooled">Temperature controlled</string>
+    <string name="customs_store">Customs warehouse</string>
+    <string name="storage_rate">Rate per pallet and day</string>
+    <string name="bookings">Dock bookings</string>
+    <string name="book_dock">Book a dock</string>
+    <string name="direction">Direction</string>
+    <string name="stock">Stock</string>
+    <string name="receive_goods">Receive goods</string>
+    <string name="dispatch_goods">Dispatch selected</string>
+    <string name="consolidate">Consolidate selected</string>
+    <string name="cross_dock">Cross-dock</string>
+    <string name="shipment_ref">Shipment reference</string>
+    <string name="received_on">Received</string>
+    <string name="handling_unit">Handling unit</string>
+    <string name="group">Group</string>
+    <string name="next_days">Next 7 days</string>
+    <string name="no_bookings">No bookings.</string>
+    <string name="no_stock">The warehouse is empty.</string>
+
+    <!-- finance -->
+    <string name="receivable">Receivable</string>
+    <string name="payable">Payable</string>
+    <string name="not_due">Not yet due</string>
+    <string name="overdue_30">1–30 days overdue</string>
+    <string name="overdue_60">31–60 days overdue</string>
+    <string name="overdue_more">Over 60 days overdue</string>
+    <string name="overdue">Overdue</string>
+    <string name="expenses">Costs</string>
+    <string name="expenses_total">Total costs</string>
+    <string name="invoices">Invoices</string>
+    <string name="invoice">Invoice</string>
+    <string name="issued">Issued</string>
+    <string name="received">Received</string>
+    <string name="issued_on">Issued on</string>
+    <string name="due_on">Due on</string>
+    <string name="net">Net</string>
+    <string name="vat">VAT</string>
+    <string name="gross">Gross</string>
+    <string name="to_pay">Outstanding</string>
+    <string name="counterparty">Counterparty</string>
+    <string name="payments">Payments</string>
+    <string name="record_payment">Record payment</string>
+    <string name="payment_ref">Bank transaction number</string>
+    <string name="payment_title">Payment title</string>
+    <string name="import_statement">Import CSV statement</string>
+    <string name="statement_note">Columns: date, amount, currency, reference, title</string>
+    <string name="import_result">Imported %1$s, matched %2$s, unmatched %3$s, duplicates %4$s.</string>
+    <string name="match_payment">Match to invoice</string>
+    <string name="factoring">Factoring (simulation)</string>
+    <string name="factored">Factored</string>
+    <string name="payment_request">Payment request (simulation)</string>
+    <string name="cancel_invoice">Cancel invoice</string>
+    <string name="cancel_invoice_question">Cancel invoice %1$s?</string>
+    <string name="payment_schedule">Carrier payment schedule</string>
+    <string name="expected_invoice">invoice expected</string>
+    <string name="profitability">Profitability</string>
+    <string name="expense_add">Add cost</string>
+    <string name="category">Category</string>
+    <string name="litres">Litres</string>
+    <string name="credit_limit">Credit limit</string>
+    <string name="credit_used">Used</string>
+    <string name="vat_register">VAT register</string>
+    <string name="vat_rate">Rate</string>
+    <string name="vat_note">Working summary. Rates and tax treatment must be confirmed by a tax adviser.</string>
+    <string name="tax_code">Tax code</string>
+    <string name="unmatched">Unmatched</string>
+    <string name="no_invoices">No invoices.</string>
+    <string name="no_payments">No payments.</string>
+
+    <!-- analytics -->
+    <string name="ask">Ask</string>
+    <string name="ask_hint">E.g. Find trucks near Warsaw travelling towards Germany</string>
+    <string name="assistant">Assistant</string>
+    <string name="assistant_note">The assistant only reads data. It cannot conclude contracts or make payments.</string>
+    <string name="assumptions">Assumptions</string>
+    <string name="sources">Sources</string>
+    <string name="question_1">Find available trucks near Warsaw travelling towards Germany</string>
+    <string name="question_2">Which routes have the highest freight demand?</string>
+    <string name="question_3">Calculate the profitability of a Gdańsk to Berlin shipment</string>
+    <string name="question_4">Which carriers have the best delivery performance?</string>
+    <string name="question_5">Where can I find return cargo to Poland?</string>
+    <string name="question_6">Which regions have a shortage of transport capacity?</string>
+    <string name="demand">Demand</string>
+    <string name="orders">Orders</string>
+    <string name="tonnes">Tonnes</string>
+    <string name="forecast">Order forecast</string>
+    <string name="forecast_history">Orders per week</string>
+    <string name="forecast_next">Forecast</string>
+    <string name="forecast_quality">Mean forecast error: %1$s. Simple four-week average: %2$s.</string>
+    <string name="regions">Regions</string>
+    <string name="region">Region</string>
+    <string name="open_cargo">Open cargo</string>
+    <string name="ratio">Cargo per vehicle</string>
+    <string name="balance">Directional balance</string>
+    <string name="inbound">Inbound</string>
+    <string name="outbound">Outbound</string>
+    <string name="carriers">Carriers</string>
+    <string name="quality_note">Data: %1$s</string>
+    <string name="as_table">Show table</string>
+    <string name="as_chart">Show chart</string>
+
+    <!-- administration -->
+    <string name="companies">Companies</string>
+    <string name="verify">Verify</string>
+    <string name="suspend">Suspend</string>
+    <string name="reject">Decline</string>
+    <string name="verification_evidence">Evidence checked</string>
+    <string name="verification_note">Check the licence and policy in the relevant register. The platform does not do this automatically.</string>
+    <string name="set_credit">Set limit</string>
+    <string name="fees">Fees</string>
+    <string name="fee_percent_short">Percent</string>
+    <string name="fee_flat">Flat amount</string>
+    <string name="platform_revenue">Platform revenue</string>
+    <string name="earned">Earned</string>
+    <string name="accrued">Accrued</string>
+    <string name="contract_volume">Contract volume</string>
+    <string name="effective_rate">Effective fee</string>
+    <string name="audit_log">Audit log</string>
+    <string name="event">Event</string>
+    <string name="object">Object</string>
+    <string name="note_polish">Note in Polish</string>
+    <string name="note_english">Note in English</string>
+    <string name="tax_rules">Tax rules</string>
+    <string name="resolve_dispute">Resolve</string>
+    <string name="resolution">Resolution</string>
+    <string name="outcome">Outcome</string>
+    <string name="no_disputes">No disputes.</string>
+    <string name="waiting_verification">Awaiting verification: %1$s</string>
+    <string name="flat_fee_example">An order of %1$s earns a fee of %2$s.</string>
+
+    <!-- settings -->
+    <string name="profile">Profile</string>
+    <string name="language">Language</string>
+    <string name="security">Security</string>
+    <string name="mfa_on">Two-step sign-in is on.</string>
+    <string name="mfa_off">Two-step sign-in is off.</string>
+    <string name="mfa_enable">Turn on</string>
+    <string name="mfa_disable">Turn off</string>
+    <string name="mfa_steps">Add this key to your authenticator app, then enter the six-digit code.</string>
+    <string name="company_settings">Company settings</string>
+    <string name="location_sharing">Location sharing with customers</string>
+    <string name="gps_retention">Keep positions for, days</string>
+    <string name="document_retention">Keep documents for, days</string>
+    <string name="members">Users</string>
+    <string name="add_member">Add user</string>
+    <string name="member_role">Role</string>
+    <string name="initial_password">Initial password</string>
+    <string name="remove_member_question">Remove access for %1$s?</string>
+    <string name="personal_data">Personal data</string>
+    <string name="export_data">Download my data</string>
+    <string name="erase_account">Erase my data</string>
+    <string name="erase_warning">We erase your name, email and access. Contract and duty records cannot be deleted before their retention period ends.</string>
+    <string name="switch_company">Switch company</string>
+    <string name="performance">Performance</string>
+    <string name="performance_from">Shipments: %1$s, reviews: %2$s</string>
+
+    <!-- public tracking -->
+    <string name="tracking_not_found">No shipment has this reference.</string>
+    <string name="tracking_simulated">This shipment contains simulated data.</string>
+
+    <!-- codes: status -->
+    <string name="code_status_new_order">New order</string>
+    <string name="code_status_awaiting_quotation">Awaiting quotation</string>
+    <string name="code_status_quotation_received">Quotation received</string>
+    <string name="code_status_contract_accepted">Contract accepted</string>
+    <string name="code_status_awaiting_collection">Awaiting collection</string>
+    <string name="code_status_collected">Collected</string>
+    <string name="code_status_in_transit">In Transit</string>
+    <string name="code_status_at_border">At border</string>
+    <string name="code_status_at_destination">At destination</string>
+    <string name="code_status_delivered">Delivered</string>
+    <string name="code_status_awaiting_documentation">Awaiting documentation</string>
+    <string name="code_status_completed">Completed</string>
+    <string name="code_status_disputed">Disputed</string>
+    <string name="code_status_cancelled">Cancelled</string>
+
+    <!-- codes: vehicle -->
+    <string name="code_vehicle_curtainsider">Curtainsider</string>
+    <string name="code_vehicle_refrigerated">Refrigerated truck</string>
+    <string name="code_vehicle_flatbed">Flatbed</string>
+    <string name="code_vehicle_tanker">Tanker</string>
+    <string name="code_vehicle_box_truck">Box truck</string>
+    <string name="code_vehicle_van">Van</string>
+    <string name="code_vehicle_container">Container truck</string>
+    <string name="code_vehicle_specialised">Specialised vehicle</string>
+
+    <!-- codes: vehicle_status -->
+    <string name="code_vehicle_status_available">Available</string>
+    <string name="code_vehicle_status_in_transit">In transit</string>
+    <string name="code_vehicle_status_maintenance">In maintenance</string>
+    <string name="code_vehicle_status_inactive">Inactive</string>
+
+    <!-- codes: vehicle_alert -->
+    <string name="code_vehicle_alert_insurance_expiring">Insurance expiring</string>
+    <string name="code_vehicle_alert_insurance_expired">Insurance expired</string>
+    <string name="code_vehicle_alert_inspection_expiring">Inspection expiring</string>
+    <string name="code_vehicle_alert_inspection_expired">Inspection expired</string>
+    <string name="code_vehicle_alert_maintenance_due">Maintenance due</string>
+
+    <!-- codes: role -->
+    <string name="code_role_shipper_manager">Shipper manager</string>
+    <string name="code_role_carrier_manager">Carrier manager</string>
+    <string name="code_role_forwarder_manager">Forwarder</string>
+    <string name="code_role_dispatcher">Dispatcher</string>
+    <string name="code_role_driver">Driver</string>
+    <string name="code_role_warehouse_manager">Warehouse manager</string>
+    <string name="code_role_finance">Finance</string>
+    <string name="code_role_platform_admin">Platform administrator</string>
+
+    <!-- codes: kind -->
+    <string name="code_kind_shipper">Shipper</string>
+    <string name="code_kind_carrier">Carrier</string>
+    <string name="code_kind_forwarder">Freight forwarder</string>
+    <string name="code_kind_warehouse">Warehouse</string>
+    <string name="code_kind_port">Port</string>
+    <string name="code_kind_rail_operator">Rail operator</string>
+    <string name="code_kind_platform">Platform</string>
+
+    <!-- codes: pricing -->
+    <string name="code_pricing_fixed">Fixed price</string>
+    <string name="code_pricing_per_km">Per kilometre</string>
+    <string name="code_pricing_per_tonne">Per tonne</string>
+    <string name="code_pricing_per_pallet">Per pallet</string>
+    <string name="code_pricing_per_cbm">Per cubic metre</string>
+    <string name="code_pricing_contract">Contract rate</string>
+    <string name="code_pricing_spot">Spot rate</string>
+    <string name="code_pricing_negotiated">Negotiated</string>
+
+    <!-- codes: offer -->
+    <string name="code_offer_submitted">Submitted</string>
+    <string name="code_offer_countered">Countered</string>
+    <string name="code_offer_accepted">Accepted</string>
+    <string name="code_offer_rejected">Declined</string>
+    <string name="code_offer_withdrawn">Withdrawn</string>
+    <string name="code_offer_expired">Expired</string>
+
+    <!-- codes: listing -->
+    <string name="code_listing_draft">Draft</string>
+    <string name="code_listing_open">Open</string>
+    <string name="code_listing_awarded">Awarded</string>
+    <string name="code_listing_withdrawn">Withdrawn</string>
+    <string name="code_listing_expired">Expired</string>
+
+    <!-- codes: verification -->
+    <string name="code_verification_pending">Awaiting verification</string>
+    <string name="code_verification_verified">Verified</string>
+    <string name="code_verification_rejected">Declined</string>
+    <string name="code_verification_suspended">Suspended</string>
+
+    <!-- codes: expense -->
+    <string name="code_expense_carrier_payment">Carrier payment</string>
+    <string name="code_expense_fuel">Fuel</string>
+    <string name="code_expense_toll">Tolls</string>
+    <string name="code_expense_driver">Driver</string>
+    <string name="code_expense_vehicle">Vehicle</string>
+    <string name="code_expense_insurance">Insurance</string>
+    <string name="code_expense_warehouse">Warehouse</string>
+    <string name="code_expense_loading">Loading</string>
+    <string name="code_expense_unloading">Unloading</string>
+    <string name="code_expense_customs">Customs</string>
+    <string name="code_expense_administration">Administration</string>
+    <string name="code_expense_other">Other</string>
+    <string name="code_expense_marketplace_fee">Platform fee</string>
+
+    <!-- codes: document -->
+    <string name="code_document_cmr">CMR consignment note</string>
+    <string name="code_document_ecmr">eCMR</string>
+    <string name="code_document_pod">Proof of delivery</string>
+    <string name="code_document_commercial_invoice">Commercial invoice</string>
+    <string name="code_document_packing_list">Packing list</string>
+    <string name="code_document_certificate_of_origin">Certificate of origin</string>
+    <string name="code_document_export_declaration">Export declaration</string>
+    <string name="code_document_import_declaration">Import declaration</string>
+    <string name="code_document_transit_declaration">Transit declaration</string>
+    <string name="code_document_adr_document">ADR document</string>
+    <string name="code_document_insurance">Insurance</string>
+    <string name="code_document_carrier_invoice">Carrier invoice</string>
+    <string name="code_document_evidence">Dispute evidence</string>
+    <string name="code_document_other">Other</string>
+
+    <!-- codes: equipment -->
+    <string name="code_equipment_tail_lift">Tail lift</string>
+    <string name="code_equipment_adr">ADR</string>
+    <string name="code_equipment_gps">GPS</string>
+    <string name="code_equipment_coil_well">Coil well</string>
+    <string name="code_equipment_straps">Straps</string>
+    <string name="code_equipment_pallet_exchange">Pallet exchange</string>
+    <string name="code_equipment_forklift">Forklift</string>
+    <string name="code_equipment_gdp">GDP (pharma)</string>
+    <string name="code_equipment_atp">ATP (chilled)</string>
+
+    <!-- codes: handling -->
+    <string name="code_handling_tail_lift">Tail lift</string>
+    <string name="code_handling_side_loading">Side loading</string>
+    <string name="code_handling_rear_loading">Rear loading</string>
+    <string name="code_handling_crane">Crane</string>
+    <string name="code_handling_forklift_on_site">Forklift on site</string>
+    <string name="code_handling_ramp">Ramp</string>
+    <string name="code_handling_straps">Straps</string>
+    <string name="code_handling_time_slot">Time slot</string>
+    <string name="code_handling_driver_assist">Driver assists</string>
+
+    <!-- codes: component -->
+    <string name="code_component_empty_running">Empty running</string>
+    <string name="code_component_price">Price</string>
+    <string name="code_component_utilisation">Vehicle utilisation</string>
+    <string name="code_component_schedule">Schedule</string>
+    <string name="code_component_reliability">Carrier reliability</string>
+    <string name="code_component_route">Direction</string>
+
+    <!-- codes: exclusion -->
+    <string name="code_exclusion_availability">not available in time</string>
+    <string name="code_exclusion_capacity">too little capacity</string>
+    <string name="code_exclusion_equipment">missing equipment</string>
+    <string name="code_exclusion_no_route">no route</string>
+    <string name="code_exclusion_temperature">temperature range</string>
+    <string name="code_exclusion_too_far">too far</string>
+    <string name="code_exclusion_too_late">would arrive late</string>
+    <string name="code_exclusion_vehicle_type">different vehicle type</string>
+
+    <!-- codes: duty -->
+    <string name="code_duty_driving">Driving</string>
+    <string name="code_duty_other_work">Other work</string>
+    <string name="code_duty_availability">Availability</string>
+    <string name="code_duty_rest">Rest</string>
+
+    <!-- codes: finding -->
+    <string name="code_finding_break_missed">No break after 4.5 h of driving</string>
+    <string name="code_finding_daily_driving_exceeded">Daily driving limit exceeded</string>
+    <string name="code_finding_daily_driving_extended">Extended daily driving</string>
+    <string name="code_finding_weekly_driving_exceeded">Weekly driving limit exceeded</string>
+    <string name="code_finding_fortnightly_driving_exceeded">Fortnightly driving limit exceeded</string>
+    <string name="code_finding_weekly_rest_overdue">Weekly rest overdue</string>
+
+    <!-- codes: stock -->
+    <string name="code_stock_expected">Expected</string>
+    <string name="code_stock_stored">In stock</string>
+    <string name="code_stock_cross_dock">Cross-dock</string>
+    <string name="code_stock_dispatched">Dispatched</string>
+
+    <!-- codes: booking -->
+    <string name="code_booking_planned">Planned</string>
+    <string name="code_booking_arrived">Arrived</string>
+    <string name="code_booking_completed">Completed</string>
+    <string name="code_booking_cancelled">Cancelled</string>
+
+    <!-- codes: direction -->
+    <string name="code_direction_inbound">Inbound</string>
+    <string name="code_direction_outbound">Outbound</string>
+    <string name="code_direction_output">Sales</string>
+    <string name="code_direction_input">Purchases</string>
+
+    <!-- codes: invoice_status -->
+    <string name="code_invoice_status_issued">Issued</string>
+    <string name="code_invoice_status_partially_paid">Partly paid</string>
+    <string name="code_invoice_status_paid">Paid</string>
+    <string name="code_invoice_status_cancelled">Cancelled</string>
+
+    <!-- codes: payment_status -->
+    <string name="code_payment_status_unmatched">Unmatched</string>
+    <string name="code_payment_status_matched">Matched</string>
+
+    <!-- codes: dispute -->
+    <string name="code_dispute_damage">Damage</string>
+    <string name="code_dispute_loss">Loss</string>
+    <string name="code_dispute_delay">Delay</string>
+    <string name="code_dispute_payment">Payment</string>
+    <string name="code_dispute_documentation">Documentation</string>
+    <string name="code_dispute_other">Other</string>
+
+    <!-- codes: dispute_status -->
+    <string name="code_dispute_status_open">Open</string>
+    <string name="code_dispute_status_under_review">Under review</string>
+    <string name="code_dispute_status_resolved">Resolved</string>
+
+    <!-- codes: dispute_outcome -->
+    <string name="code_dispute_outcome_resume">Resume transport</string>
+    <string name="code_dispute_outcome_completed">Complete shipment</string>
+    <string name="code_dispute_outcome_cancelled">Cancel shipment</string>
+
+    <!-- codes: procedure -->
+    <string name="code_procedure_export">Export</string>
+    <string name="code_procedure_import">Import</string>
+    <string name="code_procedure_transit">Transit (NCTS)</string>
+
+    <!-- codes: customs_status -->
+    <string name="code_customs_status_draft">Draft</string>
+    <string name="code_customs_status_ready">Ready to submit</string>
+    <string name="code_customs_status_submitted_simulated">Submitted in simulation</string>
+    <string name="code_customs_status_submitted">Submitted</string>
+    <string name="code_customs_status_released">Released</string>
+
+    <!-- codes: mode -->
+    <string name="code_mode_manual">Manual only</string>
+    <string name="code_mode_auto_propose">Automatic proposals</string>
+    <string name="code_mode_auto_contract">Automatic contracts</string>
+
+    <!-- codes: side -->
+    <string name="code_side_shipper">shipper</string>
+    <string name="code_side_carrier">carrier</string>
+
+    <!-- codes: stream -->
+    <string name="code_stream_booking_commission">Booking commission</string>
+    <string name="code_stream_carrier_subscription">Carrier subscription</string>
+    <string name="code_stream_shipper_subscription">Shipper subscription</string>
+    <string name="code_stream_premium_listing">Promoted listing</string>
+    <string name="code_stream_enterprise_account">Enterprise account</string>
+    <string name="code_stream_fleet_subscription">Fleet management</string>
+    <string name="code_stream_tracking_service">Tracking service</string>
+    <string name="code_stream_analytics_subscription">Analytics</string>
+    <string name="code_stream_api_access">API access</string>
+
+    <!-- codes: account -->
+    <string name="code_account_standard">Standard</string>
+    <string name="code_account_premium">Premium</string>
+    <string name="code_account_enterprise">Enterprise</string>
+
+    <!-- codes: market -->
+    <string name="code_market_domestic">Domestic</string>
+    <string name="code_market_international">International</string>
+
+    <!-- codes: objective -->
+    <string name="code_objective_fastest">Fastest</string>
+    <string name="code_objective_shortest">Shortest</string>
+    <string name="code_objective_cheapest">Cheapest</string>
+
+    <!-- codes: urgency -->
+    <string name="code_urgency_standard">Standard</string>
+    <string name="code_urgency_express">Express</string>
+    <string name="code_urgency_critical">Critical</string>
+
+    <!-- codes: employment -->
+    <string name="code_employment_employee">Employee</string>
+    <string name="code_employment_contractor">Contractor</string>
+    <string name="code_employment_agency">Agency</string>
+
+    <!-- codes: paper -->
+    <string name="code_paper_tachograph_card">Tachograph driver card</string>
+    <string name="code_paper_code_95">Code 95</string>
+    <string name="code_paper_adr">ADR</string>
+    <string name="code_paper_medical">Medical examination</string>
+    <string name="code_paper_psychological">Psychological test</string>
+    <string name="code_paper_training">Training</string>
+    <string name="code_paper_a1_certificate">A1 certificate</string>
+
+    <!-- codes: fuel_type -->
+    <string name="code_fuel_type_diesel">Diesel</string>
+    <string name="code_fuel_type_lng">LNG</string>
+    <string name="code_fuel_type_cng">CNG</string>
+    <string name="code_fuel_type_electric">Electric</string>
+    <string name="code_fuel_type_hvo">HVO</string>
+
+    <!-- codes: sharing -->
+    <string name="code_sharing_none">Do not share</string>
+    <string name="code_sharing_approximate">Approximate position</string>
+    <string name="code_sharing_exact">Exact position</string>
+
+    <!-- codes: stop -->
+    <string name="code_stop_collect">Collect</string>
+    <string name="code_stop_deliver">Deliver</string>
+
+    <!-- codes: contract_basis -->
+    <string name="code_contract_basis_award">Accepted offer</string>
+    <string name="code_contract_basis_instant_booking">Instant booking</string>
+    <string name="code_contract_basis_match_approval">Match approved by both sides</string>
+    <string name="code_contract_basis_standing_rule">Both sides' automatic rules</string>
+
+    <!-- codes: event_kind -->
+    <string name="code_event_kind_status">Status change</string>
+    <string name="code_event_kind_reassigned">Vehicle or driver changed</string>
+    <string name="code_event_kind_document">Document added</string>
+    <string name="code_event_kind_ecmr">eCMR sent (simulation)</string>
+    <string name="code_event_kind_customs">Customs</string>
+
+    <!-- codes: metric -->
+    <string name="code_metric_delivery_punctuality">Delivery punctuality</string>
+    <string name="code_metric_collection_punctuality">Collection punctuality</string>
+    <string name="code_metric_cancellation">No cancellations</string>
+    <string name="code_metric_damage">No damage</string>
+    <string name="code_metric_documentation">Documentation</string>
+    <string name="code_metric_reviews">Customer reviews</string>
+
+    <!-- codes: offer_action -->
+    <string name="code_offer_action_submitted">Offer</string>
+    <string name="code_offer_action_accepted_listed_price">Listed price accepted</string>
+    <string name="code_offer_action_countered">Counteroffer</string>
+    <string name="code_offer_action_accepted">Accepted</string>
+    <string name="code_offer_action_rejected">Declined</string>
+    <string name="code_offer_action_withdrawn">Withdrawn</string>
+    <string name="code_offer_action_expired">Expired</string>
+
+    <!-- codes: column -->
+    <string name="code_column_reference">Reference</string>
+    <string name="code_column_carrier">Carrier</string>
+    <string name="code_column_vehicle_type">Vehicle type</string>
+    <string name="code_column_location">Location</string>
+    <string name="code_column_available_from">Available from</string>
+    <string name="code_column_weight_kg">Weight, kg</string>
+    <string name="code_column_rate_per_km">Rate per km</string>
+    <string name="code_column_route">Route</string>
+    <string name="code_column_collect_at">Collection</string>
+    <string name="code_column_price">Price</string>
+    <string name="code_column_orders">Orders</string>
+    <string name="code_column_tonnes">Tonnes</string>
+    <string name="code_column_rate_eur_km">€/km</string>
+    <string name="code_column_item">Item</string>
+    <string name="code_column_eur">€</string>
+    <string name="code_column_score">Rating</string>
+    <string name="code_column_shipments">Shipments</string>
+    <string name="code_column_on_time">On time</string>
+    <string name="code_column_place">Place</string>
+    <string name="code_column_inbound">Inbound</string>
+    <string name="code_column_outbound">Outbound</string>
+    <string name="code_column_surplus">Surplus</string>
+    <string name="code_column_region">Region</string>
+    <string name="code_column_open_cargo">Open cargo</string>
+    <string name="code_column_open_vehicles">Vehicles</string>
+    <string name="code_column_ratio">Cargo per vehicle</string>
+
+    <!-- codes: place_kind -->
+    <string name="code_place_kind_city">City</string>
+    <string name="code_place_kind_site">Site</string>
+    <string name="code_place_kind_port">Port</string>
+    <string name="code_place_kind_rail_terminal">Rail terminal</string>
+    <string name="code_place_kind_distribution_centre">Distribution centre</string>
+    <string name="code_place_kind_border_crossing">Border crossing</string>
+
+    <!-- codes: data_source -->
+    <string name="code_data_source_synthetic">synthetic demo data</string>
+
+    <!-- codes: country -->
+    <string name="code_country_PL">Poland</string>
+    <string name="code_country_DE">Germany</string>
+    <string name="code_country_CZ">Czechia</string>
+    <string name="code_country_SK">Slovakia</string>
+    <string name="code_country_NL">Netherlands</string>
+    <string name="code_country_BE">Belgium</string>
+    <string name="code_country_FR">France</string>
+    <string name="code_country_IT">Italy</string>
+    <string name="code_country_AT">Austria</string>
+    <string name="code_country_LT">Lithuania</string>
+    <string name="code_country_LV">Latvia</string>
+    <string name="code_country_EE">Estonia</string>
+    <string name="code_country_SE">Sweden</string>
+    <string name="code_country_DK">Denmark</string>
+    <string name="code_country_GB">United Kingdom</string>
+    <string name="code_country_UA">Ukraine</string>
+
+    <!-- codes: gps_source -->
+    <string name="code_gps_source_telematics">GPS device</string>
+    <string name="code_gps_source_simulated">Simulated GPS</string>
+
+    <!-- codes: duty_source -->
+    <string name="code_duty_source_tachograph">Tachograph</string>
+    <string name="code_duty_source_manual">Manual entry</string>
+    <string name="code_duty_source_simulated">Simulated</string>
+
+    <!-- codes: revenue_basis -->
+    <string name="code_revenue_basis_none">no revenue</string>
+    <string name="code_revenue_basis_contracted">contract value, costs incomplete</string>
+    <string name="code_revenue_basis_invoiced">invoiced</string>
+
+    <!-- codes: item -->
+    <string name="code_item_fuel">Fuel</string>
+    <string name="code_item_toll">Tolls</string>
+    <string name="code_item_driver">Driver</string>
+    <string name="code_item_vehicle">Vehicle</string>
+    <string name="code_item_operating_cost">Operating cost</string>
+    <string name="code_item_price">Price</string>
+    <string name="code_item_gross_contribution">Gross contribution</string>
+    <string name="code_item_overheads">Overheads</string>
+    <string name="code_item_marketplace_fee">Marketplace fee</string>
+    <string name="code_item_estimated_net_profit">Estimated net profit before tax</string>
+</resources>

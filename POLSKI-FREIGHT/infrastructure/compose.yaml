@@ -1,0 +1,116 @@
+# docker compose --profile demo up --build     see documentation/DEPLOYMENT.md
+name: polski-freight
+
+x-backend: &backend
+  build: { context: .., dockerfile: infrastructure/backend.Dockerfile }
+  image: polski-freight/backend
+  environment: &settings
+    PF_ENVIRONMENT: ${PF_ENVIRONMENT:-production}
+    PF_DATABASE_URL: postgresql+psycopg://polski:${POSTGRES_PASSWORD:?run infrastructure/make-env.sh first}@database:5432/polski_freight
+    PF_REDIS_URL: redis://redis:6379/0
+    PF_ROUTE_ENGINE_URL: http://route-engine:8082
+    PF_MATCHING_ENGINE_URL: http://matching-engine:8081
+    PF_DOCUMENT_DIR: /data/documents
+    PF_SECRET_KEY: ${PF_SECRET_KEY:?}
+    PF_ENCRYPTION_KEY: ${PF_ENCRYPTION_KEY:?}
+    PF_TELEMATICS_SECRET: ${PF_TELEMATICS_SECRET:?}
+    PF_PAYMENT_WEBHOOK_SECRET: ${PF_PAYMENT_WEBHOOK_SECRET:?}
+    PF_SIMULATE_TELEMATICS: ${PF_SIMULATE_TELEMATICS:-false}
+    PF_MAP_TILE_URL: ${PF_MAP_TILE_URL:-}
+    PF_SMTP_HOST: ${PF_SMTP_HOST:-}
+    PF_SMTP_PORT: ${PF_SMTP_PORT:-587}
+    PF_SMTP_USER: ${PF_SMTP_USER:-}
+    PF_SMTP_PASSWORD: ${PF_SMTP_PASSWORD:-}
+    PF_SMTP_FROM: ${PF_SMTP_FROM:-}
+  volumes: [documents:/data/documents]
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  database:
+    image: postgis/postgis:16-3.5
+    restart: unless-stopped
+    environment: { POSTGRES_USER: polski, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?}", POSTGRES_DB: polski_freight }
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "polski", "-d", "polski_freight"], interval: 3s, retries: 40 }
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction", "--save", ""]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 3s, retries: 20 }
+
+  route-engine:
+    <<: *hardening
+    build: { context: .., dockerfile: infrastructure/engines.Dockerfile }
+    image: polski-freight/engines
+    command: ["route_engine"]
+
+  matching-engine:
+    <<: *hardening
+    image: polski-freight/engines
+    build: { context: .., dockerfile: infrastructure/engines.Dockerfile }
+    command: ["matching_engine"]
+
+  # Schema and reference data, once per start; both steps are safe to repeat.
+  migrate:
+    <<: *backend
+    command: ["sh", "-c", "alembic upgrade head && python -m database.seed"]
+    depends_on:
+      database: { condition: service_healthy }
+
+  # Synthetic demo companies. Refuses to run twice.
+  demo:
+    <<: *backend
+    profiles: [demo]
+    command: ["python", "-m", "database.seed", "--demo"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      route-engine: { condition: service_started }
+
+  api:
+    <<: [*backend, *hardening]
+    # Loopback only; the gateway below adds TLS for everything else.
+    ports: ["127.0.0.1:${PF_PORT:-8000}:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 10s
+      start_period: 20s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    <<: [*backend, *hardening]
+    command: ["python", "-m", "services.notification_engine.worker"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  gateway:
+    image: caddy:2-alpine
+    profiles: [public]
+    restart: unless-stopped
+    environment: { PF_DOMAIN: "${PF_DOMAIN:-localhost}" }
+    ports: ["80:80", "443:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "certificates:/data"]
+    depends_on: [api]
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [monitoring]
+    restart: unless-stopped
+    ports: ["127.0.0.1:9090:9090"]
+    volumes: ["./prometheus:/etc/prometheus:ro", "metrics:/prometheus"]
+
+volumes:
+  database:
+  documents:
+  certificates:
+  metrics:

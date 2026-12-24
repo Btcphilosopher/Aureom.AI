@@ -1,0 +1,55 @@
+@font-face { font-family: Plex; font-weight: 400; font-display: swap; src: url(vendor/ibm-plex-sans-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Plex; font-weight: 600; font-display: swap; src: url(vendor/ibm-plex-sans-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Plex; font-weight: 400; font-display: swap; src: url(vendor/ibm-plex-sans-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20CF; }
+@font-face { font-family: Plex; font-weight: 600; font-display: swap; src: url(vendor/ibm-plex-sans-latin-ext-600-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20CF; }
+
+:root { --navy: #0f2238; --graphite: #2b333d; --steel: #5c6875; --line: #cfd6dd; --blue: #44698c; --red: #b3202e; --surface: #eef1f4; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { display: flex; flex-direction: column; height: 100dvh; font: 400 1rem/1.5 Plex, system-ui, sans-serif; color: var(--graphite); background: #fff; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1.5rem; background: var(--navy); color: #fff; }
+.brand { font-weight: 600; letter-spacing: .02em; }
+.languages { display: flex; gap: .25rem; }
+.languages button { padding: .4rem .7rem; border: 0; background: none; color: #c3cedb; cursor: pointer; }
+.languages button[aria-pressed="true"] { color: #fff; box-shadow: inset 0 -2px #fff; }
+
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(20rem, 26rem) 1fr; }
+.panel { padding: 1.5rem; overflow-y: auto; border-right: 1px solid var(--line); }
+#map { background: #dfe6ec; min-height: 18rem; }
+
+label { display: block; margin-bottom: .4rem; font-weight: 600; }
+.field { display: flex; }
+.field input { flex: 1; min-width: 0; padding: .6rem .75rem; border: 1px solid #8d99a6; border-right: 0; border-radius: 3px 0 0 3px; text-transform: uppercase; }
+.field button { padding: .6rem 1.1rem; border: 0; border-radius: 0 3px 3px 0; background: var(--navy); color: #fff; font-weight: 600; cursor: pointer; }
+.field button:hover { background: #1c3857; }
+#message { margin-top: .75rem; color: var(--red); }
+
+article { margin-top: 2rem; }
+.reference { color: var(--steel); }
+h1 { font-size: 2rem; line-height: 1.2; font-weight: 600; color: var(--navy); text-wrap: balance; }
+#arrival { margin-top: .35rem; font-size: 1.1rem; }
+.lane { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .75rem; margin: 1.75rem 0; font-weight: 600; }
+.track { height: 4px; background: var(--line); }
+.track span { display: block; height: 100%; background: var(--navy); position: relative; }
+.track span::after { content: ""; position: absolute; right: -6px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px #fff; }
+ol { list-style: none; padding: 0; border-top: 1px solid var(--line); }
+li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+li time { color: var(--steel); font-variant-numeric: tabular-nums; white-space: nowrap; }
+li:last-child { font-weight: 600; }
+.note { margin-top: 1rem; font-size: .9rem; color: var(--steel); }
+.simulated { color: var(--graphite); padding: .6rem .75rem; background: var(--surface); }
+
+.pin { width: 14px; height: 14px; background: #fff; border: 4px solid var(--navy); }
+.pin.goal { background: var(--navy); }
+.truck { width: 20px; height: 20px; border-radius: 50%; background: var(--red); border: 3px solid #fff; box-shadow: 0 1px 4px rgb(15 34 56 / .5); }
+.maplibregl-ctrl-attrib { font-size: .75rem; }
+
+@media (max-width: 46rem) {
+  body { height: auto; min-height: 100dvh; }
+  header { padding-inline: 1rem; }
+  main { grid-template-columns: 1fr; grid-template-rows: auto minmax(20rem, 1fr); }
+  .panel { padding: 1.25rem 1rem; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+}

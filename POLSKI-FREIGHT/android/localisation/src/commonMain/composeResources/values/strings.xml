@@ -1,0 +1,1088 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- brand -->
+    <string name="slogan">Polski transport. Europejski zasięg.</string>
+    <string name="synthetic_short">Demo</string>
+    <string name="synthetic_data">Dane demonstracyjne</string>
+    <string name="synthetic_note">Firmy, ładunki i stawki na tej platformie są przykładowe.</string>
+    <string name="simulated">symulacja</string>
+
+    <!-- general -->
+    <string name="save">Zapisz</string>
+    <string name="cancel">Anuluj</string>
+    <string name="close">Zamknij</string>
+    <string name="back">Wróć</string>
+    <string name="menu">Menu</string>
+    <string name="retry">Spróbuj ponownie</string>
+    <string name="search">Szukaj</string>
+    <string name="clear">Wyczyść</string>
+    <string name="all">Wszystkie</string>
+    <string name="any">Dowolne</string>
+    <string name="none">Brak</string>
+    <string name="yes">Tak</string>
+    <string name="no">Nie</string>
+    <string name="choose">Wybierz</string>
+    <string name="optional">opcjonalnie</string>
+    <string name="saved_toast">Zapisano.</string>
+    <string name="offline_title">Brak połączenia z serwerem.</string>
+    <string name="offline_kept">Brak połączenia. Dane zapisane %1$s.</string>
+    <string name="error_internal">Serwer nie wykonał żądania. Spróbuj ponownie za chwilę.</string>
+    <string name="required">Uzupełnij to pole.</string>
+    <string name="fix_fields">Popraw: %1$s</string>
+    <string name="not_a_number">Wpisz liczbę.</string>
+    <string name="not_a_time">Wpisz datę i godzinę, np. 24.12.2026 08:00.</string>
+    <string name="not_a_date">Wpisz datę, np. 24.12.2026.</string>
+    <string name="time_hint">dd.mm.rrrr gg:mm, czas polski</string>
+    <string name="date_hint">dd.mm.rrrr</string>
+    <string name="nothing_found">Nic nie znaleziono.</string>
+    <string name="details">Szczegóły</string>
+    <string name="status">Status</string>
+    <string name="total">Razem</string>
+    <string name="currency">Waluta</string>
+    <string name="company">Firma</string>
+    <string name="date">Data</string>
+    <string name="amount">Kwota</string>
+    <string name="place">Miejsce</string>
+    <string name="reference">Numer</string>
+    <string name="type">Typ</string>
+    <string name="send">Wyślij</string>
+    <string name="period_days">Ostatnie %1$s dni</string>
+
+    <!-- sign in -->
+    <string name="sign_in">Zaloguj się</string>
+    <string name="sign_out">Wyloguj</string>
+    <string name="email">E-mail</string>
+    <string name="password">Hasło</string>
+    <string name="mfa_code">Kod z aplikacji uwierzytelniającej</string>
+    <string name="create_account">Załóż konto firmy</string>
+    <string name="have_account">Masz konto? Zaloguj się</string>
+    <string name="track_shipment">Śledź przesyłkę</string>
+    <string name="track_hint">Numer przesyłki, np. PF-S-AB12CD34</string>
+    <string name="server">Serwer</string>
+    <string name="server_address">Adres serwera</string>
+    <string name="full_name">Imię i nazwisko</string>
+    <string name="company_name">Nazwa firmy</string>
+    <string name="company_kind">Rodzaj działalności</string>
+    <string name="vat_id">NIP / VAT UE</string>
+    <string name="registration_no">KRS / nr rejestrowy</string>
+    <string name="city">Miasto</string>
+    <string name="country">Kraj</string>
+    <string name="licence_no">Numer licencji</string>
+    <string name="licence_until">Licencja ważna do</string>
+    <string name="insurance_policy">Numer polisy OCP</string>
+    <string name="insurance_amount">Suma ubezpieczenia</string>
+    <string name="insurance_until">Polisa ważna do</string>
+    <string name="password_rule">Co najmniej 12 znaków</string>
+    <string name="register_note">Administrator sprawdzi dane firmy, zanim zaczniesz handlować na giełdzie.</string>
+
+    <!-- areas -->
+    <string name="area_Overview">Pulpit</string>
+    <string name="area_Jobs">Moje zlecenia</string>
+    <string name="area_Exchange">Giełda transportowa</string>
+    <string name="area_Shipments">Przesyłki</string>
+    <string name="area_Fleet">Flota</string>
+    <string name="area_Drivers">Kierowcy</string>
+    <string name="area_Routes">Trasy</string>
+    <string name="area_Pricing">Kalkulator stawek</string>
+    <string name="area_Warehouses">Magazyny</string>
+    <string name="area_Finance">Finanse</string>
+    <string name="area_Analytics">Analizy</string>
+    <string name="area_Administration">Administracja</string>
+    <string name="area_Settings">Ustawienia</string>
+    <string name="workspace_Shipper">Załadowca</string>
+    <string name="workspace_Carrier">Przewoźnik</string>
+    <string name="workspace_Forwarder">Spedytor</string>
+    <string name="workspace_Dispatcher">Dyspozytor</string>
+    <string name="workspace_Driver">Kierowca</string>
+    <string name="workspace_WarehouseManager">Kierownik magazynu</string>
+    <string name="workspace_Finance">Finanse</string>
+    <string name="workspace_Administrator">Administrator platformy</string>
+    <string name="unverified_note">Firma czeka na weryfikację. Możesz przeglądać giełdę, ale nie możesz jeszcze składać ofert ani publikować.</string>
+
+    <!-- notifications -->
+    <string name="notifications">Powiadomienia</string>
+    <string name="no_notifications">Nie masz powiadomień.</string>
+    <string name="notice_offer_received">Nowa oferta %1$s na ładunek %2$s</string>
+    <string name="notice_offer_countered">Kontroferta %1$s za ładunek %2$s</string>
+    <string name="notice_offer_rejected">Oferta na ładunek %2$s nie została przyjęta</string>
+    <string name="notice_offer_withdrawn">Przewoźnik wycofał ofertę na ładunek %2$s</string>
+    <string name="notice_contract_concluded">Zawarto umowę %2$s</string>
+    <string name="notice_match_proposed">Propozycja dopasowania %1$s do ładunku %2$s</string>
+    <string name="notice_shipment_status">Przesyłka %2$s: %1$s</string>
+    <string name="notice_invoice_received">Faktura %2$s na kwotę %1$s</string>
+    <string name="notice_dispute_resolved">Rozstrzygnięto spór dotyczący przesyłki %2$s</string>
+    <string name="notice_company_verified">Firma została zweryfikowana</string>
+    <string name="notice_company_rejected">Weryfikacja firmy została odrzucona</string>
+    <string name="notice_company_suspended">Konto firmy zostało zawieszone</string>
+
+    <!-- overview -->
+    <string name="map">Mapa</string>
+    <string name="figures">Wskaźniki</string>
+    <string name="figures_transport">Transport</string>
+    <string name="figures_market">Giełda</string>
+    <string name="figures_money">Rozliczenie, %1$s dni</string>
+    <string name="figures_storage">Magazyny</string>
+    <string name="kpi_orders">Zlecenia transportowe, %1$s dni</string>
+    <string name="kpi_active">Przesyłki w realizacji</string>
+    <string name="kpi_transit">Pojazdy w trasie</string>
+    <string name="kpi_delayed">Opóźnione</string>
+    <string name="kpi_completed">Zakończone dostawy</string>
+    <string name="kpi_trucks">Pojazdy dostępne</string>
+    <string name="kpi_unallocated">Ładunki bez przewoźnika</string>
+    <string name="kpi_capacity">Wolna ładowność</string>
+    <string name="kpi_rate">Średnia stawka za kilometr</string>
+    <string name="kpi_carriers">Aktywni przewoźnicy</string>
+    <string name="kpi_revenue">Przychód z frachtu</string>
+    <string name="kpi_expenditure">Wydatki na transport</string>
+    <string name="kpi_margin">Marża brutto</string>
+    <string name="kpi_invoices">Nieopłacone faktury</string>
+    <string name="kpi_outstanding">Do zapłaty łącznie</string>
+    <string name="kpi_pallets">Wolne miejsca paletowe</string>
+    <string name="filter_country">Kraj</string>
+    <string name="filter_vehicle">Typ pojazdu</string>
+    <string name="filter_status">Status przesyłki</string>
+    <string name="filter_company">Firma</string>
+    <string name="mark_VehicleAvailable">Pojazd dostępny</string>
+    <string name="mark_VehicleInTransit">Pojazd w trasie</string>
+    <string name="mark_Collection">Miejsce załadunku</string>
+    <string name="mark_Delivery">Miejsce rozładunku</string>
+    <string name="mark_Warehouse">Magazyn</string>
+    <string name="mark_DistributionCentre">Centrum dystrybucyjne</string>
+    <string name="mark_Port">Port</string>
+    <string name="mark_RailTerminal">Terminal kolejowy</string>
+    <string name="map_note">Położenie pojazdów: ostatni otrzymany sygnał. Mapa nie pokazuje ruchu drogowego.</string>
+    <string name="position_simulated">Położenie symulowane</string>
+    <string name="position_approximate">Położenie przybliżone</string>
+    <string name="more_here">Jeszcze %1$s w tym miejscu</string>
+    <string name="corridors">Korytarze transportowe</string>
+
+    <!-- exchange -->
+    <string name="available_cargo">Dostępne ładunki</string>
+    <string name="available_vehicles">Dostępne pojazdy</string>
+    <string name="my_cargo">Moje ładunki</string>
+    <string name="my_vehicles_listed">Moje pojazdy na giełdzie</string>
+    <string name="my_offers">Oferty</string>
+    <string name="proposals">Dopasowania</string>
+    <string name="contracts">Umowy</string>
+    <string name="publish_cargo">Opublikuj ładunek</string>
+    <string name="publish_vehicle">Opublikuj pojazd</string>
+    <string name="route">Trasa</string>
+    <string name="cargo">Ładunek</string>
+    <string name="load">Załadunek</string>
+    <string name="unload">Rozładunek</string>
+    <string name="loading_place">Miejsce załadunku</string>
+    <string name="unloading_place">Miejsce rozładunku</string>
+    <string name="collect_at">Załadunek</string>
+    <string name="deliver_by">Dostawa do</string>
+    <string name="eta">Przewidywany czas dostawy</string>
+    <string name="weight">Masa</string>
+    <string name="weight_kg">Masa, kg</string>
+    <string name="volume_m3">Objętość, m³</string>
+    <string name="volume">Objętość</string>
+    <string name="pallets">Palety</string>
+    <string name="distance">Odległość</string>
+    <string name="price">Cena</string>
+    <string name="price_open">do uzgodnienia</string>
+    <string name="rate_km">Stawka za kilometr</string>
+    <string name="vehicle">Pojazd</string>
+    <string name="vehicles">Pojazdy</string>
+    <string name="vehicle_types">Typy pojazdów</string>
+    <string name="equipment">Wyposażenie</string>
+    <string name="temperature">Temperatura</string>
+    <string name="temp_min">Temperatura od, °C</string>
+    <string name="temp_max">Temperatura do, °C</string>
+    <string name="adr_class">Klasa ADR</string>
+    <string name="loading_requirements">Wymagania przy załadunku</string>
+    <string name="unloading_requirements">Wymagania przy rozładunku</string>
+    <string name="pricing_model">Sposób wyceny</string>
+    <string name="unit_rate">Stawka jednostkowa</string>
+    <string name="payment_terms">Termin płatności, dni</string>
+    <string name="payment_days">%1$s dni</string>
+    <string name="instructions">Uwagi dla przewoźnika</string>
+    <string name="instant_booking">Rezerwacja od ręki za podaną cenę</string>
+    <string name="instant_short">Od ręki</string>
+    <string name="premium">Wyróżnij ogłoszenie (płatne)</string>
+    <string name="premium_short">Wyróżnione</string>
+    <string name="description">Opis towaru</string>
+    <string name="shipper">Załadowca</string>
+    <string name="carrier">Przewoźnik</string>
+    <string name="current_location">Obecne miejsce</string>
+    <string name="next_location">Następne miejsce</string>
+    <string name="destination">Kierunek</string>
+    <string name="available_from">Dostępny od</string>
+    <string name="available_until">Dostępny do</string>
+    <string name="available_weight">Wolna ładowność, kg</string>
+    <string name="available_volume">Wolna objętość, m³</string>
+    <string name="capacity">Ładowność</string>
+    <string name="preferred_countries">Preferowane kraje</string>
+    <string name="minimum_charge">Opłata minimalna</string>
+    <string name="withdraw_listing">Wycofaj ogłoszenie</string>
+    <string name="empty_running">Dojazd bez ładunku</string>
+    <string name="kilometres">%1$s km</string>
+    <string name="offers">Oferty</string>
+    <string name="offers_count">Oferty: %1$s</string>
+    <string name="no_offers">Nie ma jeszcze ofert.</string>
+    <string name="no_cargo">Żaden ładunek nie pasuje do filtrów.</string>
+    <string name="no_vehicles">Żaden pojazd nie pasuje do filtrów.</string>
+    <string name="make_offer">Złóż ofertę</string>
+    <string name="accept_price">Przyjmij cenę</string>
+    <string name="accept_offer">Przyjmij ofertę</string>
+    <string name="counter_offer">Kontroferta</string>
+    <string name="reject_offer">Odrzuć</string>
+    <string name="withdraw_offer">Wycofaj ofertę</string>
+    <string name="offer_history">Historia oferty</string>
+    <string name="offer_valid">Ważna do</string>
+    <string name="valid_hours">Ważność oferty, godziny</string>
+    <string name="conditions">Warunki</string>
+    <string name="sort_Price">Najniższa cena</string>
+    <string name="sort_Delivery">Najwcześniejsza dostawa</string>
+    <string name="sort_Score">Najlepsza ocena</string>
+    <string name="sort_by">Kolejność</string>
+    <string name="rating">Ocena</string>
+    <string name="rating_from">%1$s na podstawie przesyłek: %2$s</string>
+    <string name="insurance">Ubezpieczenie</string>
+    <string name="accept_question">Przyjąć ofertę?</string>
+    <string name="accept_warning">Zawrzesz wiążącą umowę przewozu z firmą %1$s na kwotę %2$s.</string>
+    <string name="book_question">Zarezerwować ten ładunek?</string>
+    <string name="contract_done">Zawarto umowę %1$s. Przesyłka: %2$s.</string>
+    <string name="offer_sent">Oferta wysłana.</string>
+    <string name="waiting_other">Czeka na odpowiedź drugiej strony</string>
+    <string name="waiting_you">Czeka na Twoją odpowiedź</string>
+    <string name="contract">Umowa</string>
+    <string name="freight_order">Zlecenie transportowe</string>
+    <string name="basis">Podstawa</string>
+    <string name="published">Opublikowano na giełdzie.</string>
+
+    <!-- matching -->
+    <string name="matches">Dopasowania</string>
+    <string name="find_vehicles">Znajdź pojazdy</string>
+    <string name="find_cargo">Znajdź ładunki</string>
+    <string name="score">Dopasowanie</string>
+    <string name="score_of">%1$s ze 100</string>
+    <string name="why">Uzasadnienie</string>
+    <string name="match_propose">Zaproponuj</string>
+    <string name="match_proposed">Wysłano propozycję. Umowa powstanie po zgodzie obu stron.</string>
+    <string name="match_approve">Zatwierdź</string>
+    <string name="match_decline">Odrzuć</string>
+    <string name="match_approve_question">Zatwierdzić dopasowanie?</string>
+    <string name="shipper_approval">Zgoda załadowcy</string>
+    <string name="carrier_approval">Zgoda przewoźnika</string>
+    <string name="transport_cost">Koszt transportu</string>
+    <string name="estimated_margin">Szacowana marża</string>
+    <string name="cost_fuel">Paliwo</string>
+    <string name="cost_toll">Opłaty drogowe</string>
+    <string name="cost_driver">Kierowca</string>
+    <string name="cost_vehicle">Pojazd</string>
+    <string name="transit_time">Czas przejazdu</string>
+    <string name="considered">Sprawdzono: %1$s, pasuje: %2$s</string>
+    <string name="excluded">Odrzucone</string>
+    <string name="no_matches">Żadna oferta nie spełnia wymagań.</string>
+    <string name="matching_rule">Reguły dopasowania</string>
+    <string name="matching_rule_note">Automatyczna umowa powstaje tylko wtedy, gdy obie strony ustawiły taką regułę. Zapisana reguła jest zgodą firmy na zawieranie umów w jej granicach.</string>
+    <string name="rule_mode">Tryb</string>
+    <string name="rule_min_score">Minimalne dopasowanie</string>
+    <string name="rule_max_empty">Maksymalny dojazd bez ładunku, km</string>
+    <string name="rule_rate_limit">Limit stawki, €/km</string>
+    <string name="as_side">Jako %1$s</string>
+
+    <!-- shipments -->
+    <string name="shipment">Przesyłka</string>
+    <string name="search_shipments">Numer, miasto lub towar</string>
+    <string name="only_delayed">Tylko opóźnione</string>
+    <string name="no_shipments">Brak przesyłek.</string>
+    <string name="delayed">Opóźniona</string>
+    <string name="delivery">Dostawa</string>
+    <string name="delivered_on">Dostarczono</string>
+    <string name="driver">Kierowca</string>
+    <string name="assign">Przydziel pojazd i kierowcę</string>
+    <string name="assign_short">Przydziel</string>
+    <string name="unassigned">Nieprzydzielony</string>
+    <string name="change_status">Zmień status</string>
+    <string name="set_status">Oznacz: %1$s</string>
+    <string name="status_question">Zmienić status przesyłki?</string>
+    <string name="note">Uwagi</string>
+    <string name="cancel_shipment">Anuluj przesyłkę</string>
+    <string name="reason">Powód</string>
+    <string name="timeline">Przebieg</string>
+    <string name="documents">Dokumenty</string>
+    <string name="transport_document">Dokument przewozowy</string>
+    <string name="settlement">Rozliczenie</string>
+    <string name="upload_document">Dodaj dokument</string>
+    <string name="document_kind">Rodzaj dokumentu</string>
+    <string name="choose_file">Wybierz plik</string>
+    <string name="documents_missing">Brakuje: %1$s</string>
+    <string name="no_documents">Brak dokumentów.</string>
+    <string name="draft_cmr">Przygotuj projekt CMR</string>
+    <string name="draft_note">Projekt wygenerowany przez program. Nie jest podpisanym dokumentem przewozowym.</string>
+    <string name="draft">projekt</string>
+    <string name="send_ecmr">Wyślij eCMR (symulacja)</string>
+    <string name="customs">Odprawa celna</string>
+    <string name="add_customs">Dodaj odprawę</string>
+    <string name="customs_needed">Ta trasa wymaga odprawy celnej.</string>
+    <string name="broker">Agencja celna</string>
+    <string name="hs_code">Kod HS</string>
+    <string name="goods_value">Wartość towaru</string>
+    <string name="office_from">Urząd celny wyjścia</string>
+    <string name="office_to">Urząd celny przeznaczenia</string>
+    <string name="submit_customs">Zgłoś (symulacja)</string>
+    <string name="enter_mrn">Wpisz MRN</string>
+    <string name="disputes">Spory</string>
+    <string name="open_dispute">Zgłoś spór</string>
+    <string name="claimed_amount">Kwota roszczenia</string>
+    <string name="dispute_description">Opis zdarzenia</string>
+    <string name="add_evidence">Dodaj dowód</string>
+    <string name="rate_partner">Oceń współpracę</string>
+    <string name="rate_note">Ocena liczy się do rankingu, bo dotyczy zrealizowanej przesyłki.</string>
+    <string name="rate_reliability">Niezawodność, 1–5</string>
+    <string name="rate_punctuality">Punktualność, 1–5</string>
+    <string name="rate_communication">Komunikacja, 1–5</string>
+    <string name="rate_documentation">Dokumentacja, 1–5</string>
+    <string name="rate_payment">Płatność, 1–5</string>
+    <string name="rate_damage">Towar został uszkodzony</string>
+    <string name="comment">Komentarz</string>
+    <string name="rated">Oceniono</string>
+    <string name="issue_invoice">Wystaw fakturę</string>
+    <string name="remaining">Pozostało</string>
+    <string name="last_position">Ostatnie położenie</string>
+    <string name="no_position">Pojazd nie przesłał jeszcze położenia.</string>
+    <string name="speed">Prędkość</string>
+    <string name="off_route">Pojazd jest %1$s od planowanej trasy.</string>
+    <string name="stopped">Nieplanowany postój</string>
+    <string name="delay_by">Opóźnienie</string>
+    <string name="progress">Pokonana trasa</string>
+    <string name="opened">Otwarto plik %1$s.</string>
+    <string name="share_reference">Klient śledzi przesyłkę po numerze %1$s.</string>
+
+    <!-- driver -->
+    <string name="no_jobs">Nie masz przydzielonych zleceń.</string>
+    <string name="finished_jobs">Zakończone</string>
+    <string name="queued">Bez połączenia. Status zostanie wysłany automatycznie.</string>
+    <string name="queued_count">Statusy czekające na wysłanie: %1$s</string>
+    <string name="photo_pod">Dodaj potwierdzenie dostawy</string>
+    <string name="open_navigation">Otwórz w nawigacji</string>
+
+    <!-- fleet -->
+    <string name="add_vehicle">Dodaj pojazd</string>
+    <string name="edit">Edytuj</string>
+    <string name="registration">Nr rejestracyjny</string>
+    <string name="vin">VIN</string>
+    <string name="manufacturer">Producent</string>
+    <string name="model">Model</string>
+    <string name="year">Rok produkcji</string>
+    <string name="capacity_kg">Ładowność, kg</string>
+    <string name="pallet_places">Miejsca paletowe</string>
+    <string name="gross_weight">Masa całkowita, t</string>
+    <string name="height_m">Wysokość, m</string>
+    <string name="euro_class">Klasa Euro</string>
+    <string name="fuel">Paliwo</string>
+    <string name="consumption">Zużycie, l/100 km</string>
+    <string name="mileage">Przebieg, km</string>
+    <string name="running_cost">Koszt eksploatacji, €/km</string>
+    <string name="vehicle_policy">Polisa OC</string>
+    <string name="insured_until">Ubezpieczony do</string>
+    <string name="inspected_until">Przegląd ważny do</string>
+    <string name="gps_device">Urządzenie GPS</string>
+    <string name="assigned_driver">Stały kierowca</string>
+    <string name="current_shipment">Bieżąca przesyłka</string>
+    <string name="technical_data">Dane techniczne</string>
+    <string name="maintenance">Serwis</string>
+    <string name="add_maintenance">Zaplanuj serwis</string>
+    <string name="maintenance_kind">Zakres</string>
+    <string name="scheduled_on">Termin</string>
+    <string name="completed_on">Wykonano</string>
+    <string name="mark_done">Oznacz jako wykonane</string>
+    <string name="cost">Koszt</string>
+    <string name="utilisation">Wykorzystanie</string>
+    <string name="fleet_utilisation">Wykorzystanie floty</string>
+    <string name="weight_utilisation">Wykorzystanie ładowności</string>
+    <string name="trips">Kursy</string>
+    <string name="loaded_km">Z ładunkiem</string>
+    <string name="revenue">Przychód</string>
+    <string name="direct_costs">Koszty bezpośrednie</string>
+    <string name="running_costs">Szacowana eksploatacja</string>
+    <string name="contribution">Marża brutto (pokrycie)</string>
+    <string name="contribution_note">Marża brutto to przychód pomniejszony o koszty bezpośrednie. Nie uwzględnia kosztów ogólnych, finansowania ani podatków, więc nie jest zyskiem netto.</string>
+    <string name="no_fleet">Dodaj pierwszy pojazd, aby publikować go na giełdzie i przydzielać do przesyłek.</string>
+
+    <!-- drivers -->
+    <string name="add_driver">Dodaj kierowcę</string>
+    <string name="phone">Telefon</string>
+    <string name="employment">Forma zatrudnienia</string>
+    <string name="licence_categories">Kategorie prawa jazdy</string>
+    <string name="driver_licence_no">Numer prawa jazdy</string>
+    <string name="driver_licence_until">Prawo jazdy ważne do</string>
+    <string name="languages">Języki</string>
+    <string name="languages_hint">np. pl, de, en</string>
+    <string name="hourly_cost">Koszt godziny, €</string>
+    <string name="available">Dostępny</string>
+    <string name="busy">Ma zlecenie</string>
+    <string name="delivered_count">Dostawy</string>
+    <string name="on_time">Terminowość</string>
+    <string name="driving_time">Czas pracy</string>
+    <string name="left_today">Pozostało dzisiaj</string>
+    <string name="left_week">Pozostało w tygodniu</string>
+    <string name="driving_today">Jazda dzisiaj</string>
+    <string name="driving_week">Jazda w tygodniu</string>
+    <string name="driving_fortnight">Jazda w dwóch tygodniach</string>
+    <string name="hours">%1$s h</string>
+    <string name="duty_note">Pomoc w planowaniu według rozporządzenia (WE) 561/2006. Nie zastępuje tachografu.</string>
+    <string name="duty_records">Zapisy czasu pracy</string>
+    <string name="add_duty">Dodaj zapis</string>
+    <string name="correct_duty">Popraw</string>
+    <string name="correction_note">Poprawka nie usuwa pierwotnego zapisu. Obie wersje i powód zostają w historii.</string>
+    <string name="corrected">poprawiony</string>
+    <string name="starts_at">Początek</string>
+    <string name="ends_at">Koniec</string>
+    <string name="activity">Czynność</string>
+    <string name="source">Źródło</string>
+    <string name="qualifications">Uprawnienia i szkolenia</string>
+    <string name="add_qualification">Dodaj uprawnienie</string>
+    <string name="document_number">Numer</string>
+    <string name="valid_until">Ważne do</string>
+    <string name="no_findings">Brak naruszeń.</string>
+    <string name="schedule">Harmonogram</string>
+
+    <!-- routes -->
+    <string name="plan_route">Wyznacz trasę</string>
+    <string name="stops">Przystanki</string>
+    <string name="add_stop">Dodaj przystanek</string>
+    <string name="remove">Usuń</string>
+    <string name="round_trip">Z powrotem do punktu startu</string>
+    <string name="start">Start</string>
+    <string name="optimise_order">Ustal najlepszą kolejność</string>
+    <string name="route_note">Trasa planistyczna po głównej sieci drogowej z przerwami kierowcy. Nie jest nawigacją i nie uwzględnia ruchu na żywo.</string>
+    <string name="objective">Wariant</string>
+    <string name="driving_time_total">Czas jazdy</string>
+    <string name="total_time">Czas łączny z przerwami</string>
+    <string name="tolls">Opłaty drogowe</string>
+    <string name="roads">Drogi</string>
+    <string name="route_order">Kolejność</string>
+    <string name="saved_km">Krótsza o %1$s od podanej kolejności</string>
+    <string name="same_everywhere">Wszystkie trzy warianty prowadzą tą samą drogą.</string>
+    <string name="vehicle_for_route">Pojazd do obliczeń</string>
+    <string name="standard_truck">Zestaw 40 t, Euro 6</string>
+    <string name="action">Czynność</string>
+    <string name="stops_need">Wybierz co najmniej dwa miejsca.</string>
+
+    <!-- pricing -->
+    <string name="simulator">Symulator</string>
+    <string name="inputs">Dane</string>
+    <string name="result">Wynik</string>
+    <string name="distance_km">Odległość, km</string>
+    <string name="empty_km">Dojazd bez ładunku, km</string>
+    <string name="fuel_price">Cena paliwa, €/l</string>
+    <string name="toll_eur">Opłaty drogowe, €</string>
+    <string name="driver_cost_h">Koszt kierowcy, €/h</string>
+    <string name="waiting_minutes">Oczekiwanie, min</string>
+    <string name="loading_minutes">Załadunek, min</string>
+    <string name="unloading_minutes">Rozładunek, min</string>
+    <string name="urgency">Pilność</string>
+    <string name="target_margin">Docelowa marża, %</string>
+    <string name="overheads">Koszty ogólne</string>
+    <string name="overhead_percent">Koszty ogólne, %</string>
+    <string name="fee_percent">Prowizja platformy, %</string>
+    <string name="return_probability">Szansa na ładunek powrotny, %</string>
+    <string name="operating_cost_input">Własny koszt transportu, €</string>
+    <string name="own_price">Cena dla klienta, €</string>
+    <string name="calculate">Oblicz</string>
+    <string name="suggested_price">Sugerowana cena</string>
+    <string name="cost_adjustment">Korekta do podanego kosztu</string>
+    <string name="marketplace_fee">Prowizja platformy</string>
+    <string name="net_profit">Szacowany zysk netto przed podatkiem</string>
+    <string name="margin">Marża</string>
+    <string name="per_tonne">Za tonę</string>
+    <string name="per_pallet">Za paletę</string>
+    <string name="per_cbm">Za m³</string>
+    <string name="curve_fuel_price">Cena paliwa</string>
+    <string name="curve_distance">Odległość</string>
+    <string name="curve_utilisation">Wykorzystanie ładowności</string>
+    <string name="market_price">Cena rynkowa</string>
+    <string name="market_price_note">Szacunek modelu na podstawie zawartych umów. Średni błąd: %1$s €/km.</string>
+    <string name="price_range">Zakres</string>
+    <string name="example_note">Przykład: Warszawa–Berlin</string>
+    <string name="synthetic_rates">Ceny paliwa i stawki rynkowe są danymi demonstracyjnymi.</string>
+
+    <!-- warehouses -->
+    <string name="warehouse">Magazyn</string>
+    <string name="add_warehouse">Dodaj magazyn</string>
+    <string name="name">Nazwa</string>
+    <string name="free_places">Wolne miejsca</string>
+    <string name="occupancy">Zajętość</string>
+    <string name="docks">Rampy</string>
+    <string name="dock">Rampa</string>
+    <string name="pallet_capacity">Miejsca paletowe</string>
+    <string name="cooled">Kontrolowana temperatura</string>
+    <string name="customs_store">Skład celny</string>
+    <string name="storage_rate">Stawka za paletę i dzień</string>
+    <string name="bookings">Awizacje</string>
+    <string name="book_dock">Awizuj dostawę</string>
+    <string name="direction">Kierunek</string>
+    <string name="stock">Stan magazynu</string>
+    <string name="receive_goods">Przyjmij towar</string>
+    <string name="dispatch_goods">Wydaj wybrane</string>
+    <string name="consolidate">Skonsoliduj wybrane</string>
+    <string name="cross_dock">Przeładunek bez składowania</string>
+    <string name="shipment_ref">Numer przesyłki</string>
+    <string name="received_on">Przyjęto</string>
+    <string name="handling_unit">Jednostka</string>
+    <string name="group">Partia</string>
+    <string name="next_days">Najbliższe 7 dni</string>
+    <string name="no_bookings">Brak awizacji.</string>
+    <string name="no_stock">Magazyn jest pusty.</string>
+
+    <!-- finance -->
+    <string name="receivable">Należności</string>
+    <string name="payable">Zobowiązania</string>
+    <string name="not_due">Przed terminem</string>
+    <string name="overdue_30">1–30 dni po terminie</string>
+    <string name="overdue_60">31–60 dni po terminie</string>
+    <string name="overdue_more">Ponad 60 dni po terminie</string>
+    <string name="overdue">Po terminie</string>
+    <string name="expenses">Koszty</string>
+    <string name="expenses_total">Koszty razem</string>
+    <string name="invoices">Faktury</string>
+    <string name="invoice">Faktura</string>
+    <string name="issued">Wystawione</string>
+    <string name="received">Otrzymane</string>
+    <string name="issued_on">Data wystawienia</string>
+    <string name="due_on">Termin płatności</string>
+    <string name="net">Netto</string>
+    <string name="vat">VAT</string>
+    <string name="gross">Brutto</string>
+    <string name="to_pay">Pozostało do zapłaty</string>
+    <string name="counterparty">Kontrahent</string>
+    <string name="payments">Płatności</string>
+    <string name="record_payment">Zaksięguj płatność</string>
+    <string name="payment_ref">Numer operacji bankowej</string>
+    <string name="payment_title">Tytuł przelewu</string>
+    <string name="import_statement">Importuj wyciąg CSV</string>
+    <string name="statement_note">Kolumny: date, amount, currency, reference, title</string>
+    <string name="import_result">Zaimportowano %1$s, dopasowano %2$s, do wyjaśnienia %3$s, powtórzone %4$s.</string>
+    <string name="match_payment">Przypisz do faktury</string>
+    <string name="factoring">Faktoring (symulacja)</string>
+    <string name="factored">Przekazana do faktoringu</string>
+    <string name="payment_request">Żądanie płatności (symulacja)</string>
+    <string name="cancel_invoice">Anuluj fakturę</string>
+    <string name="cancel_invoice_question">Anulować fakturę %1$s?</string>
+    <string name="payment_schedule">Harmonogram płatności dla przewoźników</string>
+    <string name="expected_invoice">oczekiwana faktura</string>
+    <string name="profitability">Rentowność</string>
+    <string name="expense_add">Dodaj koszt</string>
+    <string name="category">Kategoria</string>
+    <string name="litres">Litry</string>
+    <string name="credit_limit">Limit kredytowy</string>
+    <string name="credit_used">Wykorzystano</string>
+    <string name="vat_register">Rejestr VAT</string>
+    <string name="vat_rate">Stawka</string>
+    <string name="vat_note">Zestawienie pomocnicze. Stawki i kwalifikację podatkową musi potwierdzić doradca podatkowy.</string>
+    <string name="tax_code">Kod podatkowy</string>
+    <string name="unmatched">Do wyjaśnienia</string>
+    <string name="no_invoices">Brak faktur.</string>
+    <string name="no_payments">Brak płatności.</string>
+
+    <!-- analytics -->
+    <string name="ask">Zapytaj</string>
+    <string name="ask_hint">Np. Znajdź pojazdy koło Warszawy jadące do Niemiec</string>
+    <string name="assistant">Asystent</string>
+    <string name="assistant_note">Asystent tylko odczytuje dane. Nie zawiera umów i nie zleca płatności.</string>
+    <string name="assumptions">Założenia</string>
+    <string name="sources">Źródła</string>
+    <string name="question_1">Znajdź dostępne pojazdy koło Warszawy w kierunku Niemiec</string>
+    <string name="question_2">Które trasy mają największy popyt?</string>
+    <string name="question_3">Oblicz rentowność trasy Gdańsk–Berlin</string>
+    <string name="question_4">Którzy przewoźnicy są najbardziej punktualni?</string>
+    <string name="question_5">Gdzie są ładunki powrotne do Polski?</string>
+    <string name="question_6">W których regionach brakuje pojazdów?</string>
+    <string name="demand">Popyt</string>
+    <string name="orders">Zlecenia</string>
+    <string name="tonnes">Tony</string>
+    <string name="forecast">Prognoza zleceń</string>
+    <string name="forecast_history">Zlecenia tygodniowo</string>
+    <string name="forecast_next">Prognoza</string>
+    <string name="forecast_quality">Średni błąd prognozy: %1$s. Prosta średnia z czterech tygodni: %2$s.</string>
+    <string name="regions">Regiony</string>
+    <string name="region">Region</string>
+    <string name="open_cargo">Otwarte ładunki</string>
+    <string name="ratio">Ładunki na pojazd</string>
+    <string name="balance">Bilans kierunków</string>
+    <string name="inbound">Przyjazdy</string>
+    <string name="outbound">Wyjazdy</string>
+    <string name="carriers">Przewoźnicy</string>
+    <string name="quality_note">Dane: %1$s</string>
+    <string name="as_table">Pokaż tabelę</string>
+    <string name="as_chart">Pokaż wykres</string>
+
+    <!-- administration -->
+    <string name="companies">Firmy</string>
+    <string name="verify">Zweryfikuj</string>
+    <string name="suspend">Zawieś</string>
+    <string name="reject">Odrzuć</string>
+    <string name="verification_evidence">Na jakiej podstawie</string>
+    <string name="verification_note">Sprawdź licencję i polisę w odpowiednim rejestrze. Platforma nie robi tego automatycznie.</string>
+    <string name="set_credit">Ustaw limit</string>
+    <string name="fees">Prowizje i opłaty</string>
+    <string name="fee_percent_short">Procent</string>
+    <string name="fee_flat">Kwota stała</string>
+    <string name="platform_revenue">Przychody platformy</string>
+    <string name="earned">Naliczone</string>
+    <string name="accrued">W realizacji</string>
+    <string name="contract_volume">Wartość umów</string>
+    <string name="effective_rate">Efektywna prowizja</string>
+    <string name="audit_log">Dziennik zdarzeń</string>
+    <string name="event">Zdarzenie</string>
+    <string name="object">Obiekt</string>
+    <string name="note_polish">Opis po polsku</string>
+    <string name="note_english">Opis po angielsku</string>
+    <string name="tax_rules">Reguły podatkowe</string>
+    <string name="resolve_dispute">Rozstrzygnij</string>
+    <string name="resolution">Rozstrzygnięcie</string>
+    <string name="outcome">Skutek</string>
+    <string name="no_disputes">Brak sporów.</string>
+    <string name="waiting_verification">Do weryfikacji: %1$s</string>
+    <string name="flat_fee_example">Zlecenie za %1$s daje prowizję %2$s.</string>
+
+    <!-- settings -->
+    <string name="profile">Profil</string>
+    <string name="language">Język</string>
+    <string name="security">Bezpieczeństwo</string>
+    <string name="mfa_on">Logowanie dwuetapowe jest włączone.</string>
+    <string name="mfa_off">Logowanie dwuetapowe jest wyłączone.</string>
+    <string name="mfa_enable">Włącz</string>
+    <string name="mfa_disable">Wyłącz</string>
+    <string name="mfa_steps">Dodaj ten klucz w aplikacji uwierzytelniającej, a potem wpisz sześciocyfrowy kod.</string>
+    <string name="company_settings">Ustawienia firmy</string>
+    <string name="location_sharing">Udostępnianie położenia klientom</string>
+    <string name="gps_retention">Przechowywanie położeń, dni</string>
+    <string name="document_retention">Przechowywanie dokumentów, dni</string>
+    <string name="members">Użytkownicy</string>
+    <string name="add_member">Dodaj użytkownika</string>
+    <string name="member_role">Rola</string>
+    <string name="initial_password">Hasło początkowe</string>
+    <string name="remove_member_question">Odebrać dostęp użytkownikowi %1$s?</string>
+    <string name="personal_data">Dane osobowe</string>
+    <string name="export_data">Pobierz moje dane</string>
+    <string name="erase_account">Usuń moje dane</string>
+    <string name="erase_warning">Usuniemy Twoje imię, e-mail i dostęp. Zapisów umów i czasu pracy nie można usunąć przed upływem okresu przechowywania.</string>
+    <string name="switch_company">Zmień firmę</string>
+    <string name="performance">Wyniki</string>
+    <string name="performance_from">Przesyłki: %1$s, oceny: %2$s</string>
+
+    <!-- public tracking -->
+    <string name="tracking_not_found">Nie znaleziono przesyłki o tym numerze.</string>
+    <string name="tracking_simulated">Ta przesyłka zawiera dane symulowane.</string>
+
+    <!-- codes: status -->
+    <string name="code_status_new_order">Nowe zlecenie</string>
+    <string name="code_status_awaiting_quotation">Oczekuje na ofertę</string>
+    <string name="code_status_quotation_received">Otrzymano ofertę</string>
+    <string name="code_status_contract_accepted">Umowa zaakceptowana</string>
+    <string name="code_status_awaiting_collection">Oczekuje na odbiór</string>
+    <string name="code_status_collected">Odebrano</string>
+    <string name="code_status_in_transit">W transporcie</string>
+    <string name="code_status_at_border">Na granicy</string>
+    <string name="code_status_at_destination">W miejscu dostawy</string>
+    <string name="code_status_delivered">Dostarczono</string>
+    <string name="code_status_awaiting_documentation">Oczekuje na dokumenty</string>
+    <string name="code_status_completed">Zakończono</string>
+    <string name="code_status_disputed">Sporna</string>
+    <string name="code_status_cancelled">Anulowano</string>
+
+    <!-- codes: vehicle -->
+    <string name="code_vehicle_curtainsider">Firanka</string>
+    <string name="code_vehicle_refrigerated">Chłodnia</string>
+    <string name="code_vehicle_flatbed">Platforma</string>
+    <string name="code_vehicle_tanker">Cysterna</string>
+    <string name="code_vehicle_box_truck">Kontener stały</string>
+    <string name="code_vehicle_van">Bus</string>
+    <string name="code_vehicle_container">Podkontenerowy</string>
+    <string name="code_vehicle_specialised">Pojazd specjalistyczny</string>
+
+    <!-- codes: vehicle_status -->
+    <string name="code_vehicle_status_available">Dostępny</string>
+    <string name="code_vehicle_status_in_transit">W trasie</string>
+    <string name="code_vehicle_status_maintenance">W serwisie</string>
+    <string name="code_vehicle_status_inactive">Nieaktywny</string>
+
+    <!-- codes: vehicle_alert -->
+    <string name="code_vehicle_alert_insurance_expiring">Kończy się ubezpieczenie</string>
+    <string name="code_vehicle_alert_insurance_expired">Brak ważnego ubezpieczenia</string>
+    <string name="code_vehicle_alert_inspection_expiring">Kończy się przegląd</string>
+    <string name="code_vehicle_alert_inspection_expired">Brak ważnego przeglądu</string>
+    <string name="code_vehicle_alert_maintenance_due">Zbliża się serwis</string>
+
+    <!-- codes: role -->
+    <string name="code_role_shipper_manager">Kierownik załadunku</string>
+    <string name="code_role_carrier_manager">Kierownik przewoźnika</string>
+    <string name="code_role_forwarder_manager">Spedytor</string>
+    <string name="code_role_dispatcher">Dyspozytor</string>
+    <string name="code_role_driver">Kierowca</string>
+    <string name="code_role_warehouse_manager">Kierownik magazynu</string>
+    <string name="code_role_finance">Finanse</string>
+    <string name="code_role_platform_admin">Administrator platformy</string>
+
+    <!-- codes: kind -->
+    <string name="code_kind_shipper">Załadowca</string>
+    <string name="code_kind_carrier">Przewoźnik</string>
+    <string name="code_kind_forwarder">Spedycja</string>
+    <string name="code_kind_warehouse">Magazyn</string>
+    <string name="code_kind_port">Port</string>
+    <string name="code_kind_rail_operator">Operator kolejowy</string>
+    <string name="code_kind_platform">Platforma</string>
+
+    <!-- codes: pricing -->
+    <string name="code_pricing_fixed">Cena stała</string>
+    <string name="code_pricing_per_km">Za kilometr</string>
+    <string name="code_pricing_per_tonne">Za tonę</string>
+    <string name="code_pricing_per_pallet">Za paletę</string>
+    <string name="code_pricing_per_cbm">Za metr sześcienny</string>
+    <string name="code_pricing_contract">Stawka kontraktowa</string>
+    <string name="code_pricing_spot">Stawka spot</string>
+    <string name="code_pricing_negotiated">Do negocjacji</string>
+
+    <!-- codes: offer -->
+    <string name="code_offer_submitted">Złożona</string>
+    <string name="code_offer_countered">Kontroferta</string>
+    <string name="code_offer_accepted">Przyjęta</string>
+    <string name="code_offer_rejected">Odrzucona</string>
+    <string name="code_offer_withdrawn">Wycofana</string>
+    <string name="code_offer_expired">Wygasła</string>
+
+    <!-- codes: listing -->
+    <string name="code_listing_draft">Szkic</string>
+    <string name="code_listing_open">Otwarte</string>
+    <string name="code_listing_awarded">Przydzielone</string>
+    <string name="code_listing_withdrawn">Wycofane</string>
+    <string name="code_listing_expired">Wygasłe</string>
+
+    <!-- codes: verification -->
+    <string name="code_verification_pending">Oczekuje na weryfikację</string>
+    <string name="code_verification_verified">Zweryfikowana</string>
+    <string name="code_verification_rejected">Odrzucona</string>
+    <string name="code_verification_suspended">Zawieszona</string>
+
+    <!-- codes: expense -->
+    <string name="code_expense_carrier_payment">Płatność dla przewoźnika</string>
+    <string name="code_expense_fuel">Paliwo</string>
+    <string name="code_expense_toll">Opłaty drogowe</string>
+    <string name="code_expense_driver">Kierowca</string>
+    <string name="code_expense_vehicle">Pojazd</string>
+    <string name="code_expense_insurance">Ubezpieczenie</string>
+    <string name="code_expense_warehouse">Magazyn</string>
+    <string name="code_expense_loading">Załadunek</string>
+    <string name="code_expense_unloading">Rozładunek</string>
+    <string name="code_expense_customs">Odprawa celna</string>
+    <string name="code_expense_administration">Administracja</string>
+    <string name="code_expense_other">Inne</string>
+    <string name="code_expense_marketplace_fee">Prowizja platformy</string>
+
+    <!-- codes: document -->
+    <string name="code_document_cmr">List przewozowy CMR</string>
+    <string name="code_document_ecmr">eCMR</string>
+    <string name="code_document_pod">Potwierdzenie dostawy</string>
+    <string name="code_document_commercial_invoice">Faktura handlowa</string>
+    <string name="code_document_packing_list">Lista pakowa</string>
+    <string name="code_document_certificate_of_origin">Świadectwo pochodzenia</string>
+    <string name="code_document_export_declaration">Zgłoszenie wywozowe</string>
+    <string name="code_document_import_declaration">Zgłoszenie przywozowe</string>
+    <string name="code_document_transit_declaration">Zgłoszenie tranzytowe</string>
+    <string name="code_document_adr_document">Dokument ADR</string>
+    <string name="code_document_insurance">Polisa</string>
+    <string name="code_document_carrier_invoice">Faktura przewoźnika</string>
+    <string name="code_document_evidence">Dowód w sporze</string>
+    <string name="code_document_other">Inny</string>
+
+    <!-- codes: equipment -->
+    <string name="code_equipment_tail_lift">Winda</string>
+    <string name="code_equipment_adr">ADR</string>
+    <string name="code_equipment_gps">GPS</string>
+    <string name="code_equipment_coil_well">Rynna na kręgi</string>
+    <string name="code_equipment_straps">Pasy</string>
+    <string name="code_equipment_pallet_exchange">Wymiana palet</string>
+    <string name="code_equipment_forklift">Wózek widłowy</string>
+    <string name="code_equipment_gdp">GDP (leki)</string>
+    <string name="code_equipment_atp">ATP (chłodnia)</string>
+
+    <!-- codes: handling -->
+    <string name="code_handling_tail_lift">Winda</string>
+    <string name="code_handling_side_loading">Załadunek boczny</string>
+    <string name="code_handling_rear_loading">Załadunek od tyłu</string>
+    <string name="code_handling_crane">Dźwig</string>
+    <string name="code_handling_forklift_on_site">Wózek na miejscu</string>
+    <string name="code_handling_ramp">Rampa</string>
+    <string name="code_handling_straps">Pasy</string>
+    <string name="code_handling_time_slot">Okno czasowe</string>
+    <string name="code_handling_driver_assist">Pomoc kierowcy</string>
+
+    <!-- codes: component -->
+    <string name="code_component_empty_running">Dojazd bez ładunku</string>
+    <string name="code_component_price">Cena</string>
+    <string name="code_component_utilisation">Wykorzystanie pojazdu</string>
+    <string name="code_component_schedule">Termin</string>
+    <string name="code_component_reliability">Niezawodność przewoźnika</string>
+    <string name="code_component_route">Zgodność kierunku</string>
+
+    <!-- codes: exclusion -->
+    <string name="code_exclusion_availability">niedostępny w terminie</string>
+    <string name="code_exclusion_capacity">za mała ładowność</string>
+    <string name="code_exclusion_equipment">brak wyposażenia</string>
+    <string name="code_exclusion_no_route">brak trasy</string>
+    <string name="code_exclusion_temperature">zakres temperatur</string>
+    <string name="code_exclusion_too_far">za daleko</string>
+    <string name="code_exclusion_too_late">nie zdąży</string>
+    <string name="code_exclusion_vehicle_type">inny typ pojazdu</string>
+
+    <!-- codes: duty -->
+    <string name="code_duty_driving">Jazda</string>
+    <string name="code_duty_other_work">Inna praca</string>
+    <string name="code_duty_availability">Gotowość</string>
+    <string name="code_duty_rest">Odpoczynek</string>
+
+    <!-- codes: finding -->
+    <string name="code_finding_break_missed">Brak przerwy po 4,5 h jazdy</string>
+    <string name="code_finding_daily_driving_exceeded">Przekroczony dzienny czas jazdy</string>
+    <string name="code_finding_daily_driving_extended">Wydłużony dzienny czas jazdy</string>
+    <string name="code_finding_weekly_driving_exceeded">Przekroczony tygodniowy czas jazdy</string>
+    <string name="code_finding_fortnightly_driving_exceeded">Przekroczony dwutygodniowy czas jazdy</string>
+    <string name="code_finding_weekly_rest_overdue">Zaległy odpoczynek tygodniowy</string>
+
+    <!-- codes: stock -->
+    <string name="code_stock_expected">Oczekiwany</string>
+    <string name="code_stock_stored">Na stanie</string>
+    <string name="code_stock_cross_dock">Przeładunek</string>
+    <string name="code_stock_dispatched">Wydany</string>
+
+    <!-- codes: booking -->
+    <string name="code_booking_planned">Zaplanowana</string>
+    <string name="code_booking_arrived">Na miejscu</string>
+    <string name="code_booking_completed">Zakończona</string>
+    <string name="code_booking_cancelled">Anulowana</string>
+
+    <!-- codes: direction -->
+    <string name="code_direction_inbound">Przyjęcie</string>
+    <string name="code_direction_outbound">Wydanie</string>
+    <string name="code_direction_output">Sprzedaż</string>
+    <string name="code_direction_input">Zakup</string>
+
+    <!-- codes: invoice_status -->
+    <string name="code_invoice_status_issued">Wystawiona</string>
+    <string name="code_invoice_status_partially_paid">Częściowo opłacona</string>
+    <string name="code_invoice_status_paid">Opłacona</string>
+    <string name="code_invoice_status_cancelled">Anulowana</string>
+
+    <!-- codes: payment_status -->
+    <string name="code_payment_status_unmatched">Do wyjaśnienia</string>
+    <string name="code_payment_status_matched">Dopasowana</string>
+
+    <!-- codes: dispute -->
+    <string name="code_dispute_damage">Uszkodzenie</string>
+    <string name="code_dispute_loss">Utrata</string>
+    <string name="code_dispute_delay">Opóźnienie</string>
+    <string name="code_dispute_payment">Płatność</string>
+    <string name="code_dispute_documentation">Dokumentacja</string>
+    <string name="code_dispute_other">Inne</string>
+
+    <!-- codes: dispute_status -->
+    <string name="code_dispute_status_open">Otwarty</string>
+    <string name="code_dispute_status_under_review">W trakcie analizy</string>
+    <string name="code_dispute_status_resolved">Rozstrzygnięty</string>
+
+    <!-- codes: dispute_outcome -->
+    <string name="code_dispute_outcome_resume">Wznowić przewóz</string>
+    <string name="code_dispute_outcome_completed">Zakończyć przesyłkę</string>
+    <string name="code_dispute_outcome_cancelled">Anulować przesyłkę</string>
+
+    <!-- codes: procedure -->
+    <string name="code_procedure_export">Wywóz</string>
+    <string name="code_procedure_import">Przywóz</string>
+    <string name="code_procedure_transit">Tranzyt (NCTS)</string>
+
+    <!-- codes: customs_status -->
+    <string name="code_customs_status_draft">Szkic</string>
+    <string name="code_customs_status_ready">Gotowe do zgłoszenia</string>
+    <string name="code_customs_status_submitted_simulated">Zgłoszone w symulacji</string>
+    <string name="code_customs_status_submitted">Zgłoszone</string>
+    <string name="code_customs_status_released">Zwolnione</string>
+
+    <!-- codes: mode -->
+    <string name="code_mode_manual">Tylko ręcznie</string>
+    <string name="code_mode_auto_propose">Automatyczne propozycje</string>
+    <string name="code_mode_auto_contract">Automatyczne umowy</string>
+
+    <!-- codes: side -->
+    <string name="code_side_shipper">załadowca</string>
+    <string name="code_side_carrier">przewoźnik</string>
+
+    <!-- codes: stream -->
+    <string name="code_stream_booking_commission">Prowizja od zlecenia</string>
+    <string name="code_stream_carrier_subscription">Abonament przewoźnika</string>
+    <string name="code_stream_shipper_subscription">Abonament załadowcy</string>
+    <string name="code_stream_premium_listing">Wyróżnione ogłoszenie</string>
+    <string name="code_stream_enterprise_account">Konto korporacyjne</string>
+    <string name="code_stream_fleet_subscription">Zarządzanie flotą</string>
+    <string name="code_stream_tracking_service">Śledzenie przesyłek</string>
+    <string name="code_stream_analytics_subscription">Analizy</string>
+    <string name="code_stream_api_access">Dostęp do API</string>
+
+    <!-- codes: account -->
+    <string name="code_account_standard">Standard</string>
+    <string name="code_account_premium">Premium</string>
+    <string name="code_account_enterprise">Enterprise</string>
+
+    <!-- codes: market -->
+    <string name="code_market_domestic">Krajowe</string>
+    <string name="code_market_international">Międzynarodowe</string>
+
+    <!-- codes: objective -->
+    <string name="code_objective_fastest">Najszybsza</string>
+    <string name="code_objective_shortest">Najkrótsza</string>
+    <string name="code_objective_cheapest">Najtańsza</string>
+
+    <!-- codes: urgency -->
+    <string name="code_urgency_standard">Standardowa</string>
+    <string name="code_urgency_express">Ekspres</string>
+    <string name="code_urgency_critical">Krytyczna</string>
+
+    <!-- codes: employment -->
+    <string name="code_employment_employee">Umowa o pracę</string>
+    <string name="code_employment_contractor">B2B</string>
+    <string name="code_employment_agency">Agencja</string>
+
+    <!-- codes: paper -->
+    <string name="code_paper_tachograph_card">Karta kierowcy do tachografu</string>
+    <string name="code_paper_code_95">Kod 95</string>
+    <string name="code_paper_adr">ADR</string>
+    <string name="code_paper_medical">Badania lekarskie</string>
+    <string name="code_paper_psychological">Badania psychologiczne</string>
+    <string name="code_paper_training">Szkolenie</string>
+    <string name="code_paper_a1_certificate">Zaświadczenie A1</string>
+
+    <!-- codes: fuel_type -->
+    <string name="code_fuel_type_diesel">Diesel</string>
+    <string name="code_fuel_type_lng">LNG</string>
+    <string name="code_fuel_type_cng">CNG</string>
+    <string name="code_fuel_type_electric">Elektryczny</string>
+    <string name="code_fuel_type_hvo">HVO</string>
+
+    <!-- codes: sharing -->
+    <string name="code_sharing_none">Nie udostępniaj</string>
+    <string name="code_sharing_approximate">Położenie przybliżone</string>
+    <string name="code_sharing_exact">Położenie dokładne</string>
+
+    <!-- codes: stop -->
+    <string name="code_stop_collect">Załadunek</string>
+    <string name="code_stop_deliver">Rozładunek</string>
+
+    <!-- codes: contract_basis -->
+    <string name="code_contract_basis_award">Przyjęta oferta</string>
+    <string name="code_contract_basis_instant_booking">Rezerwacja od ręki</string>
+    <string name="code_contract_basis_match_approval">Dopasowanie zatwierdzone przez obie strony</string>
+    <string name="code_contract_basis_standing_rule">Reguła automatyczna obu stron</string>
+
+    <!-- codes: event_kind -->
+    <string name="code_event_kind_status">Zmiana statusu</string>
+    <string name="code_event_kind_reassigned">Zmieniono pojazd lub kierowcę</string>
+    <string name="code_event_kind_document">Dodano dokument</string>
+    <string name="code_event_kind_ecmr">Wysłano eCMR (symulacja)</string>
+    <string name="code_event_kind_customs">Odprawa celna</string>
+
+    <!-- codes: metric -->
+    <string name="code_metric_delivery_punctuality">Punktualność dostaw</string>
+    <string name="code_metric_collection_punctuality">Punktualność odbiorów</string>
+    <string name="code_metric_cancellation">Brak anulowań</string>
+    <string name="code_metric_damage">Brak uszkodzeń</string>
+    <string name="code_metric_documentation">Dokumentacja</string>
+    <string name="code_metric_reviews">Oceny klientów</string>
+
+    <!-- codes: offer_action -->
+    <string name="code_offer_action_submitted">Oferta</string>
+    <string name="code_offer_action_accepted_listed_price">Przyjęcie podanej ceny</string>
+    <string name="code_offer_action_countered">Kontroferta</string>
+    <string name="code_offer_action_accepted">Przyjęcie</string>
+    <string name="code_offer_action_rejected">Odrzucenie</string>
+    <string name="code_offer_action_withdrawn">Wycofanie</string>
+    <string name="code_offer_action_expired">Wygaśnięcie</string>
+
+    <!-- codes: column -->
+    <string name="code_column_reference">Numer</string>
+    <string name="code_column_carrier">Przewoźnik</string>
+    <string name="code_column_vehicle_type">Typ pojazdu</string>
+    <string name="code_column_location">Miejsce</string>
+    <string name="code_column_available_from">Dostępny od</string>
+    <string name="code_column_weight_kg">Masa, kg</string>
+    <string name="code_column_rate_per_km">Stawka za km</string>
+    <string name="code_column_route">Trasa</string>
+    <string name="code_column_collect_at">Załadunek</string>
+    <string name="code_column_price">Cena</string>
+    <string name="code_column_orders">Zlecenia</string>
+    <string name="code_column_tonnes">Tony</string>
+    <string name="code_column_rate_eur_km">€/km</string>
+    <string name="code_column_item">Pozycja</string>
+    <string name="code_column_eur">€</string>
+    <string name="code_column_score">Ocena</string>
+    <string name="code_column_shipments">Przesyłki</string>
+    <string name="code_column_on_time">Terminowość</string>
+    <string name="code_column_place">Miejsce</string>
+    <string name="code_column_inbound">Przyjazdy</string>
+    <string name="code_column_outbound">Wyjazdy</string>
+    <string name="code_column_surplus">Nadwyżka</string>
+    <string name="code_column_region">Region</string>
+    <string name="code_column_open_cargo">Otwarte ładunki</string>
+    <string name="code_column_open_vehicles">Pojazdy</string>
+    <string name="code_column_ratio">Ładunki na pojazd</string>
+
+    <!-- codes: place_kind -->
+    <string name="code_place_kind_city">Miasto</string>
+    <string name="code_place_kind_site">Zakład</string>
+    <string name="code_place_kind_port">Port</string>
+    <string name="code_place_kind_rail_terminal">Terminal kolejowy</string>
+    <string name="code_place_kind_distribution_centre">Centrum dystrybucyjne</string>
+    <string name="code_place_kind_border_crossing">Przejście graniczne</string>
+
+    <!-- codes: data_source -->
+    <string name="code_data_source_synthetic">dane demonstracyjne</string>
+
+    <!-- codes: country -->
+    <string name="code_country_PL">Polska</string>
+    <string name="code_country_DE">Niemcy</string>
+    <string name="code_country_CZ">Czechy</string>
+    <string name="code_country_SK">Słowacja</string>
+    <string name="code_country_NL">Holandia</string>
+    <string name="code_country_BE">Belgia</string>
+    <string name="code_country_FR">Francja</string>
+    <string name="code_country_IT">Włochy</string>
+    <string name="code_country_AT">Austria</string>
+    <string name="code_country_LT">Litwa</string>
+    <string name="code_country_LV">Łotwa</string>
+    <string name="code_country_EE">Estonia</string>
+    <string name="code_country_SE">Szwecja</string>
+    <string name="code_country_DK">Dania</string>
+    <string name="code_country_GB">Wielka Brytania</string>
+    <string name="code_country_UA">Ukraina</string>
+
+    <!-- codes: gps_source -->
+    <string name="code_gps_source_telematics">Urządzenie GPS</string>
+    <string name="code_gps_source_simulated">Symulacja GPS</string>
+
+    <!-- codes: duty_source -->
+    <string name="code_duty_source_tachograph">Tachograf</string>
+    <string name="code_duty_source_manual">Wpis ręczny</string>
+    <string name="code_duty_source_simulated">Symulacja</string>
+
+    <!-- codes: revenue_basis -->
+    <string name="code_revenue_basis_none">brak przychodu</string>
+    <string name="code_revenue_basis_contracted">wartość umowy, koszty niepełne</string>
+    <string name="code_revenue_basis_invoiced">zafakturowano</string>
+
+    <!-- codes: item -->
+    <string name="code_item_fuel">Paliwo</string>
+    <string name="code_item_toll">Opłaty drogowe</string>
+    <string name="code_item_driver">Kierowca</string>
+    <string name="code_item_vehicle">Pojazd</string>
+    <string name="code_item_operating_cost">Koszt transportu</string>
+    <string name="code_item_price">Cena</string>
+    <string name="code_item_gross_contribution">Marża brutto (pokrycie)</string>
+    <string name="code_item_overheads">Koszty ogólne</string>
+    <string name="code_item_marketplace_fee">Prowizja platformy</string>
+    <string name="code_item_estimated_net_profit">Szacowany zysk netto przed podatkiem</string>
+</resources>

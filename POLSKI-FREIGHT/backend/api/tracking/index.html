@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Śledzenie przesyłki | POLSKI FREIGHT</title>
+<link rel="icon" href="track/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="track/static/vendor/maplibre-gl.css">
+<link rel="stylesheet" href="track/static/track.css">
+<script type="module" src="track/static/track.js"></script>
+</head>
+<body>
+<header>
+  <p class="brand">POLSKI FREIGHT</p>
+  <div class="languages" role="group" aria-label="Język / Language">
+    <button type="button" data-lang="pl" lang="pl">Polski</button>
+    <button type="button" data-lang="en" lang="en">English</button>
+  </div>
+</header>
+<main>
+  <section class="panel">
+    <form id="search">
+      <label for="reference" data-text="label"></label>
+      <div class="field">
+        <input id="reference" name="reference" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" required>
+        <button type="submit" data-text="submit"></button>
+      </div>
+      <p id="message" role="alert" hidden></p>
+    </form>
+    <article id="result" aria-live="polite" hidden>
+      <p class="reference" id="shown-reference"></p>
+      <h1 id="status"></h1>
+      <p id="arrival"></p>
+      <div class="lane">
+        <span id="from"></span>
+        <span class="track"><span id="done"></span></span>
+        <span id="to"></span>
+      </div>
+      <ol id="milestones"></ol>
+      <p class="note" id="precision"></p>
+      <p class="note simulated" id="simulated" data-text="simulated" hidden></p>
+    </article>
+  </section>
+  <div id="map" role="img"></div>
+</main>
+</body>
+</html>
