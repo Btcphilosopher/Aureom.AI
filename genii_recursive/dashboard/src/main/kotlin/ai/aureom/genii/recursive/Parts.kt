@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -135,8 +136,8 @@ fun Written(text: String, code: Boolean = false) {
 }
 
 @Composable
-fun Figure(label: String, value: String, modifier: Modifier = Modifier, note: String? = null, share: Double? = null) {
-    Column(modifier) {
+fun Figure(label: String, value: String, note: String? = null, share: Double? = null) {
+    Column(Modifier.width(IntrinsicSize.Max)) {
         Quiet(label, maxLines = 1)
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(value, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)

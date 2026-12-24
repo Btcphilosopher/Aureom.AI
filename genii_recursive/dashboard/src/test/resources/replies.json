@@ -1,6 +1,6 @@
 {
  "record": {
-  "id": "run_738523532e",
+  "id": "run_3755d09ed3",
   "status": "finished",
   "problem": {
    "text": "A theatre sold 200 tickets for a play and took in 2200 dollars. An adult ticket costs 14 dollars and a child ticket costs 8 dollars. How many adult tickets were sold?",
@@ -13,11 +13,11 @@
    "dataset": null
   },
   "profile": "recursive",
-  "root_id": "node_11d7c2f0f5",
+  "root_id": "node_03a51b1b10",
   "nodes": {
-   "node_11d7c2f0f5": {
+   "node_03a51b1b10": {
     "node": {
-     "id": "node_11d7c2f0f5",
+     "id": "node_03a51b1b10",
      "title": "Problem",
      "text": "A theatre sold 200 tickets for a play and took in 2200 dollars. An adult ticket costs 14 dollars and a child ticket costs 8 dollars. How many adult tickets were sold?",
      "parent_id": null,
@@ -104,11 +104,11 @@
     "recall": null,
     "branches": [
      {
-      "id": "br_7baf65fa23",
-      "node_id": "node_11d7c2f0f5",
+      "id": "br_3de5415419",
+      "node_id": "node_03a51b1b10",
       "strategy": "direct",
       "hypothesis": {
-       "id": "hyp_fa5e040a7b",
+       "id": "hyp_fe0a3b01f0",
        "strategy": "direct",
        "proposed_solution": "reason step by step to the answer",
        "assumptions": [],
@@ -118,15 +118,15 @@
        "verification_procedure": ""
       },
       "state": "accepted",
-      "current_id": "cand_c0b69acb88",
+      "current_id": "cand_07aee12893",
       "note": ""
      }
     ],
     "candidates": [
      {
-      "id": "cand_e262138946",
-      "node_id": "node_11d7c2f0f5",
-      "branch_id": "br_7baf65fa23",
+      "id": "cand_397618a933",
+      "node_id": "node_03a51b1b10",
+      "branch_id": "br_3de5415419",
       "iteration": 0,
       "parent_id": null,
       "strategy": "direct",
@@ -141,11 +141,11 @@
       "problem": null
      },
      {
-      "id": "cand_c0b69acb88",
-      "node_id": "node_11d7c2f0f5",
-      "branch_id": "br_7baf65fa23",
+      "id": "cand_07aee12893",
+      "node_id": "node_03a51b1b10",
+      "branch_id": "br_3de5415419",
       "iteration": 1,
-      "parent_id": "cand_e262138946",
+      "parent_id": "cand_397618a933",
       "strategy": "direct",
       "method": "model",
       "model": "small",
@@ -159,8 +159,8 @@
      }
     ],
     "reports": {
-     "cand_e262138946": {
-      "candidate_id": "cand_e262138946",
+     "cand_397618a933": {
+      "candidate_id": "cand_397618a933",
       "verdict": "rejected",
       "checks": [
        {
@@ -196,8 +196,8 @@
       ],
       "reason": "two independent readings agree with each other on a different answer"
      },
-     "cand_c0b69acb88": {
-      "candidate_id": "cand_c0b69acb88",
+     "cand_07aee12893": {
+      "candidate_id": "cand_07aee12893",
       "verdict": "accepted",
       "checks": [
        {
@@ -235,7 +235,7 @@
      }
     },
     "quality": {
-     "cand_e262138946": {
+     "cand_397618a933": {
       "accuracy": 0.06913842034334682,
       "consistency": 0.75,
       "verification": 0.0,
@@ -249,7 +249,7 @@
        "bias": 1.0
       }
      },
-     "cand_c0b69acb88": {
+     "cand_07aee12893": {
       "accuracy": 0.9568927450589139,
       "consistency": 1.0,
       "verification": 0.83,
@@ -267,13 +267,13 @@
     "iterations": [
      {
       "index": 0,
-      "node_id": "node_11d7c2f0f5",
-      "branch_id": "br_7baf65fa23",
+      "node_id": "node_03a51b1b10",
+      "branch_id": "br_3de5415419",
       "base_id": null,
-      "candidate_id": "cand_e262138946",
+      "candidate_id": "cand_397618a933",
       "critique": null,
       "report": {
-       "candidate_id": "cand_e262138946",
+       "candidate_id": "cand_397618a933",
        "verdict": "rejected",
        "checks": [
         {
@@ -327,17 +327,17 @@
       "accepted": true,
       "reason": "first version of this branch",
       "tokens": 402,
-      "seconds": 0.8542601529998137,
-      "at": 1798040199.8397346
+      "seconds": 0.548540389999971,
+      "at": 1798087788.8607225
      },
      {
       "index": 1,
-      "node_id": "node_11d7c2f0f5",
-      "branch_id": "br_7baf65fa23",
-      "base_id": "cand_e262138946",
-      "candidate_id": "cand_c0b69acb88",
+      "node_id": "node_03a51b1b10",
+      "branch_id": "br_3de5415419",
+      "base_id": "cand_397618a933",
+      "candidate_id": "cand_07aee12893",
       "critique": {
-       "candidate_id": "cand_e262138946",
+       "candidate_id": "cand_397618a933",
        "issues": [
         {
          "kind": "alternative_explanation",
@@ -376,7 +376,7 @@
        ]
       },
       "report": {
-       "candidate_id": "cand_c0b69acb88",
+       "candidate_id": "cand_07aee12893",
        "verdict": "accepted",
        "checks": [
         {
@@ -430,35 +430,35 @@
       "accepted": true,
       "reason": "verification: rejected before, accepted after. the answer follows from an independent formal reading",
       "tokens": 302,
-      "seconds": 0.004841930999646138,
-      "at": 1798040199.8452716
+      "seconds": 0.005083753000008073,
+      "at": 1798087788.866851
      }
     ],
     "cycles": [
      {
       "index": 0,
-      "best_id": "cand_e262138946",
+      "best_id": "cand_397618a933",
       "answer": "120",
       "answer_key": "120",
       "quality": 0.3401553681373387,
       "delta": null,
       "conflicts": [],
       "tokens": 402,
-      "seconds": 0.8548868489997403
+      "seconds": 0.5493872930001089
      },
      {
       "index": 1,
-      "best_id": "cand_c0b69acb88",
+      "best_id": "cand_07aee12893",
       "answer": "100",
       "answer_key": "100",
       "quality": 0.9402570980235656,
       "delta": 0.6001017298862269,
       "conflicts": [],
       "tokens": 302,
-      "seconds": 0.005396646000008332
+      "seconds": 0.005790540999896621
      }
     ],
-    "best_id": "cand_c0b69acb88",
+    "best_id": "cand_07aee12893",
     "refused_dependencies": []
    }
   },
@@ -524,7 +524,7 @@
     "improvement": 302
    },
    "by_node": {
-    "node_11d7c2f0f5": 704
+    "node_03a51b1b10": 704
    }
   },
   "budget": {
@@ -533,8 +533,8 @@
    "max_seconds": 60.0,
    "max_tool_runs": 200
   },
-  "started_at": 1798040198.9837933,
-  "seconds": 0.8622782630000074,
+  "started_at": 1798087788.310419,
+  "seconds": 0.557601601999977,
   "models": {
    "generator": "small",
    "critic": "other",
@@ -542,17 +542,17 @@
   }
  },
  "graph": {
-  "run_id": "run_738523532e",
+  "run_id": "run_3755d09ed3",
   "status": "finished",
   "sequence": 29,
   "nodes": [
    {
-    "id": "node_11d7c2f0f5",
+    "id": "node_03a51b1b10",
     "kind": "problem",
     "label": "A theatre sold 200 tickets for a play and took in 2200 doll\u2026",
     "state": "solved",
     "cycle": null,
-    "problem_id": "node_11d7c2f0f5",
+    "problem_id": "node_03a51b1b10",
     "branch_id": null,
     "quality": null,
     "accuracy": 0.9568927450589139,
@@ -560,64 +560,64 @@
     "activity": []
    },
    {
-    "id": "br_7baf65fa23",
+    "id": "br_3de5415419",
     "kind": "branch",
     "label": "direct",
     "state": "accepted",
     "cycle": null,
-    "problem_id": "node_11d7c2f0f5",
-    "branch_id": "br_7baf65fa23",
+    "problem_id": "node_03a51b1b10",
+    "branch_id": "br_3de5415419",
     "quality": null,
     "accuracy": null,
     "detail": "",
     "activity": []
    },
    {
-    "id": "cand_e262138946",
+    "id": "cand_397618a933",
     "kind": "candidate",
     "label": "120",
     "state": "rejected",
     "cycle": 0,
-    "problem_id": "node_11d7c2f0f5",
-    "branch_id": "br_7baf65fa23",
+    "problem_id": "node_03a51b1b10",
+    "branch_id": "br_3de5415419",
     "quality": 0.3401553681373387,
     "accuracy": 0.06913842034334682,
     "detail": "first version of this branch",
     "activity": []
    },
    {
-    "id": "cand_c0b69acb88",
+    "id": "cand_07aee12893",
     "kind": "candidate",
     "label": "100",
     "state": "accepted",
     "cycle": 1,
-    "problem_id": "node_11d7c2f0f5",
-    "branch_id": "br_7baf65fa23",
+    "problem_id": "node_03a51b1b10",
+    "branch_id": "br_3de5415419",
     "quality": 0.9402570980235656,
     "accuracy": 0.9568927450589139,
     "detail": "verification: rejected before, accepted after. the answer follows from an independent formal reading",
     "activity": []
    },
    {
-    "id": "cand_c0b69acb88:critique",
+    "id": "cand_07aee12893:critique",
     "kind": "critique",
     "label": "3 findings",
     "state": "done",
     "cycle": 1,
-    "problem_id": "node_11d7c2f0f5",
-    "branch_id": "br_7baf65fa23",
+    "problem_id": "node_03a51b1b10",
+    "branch_id": "br_3de5415419",
     "quality": null,
     "accuracy": null,
     "detail": "An independent solution of the same problem came to a different answer.; An independent solution of the same problem came to a different answer.; The calculation 14 - 8 = 5 is wrong.",
     "activity": []
    },
    {
-    "id": "run_738523532e:synthesis",
+    "id": "run_3755d09ed3:synthesis",
     "kind": "synthesis",
     "label": "100",
     "state": "accepted",
     "cycle": null,
-    "problem_id": "node_11d7c2f0f5",
+    "problem_id": "node_03a51b1b10",
     "branch_id": null,
     "quality": null,
     "accuracy": 0.9569,
@@ -627,28 +627,28 @@
   ],
   "edges": [
    {
-    "source": "node_11d7c2f0f5",
-    "target": "br_7baf65fa23",
+    "source": "node_03a51b1b10",
+    "target": "br_3de5415419",
     "kind": "explores"
    },
    {
-    "source": "br_7baf65fa23",
-    "target": "cand_e262138946",
+    "source": "br_3de5415419",
+    "target": "cand_397618a933",
     "kind": "produces"
    },
    {
-    "source": "cand_e262138946",
-    "target": "cand_c0b69acb88:critique",
+    "source": "cand_397618a933",
+    "target": "cand_07aee12893:critique",
     "kind": "criticised"
    },
    {
-    "source": "cand_c0b69acb88:critique",
-    "target": "cand_c0b69acb88",
+    "source": "cand_07aee12893:critique",
+    "target": "cand_07aee12893",
     "kind": "revised"
    },
    {
-    "source": "cand_c0b69acb88",
-    "target": "run_738523532e:synthesis",
+    "source": "cand_07aee12893",
+    "target": "run_3755d09ed3:synthesis",
     "kind": "chosen"
    }
   ]
@@ -656,9 +656,9 @@
  "comparison": {
   "a": {
    "candidate": {
-    "id": "cand_e262138946",
-    "node_id": "node_11d7c2f0f5",
-    "branch_id": "br_7baf65fa23",
+    "id": "cand_397618a933",
+    "node_id": "node_03a51b1b10",
+    "branch_id": "br_3de5415419",
     "iteration": 0,
     "parent_id": null,
     "strategy": "direct",
@@ -673,7 +673,7 @@
     "problem": null
    },
    "report": {
-    "candidate_id": "cand_e262138946",
+    "candidate_id": "cand_397618a933",
     "verdict": "rejected",
     "checks": [
      {
@@ -730,11 +730,11 @@
   },
   "b": {
    "candidate": {
-    "id": "cand_c0b69acb88",
-    "node_id": "node_11d7c2f0f5",
-    "branch_id": "br_7baf65fa23",
+    "id": "cand_07aee12893",
+    "node_id": "node_03a51b1b10",
+    "branch_id": "br_3de5415419",
     "iteration": 1,
-    "parent_id": "cand_e262138946",
+    "parent_id": "cand_397618a933",
     "strategy": "direct",
     "method": "model",
     "model": "small",
@@ -747,7 +747,7 @@
     "problem": null
    },
    "report": {
-    "candidate_id": "cand_c0b69acb88",
+    "candidate_id": "cand_07aee12893",
     "verdict": "accepted",
     "checks": [
      {
@@ -798,7 +798,7 @@
     }
    },
    "critique": {
-    "candidate_id": "cand_e262138946",
+    "candidate_id": "cand_397618a933",
     "issues": [
      {
       "kind": "alternative_explanation",
@@ -868,7 +868,7 @@
  },
  "runs": [
   {
-   "id": "run_738523532e",
+   "id": "run_3755d09ed3",
    "status": "finished",
    "problem": "A theatre sold 200 tickets for a play and took in 2200 dollars. An adult ticket costs 14 dollars and a child ticket costs 8 dollars. How many adult tickets were sold?",
    "profile": "recursive",
@@ -877,8 +877,8 @@
    "confidence": 0.9568927450589139,
    "cycles": 1,
    "tokens": 704,
-   "seconds": 0.8622782630000074,
-   "started_at": 1798040198.9837933,
+   "seconds": 0.557601601999977,
+   "started_at": 1798087788.310419,
    "stop": "quality_reached",
    "live": true
   }
@@ -934,7 +934,7 @@
    "status": "active",
    "support": 1,
    "used": 0,
-   "run_id": "run_738523532e"
+   "run_id": "run_3755d09ed3"
   },
   {
    "kind": "hypothesis",
@@ -943,8 +943,704 @@
    "strategy": "direct",
    "outcome": "succeeded",
    "reason": "the answer follows from an independent formal reading",
-   "run_id": "run_738523532e"
+   "run_id": "run_3755d09ed3"
   }
  ],
- "events": "id: 1\nevent: run_started\ndata: {\"sequence\":1,\"at\":1798040198.9840279,\"kind\":\"run_started\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":null,\"data\":{\"problem\":\"A theatre sold 200 tickets for a play and took in 2200 dollars. An adult ticket costs 14 dollars and a child ticket costs 8 dollars. How many adult tickets were sold?\",\"profile\":\"recursive\"}}\n\nid: 2\nevent: node\ndata: {\"sequence\":2,\"at\":1798040198.9840782,\"kind\":\"node\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":null,\"data\":{\"state\":\"running\",\"title\":\"Problem\",\"answer\":\"\"}}\n\nid: 3\nevent: represented\ndata: {\"sequence\":3,\"at\":1798040198.9850075,\"kind\":\"represented\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":null,\"data\":{\"domain\":\"mathematics\",\"answer_kind\":\"number\"}}\n\nid: 4\nevent: planned\ndata: {\"sequence\":4,\"at\":1798040198.985207,\"kind\":\"planned\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":null,\"data\":{\"strategies\":[\"direct\"],\"findings\":[{\"question\":\"Which approaches are appropriate?\",\"answer\":\"direct, program, equations\",\"because\":\"direct 50%; program 50%; equations 40% (defaults; nothing has been measured yet)\"},{\"question\":\"Does this problem need mathematical verification?\",\"answer\":\"yes, by an independent formal reading\",\"because\":\"it states 4 quantities\"},{\"question\":\"Should the task be decomposed further?\",\"answer\":\"no\",\"because\":\"32 words in 3 sentences can be handled at once\"},{\"question\":\"Is another specialist required?\",\"answer\":\"calculation by program or solver\",\"because\":\"the domain is mathematics\"}]}}\n\nid: 5\nevent: branch\ndata: {\"sequence\":5,\"at\":1798040198.9854817,\"kind\":\"branch\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":\"br_7baf65fa23\",\"data\":{\"state\":\"reasoning\",\"strategy\":\"direct\",\"note\":\"\"}}\n\nid: 6\nevent: model_call_started\ndata: {\"sequence\":6,\"at\":1798040198.9855845,\"kind\":\"model_call_started\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":\"br_7baf65fa23\",\"data\":{\"role\":\"generator\",\"purpose\":\"reasoning\"}}\n\nid: 7\nevent: model_call_finished\ndata: {\"sequence\":7,\"at\":1798040198.9861145,\"kind\":\"model_call_finished\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":\"br_7baf65fa23\",\"data\":{\"role\":\"generator\",\"purpose\":\"reasoning\",\"model\":\"small\",\"tokens\":102,\"seconds\":0.0,\"total_tokens\":102}}\n\nid: 8\nevent: branch\ndata: {\"sequence\":8,\"at\":1798040198.9869921,\"kind\":\"branch\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":\"br_7baf65fa23\",\"data\":{\"state\":\"verifying\",\"strategy\":\"direct\",\"note\":\"\"}}\n\nid: 9\nevent: model_call_started\ndata: {\"sequence\":9,\"at\":1798040199.002548,\"kind\":\"model_call_started\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":null,\"data\":{\"role\":\"verifier\",\"purpose\":\"verification\"}}\n\nid: 10\nevent: model_call_started\ndata: {\"sequence\":10,\"at\":1798040199.002671,\"kind\":\"model_call_started\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":null,\"data\":{\"role\":\"verifier\",\"purpose\":\"verification\"}}\n\nid: 11\nevent: model_call_finished\ndata: {\"sequence\":11,\"at\":1798040199.0032601,\"kind\":\"model_call_finished\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":null,\"data\":{\"role\":\"verifier\",\"purpose\":\"verification\",\"model\":\"other\",\"tokens\":198,\"seconds\":0.0,\"total_tokens\":300}}\n\nid: 12\nevent: model_call_finished\ndata: {\"sequence\":12,\"at\":1798040199.003736,\"kind\":\"model_call_finished\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":null,\"data\":{\"role\":\"verifier\",\"purpose\":\"verification\",\"model\":\"other\",\"tokens\":102,\"seconds\":0.0,\"total_tokens\":402}}\n\nid: 13\nevent: verified\ndata: {\"sequence\":13,\"at\":1798040199.839152,\"kind\":\"verified\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":\"br_7baf65fa23\",\"data\":{\"candidate\":\"cand_e262138946\",\"verdict\":\"rejected\",\"reason\":\"two independent readings agree with each other on a different answer\",\"checks\":[{\"name\":\"arithmetic\",\"outcome\":\"fail\",\"detail\":\"14 - 8 = 5, but the left side is 6\",\"conclusive\":false,\"basis\":\"calculation\",\"expected\":null,\"passed\":3,\"total\":4},{\"name\":\"formal_model\",\"outcome\":\"fail\",\"detail\":\"an independent formal reading leads to a different answer\",\"conclusive\":false,\"basis\":\"model\",\"expected\":\"100\",\"passed\":0,\"total\":0},{\"name\":\"second_solution\",\"outcome\":\"fail\",\"detail\":\"the verifier model reached a different answer on its own\",\"conclusive\":false,\"basis\":\"model\",\"expected\":\"100\",\"passed\":0,\"total\":0}]}}\n\nid: 14\nevent: iteration\ndata: {\"sequence\":14,\"at\":1798040199.839764,\"kind\":\"iteration\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":\"br_7baf65fa23\",\"data\":{\"index\":0,\"candidate\":\"cand_e262138946\",\"base\":null,\"answer\":\"120\",\"problem\":null,\"verdict\":\"rejected\",\"quality\":{\"accuracy\":0.06913842034334682,\"consistency\":0.75,\"verification\":0.0,\"completeness\":1.0,\"knowledge\":1.0,\"total\":0.3401553681373387,\"evidence\":{\"formal_model_fail\":1.0,\"second_solution_fail\":1.0,\"arithmetic_fail\":1.0,\"bias\":1.0}},\"delta\":null,\"accepted\":true,\"reason\":\"first version of this branch\"}}\n\nid: 15\nevent: branch\ndata: {\"sequence\":15,\"at\":1798040199.8397925,\"kind\":\"branch\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":\"br_7baf65fa23\",\"data\":{\"state\":\"rejected\",\"strategy\":\"direct\",\"note\":\"\"}}\n\nid: 16\nevent: cycle\ndata: {\"sequence\":16,\"at\":1798040199.8402076,\"kind\":\"cycle\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":null,\"data\":{\"index\":0,\"best_id\":\"cand_e262138946\",\"answer\":\"120\",\"answer_key\":\"120\",\"quality\":0.3401553681373387,\"delta\":null,\"conflicts\":[],\"tokens\":402,\"seconds\":0.8548868489997403}}\n\nid: 17\nevent: branch\ndata: {\"sequence\":17,\"at\":1798040199.84043,\"kind\":\"branch\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":\"br_7baf65fa23\",\"data\":{\"state\":\"criticising\",\"strategy\":\"direct\",\"note\":\"\"}}\n\nid: 18\nevent: criticised\ndata: {\"sequence\":18,\"at\":1798040199.8418782,\"kind\":\"criticised\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":\"br_7baf65fa23\",\"data\":{\"candidate\":\"cand_e262138946\",\"repeated\":false,\"issues\":[{\"kind\":\"alternative_explanation\",\"severity\":\"major\",\"statement\":\"An independent solution of the same problem came to a different answer.\",\"evidence\":\"an independent formal reading leads to a different answer\",\"correction\":\"Read the problem again, sentence by sentence.\",\"source\":\"formal_model\",\"grounded\":false,\"status\":\"open\"},{\"kind\":\"alternative_explanation\",\"severity\":\"major\",\"statement\":\"An independent solution of the same problem came to a different answer.\",\"evidence\":\"the verifier model reached a different answer on its own\",\"correction\":\"Read the problem again, sentence by sentence.\",\"source\":\"second_solution\",\"grounded\":false,\"status\":\"open\"},{\"kind\":\"mathematical_error\",\"severity\":\"critical\",\"statement\":\"The calculation 14 - 8 = 5 is wrong.\",\"evidence\":\"14 - 8 is 6\",\"correction\":\"Use 14 - 8 = 6 and redo what depends on it.\",\"source\":\"calculation\",\"grounded\":true,\"status\":\"open\"}]}}\n\nid: 19\nevent: branch\ndata: {\"sequence\":19,\"at\":1798040199.841909,\"kind\":\"branch\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":\"br_7baf65fa23\",\"data\":{\"state\":\"improving\",\"strategy\":\"direct\",\"note\":\"\"}}\n\nid: 20\nevent: model_call_started\ndata: {\"sequence\":20,\"at\":1798040199.8425775,\"kind\":\"model_call_started\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":\"br_7baf65fa23\",\"data\":{\"role\":\"generator\",\"purpose\":\"improvement\"}}\n\nid: 21\nevent: model_call_finished\ndata: {\"sequence\":21,\"at\":1798040199.843029,\"kind\":\"model_call_finished\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":\"br_7baf65fa23\",\"data\":{\"role\":\"generator\",\"purpose\":\"improvement\",\"model\":\"small\",\"tokens\":302,\"seconds\":0.0,\"total_tokens\":704}}\n\nid: 22\nevent: branch\ndata: {\"sequence\":22,\"at\":1798040199.843187,\"kind\":\"branch\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":\"br_7baf65fa23\",\"data\":{\"state\":\"verifying\",\"strategy\":\"direct\",\"note\":\"\"}}\n\nid: 23\nevent: verified\ndata: {\"sequence\":23,\"at\":1798040199.8443265,\"kind\":\"verified\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":\"br_7baf65fa23\",\"data\":{\"candidate\":\"cand_c0b69acb88\",\"verdict\":\"accepted\",\"reason\":\"the answer follows from an independent formal reading\",\"checks\":[{\"name\":\"arithmetic\",\"outcome\":\"pass\",\"detail\":\"4 calculations are right\",\"conclusive\":false,\"basis\":\"calculation\",\"expected\":null,\"passed\":4,\"total\":4},{\"name\":\"formal_model\",\"outcome\":\"pass\",\"detail\":\"the answer follows from an independent formal reading\",\"conclusive\":false,\"basis\":\"model\",\"expected\":\"100\",\"passed\":0,\"total\":0},{\"name\":\"second_solution\",\"outcome\":\"pass\",\"detail\":\"the verifier model reached the same answer on its own\",\"conclusive\":false,\"basis\":\"model\",\"expected\":\"100\",\"passed\":0,\"total\":0}]}}\n\nid: 24\nevent: iteration\ndata: {\"sequence\":24,\"at\":1798040199.8452997,\"kind\":\"iteration\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":\"br_7baf65fa23\",\"data\":{\"index\":1,\"candidate\":\"cand_c0b69acb88\",\"base\":\"cand_e262138946\",\"answer\":\"100\",\"problem\":null,\"verdict\":\"accepted\",\"quality\":{\"accuracy\":0.9568927450589139,\"consistency\":1.0,\"verification\":0.83,\"completeness\":1.0,\"knowledge\":1.0,\"total\":0.9402570980235656,\"evidence\":{\"formal_model_pass\":1.0,\"second_solution_pass\":1.0,\"arithmetic_pass\":1.0,\"bias\":1.0}},\"delta\":0.6001017298862269,\"accepted\":true,\"reason\":\"verification: rejected before, accepted after. the answer follows from an independent formal reading\"}}\n\nid: 25\nevent: branch\ndata: {\"sequence\":25,\"at\":1798040199.8453207,\"kind\":\"branch\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":\"br_7baf65fa23\",\"data\":{\"state\":\"accepted\",\"strategy\":\"direct\",\"note\":\"\"}}\n\nid: 26\nevent: cycle\ndata: {\"sequence\":26,\"at\":1798040199.8457398,\"kind\":\"cycle\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":null,\"data\":{\"index\":1,\"best_id\":\"cand_c0b69acb88\",\"answer\":\"100\",\"answer_key\":\"100\",\"quality\":0.9402570980235656,\"delta\":0.6001017298862269,\"conflicts\":[],\"tokens\":302,\"seconds\":0.005396646000008332}}\n\nid: 27\nevent: recursion_stopped\ndata: {\"sequence\":27,\"at\":1798040199.8458185,\"kind\":\"recursion_stopped\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":null,\"data\":{\"stop\":\"quality_reached\",\"detail\":\"verified, with quality 0.94\",\"cycles\":1}}\n\nid: 28\nevent: node\ndata: {\"sequence\":28,\"at\":1798040199.8458495,\"kind\":\"node\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":null,\"data\":{\"state\":\"solved\",\"title\":\"Problem\",\"answer\":\"100\"}}\n\nid: 29\nevent: run_finished\ndata: {\"sequence\":29,\"at\":1798040199.8463094,\"kind\":\"run_finished\",\"node_id\":\"node_11d7c2f0f5\",\"branch_id\":null,\"data\":{\"status\":\"finished\",\"stop\":\"quality_reached\",\"detail\":\"verified, with quality 0.94\",\"answer\":\"100\",\"tokens\":704,\"seconds\":0.862}}\n\nevent: end\ndata: {}\n\n"
+ "events": "id: 1\nevent: run_started\ndata: {\"sequence\":1,\"at\":1798087788.3107069,\"kind\":\"run_started\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":null,\"data\":{\"problem\":\"A theatre sold 200 tickets for a play and took in 2200 dollars. An adult ticket costs 14 dollars and a child ticket costs 8 dollars. How many adult tickets were sold?\",\"profile\":\"recursive\"}}\n\nid: 2\nevent: node\ndata: {\"sequence\":2,\"at\":1798087788.3107522,\"kind\":\"node\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":null,\"data\":{\"state\":\"running\",\"title\":\"Problem\",\"answer\":\"\"}}\n\nid: 3\nevent: represented\ndata: {\"sequence\":3,\"at\":1798087788.3117378,\"kind\":\"represented\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":null,\"data\":{\"domain\":\"mathematics\",\"answer_kind\":\"number\"}}\n\nid: 4\nevent: planned\ndata: {\"sequence\":4,\"at\":1798087788.3119495,\"kind\":\"planned\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":null,\"data\":{\"strategies\":[\"direct\"],\"findings\":[{\"question\":\"Which approaches are appropriate?\",\"answer\":\"direct, program, equations\",\"because\":\"direct 50%; program 50%; equations 40% (defaults; nothing has been measured yet)\"},{\"question\":\"Does this problem need mathematical verification?\",\"answer\":\"yes, by an independent formal reading\",\"because\":\"it states 4 quantities\"},{\"question\":\"Should the task be decomposed further?\",\"answer\":\"no\",\"because\":\"32 words in 3 sentences can be handled at once\"},{\"question\":\"Is another specialist required?\",\"answer\":\"calculation by program or solver\",\"because\":\"the domain is mathematics\"}]}}\n\nid: 5\nevent: branch\ndata: {\"sequence\":5,\"at\":1798087788.31219,\"kind\":\"branch\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":\"br_3de5415419\",\"data\":{\"state\":\"reasoning\",\"strategy\":\"direct\",\"note\":\"\"}}\n\nid: 6\nevent: model_call_started\ndata: {\"sequence\":6,\"at\":1798087788.312281,\"kind\":\"model_call_started\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":\"br_3de5415419\",\"data\":{\"role\":\"generator\",\"purpose\":\"reasoning\"}}\n\nid: 7\nevent: model_call_finished\ndata: {\"sequence\":7,\"at\":1798087788.312888,\"kind\":\"model_call_finished\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":\"br_3de5415419\",\"data\":{\"role\":\"generator\",\"purpose\":\"reasoning\",\"model\":\"small\",\"tokens\":102,\"seconds\":0.0,\"total_tokens\":102}}\n\nid: 8\nevent: branch\ndata: {\"sequence\":8,\"at\":1798087788.3136907,\"kind\":\"branch\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":\"br_3de5415419\",\"data\":{\"state\":\"verifying\",\"strategy\":\"direct\",\"note\":\"\"}}\n\nid: 9\nevent: model_call_started\ndata: {\"sequence\":9,\"at\":1798087788.3238702,\"kind\":\"model_call_started\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":null,\"data\":{\"role\":\"verifier\",\"purpose\":\"verification\"}}\n\nid: 10\nevent: model_call_started\ndata: {\"sequence\":10,\"at\":1798087788.324004,\"kind\":\"model_call_started\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":null,\"data\":{\"role\":\"verifier\",\"purpose\":\"verification\"}}\n\nid: 11\nevent: model_call_finished\ndata: {\"sequence\":11,\"at\":1798087788.324564,\"kind\":\"model_call_finished\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":null,\"data\":{\"role\":\"verifier\",\"purpose\":\"verification\",\"model\":\"other\",\"tokens\":198,\"seconds\":0.0,\"total_tokens\":300}}\n\nid: 12\nevent: model_call_finished\ndata: {\"sequence\":12,\"at\":1798087788.325022,\"kind\":\"model_call_finished\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":null,\"data\":{\"role\":\"verifier\",\"purpose\":\"verification\",\"model\":\"other\",\"tokens\":102,\"seconds\":0.0,\"total_tokens\":402}}\n\nid: 13\nevent: verified\ndata: {\"sequence\":13,\"at\":1798087788.8599803,\"kind\":\"verified\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":\"br_3de5415419\",\"data\":{\"candidate\":\"cand_397618a933\",\"verdict\":\"rejected\",\"reason\":\"two independent readings agree with each other on a different answer\",\"checks\":[{\"name\":\"arithmetic\",\"outcome\":\"fail\",\"detail\":\"14 - 8 = 5, but the left side is 6\",\"conclusive\":false,\"basis\":\"calculation\",\"expected\":null,\"passed\":3,\"total\":4},{\"name\":\"formal_model\",\"outcome\":\"fail\",\"detail\":\"an independent formal reading leads to a different answer\",\"conclusive\":false,\"basis\":\"model\",\"expected\":\"100\",\"passed\":0,\"total\":0},{\"name\":\"second_solution\",\"outcome\":\"fail\",\"detail\":\"the verifier model reached a different answer on its own\",\"conclusive\":false,\"basis\":\"model\",\"expected\":\"100\",\"passed\":0,\"total\":0}]}}\n\nid: 14\nevent: iteration\ndata: {\"sequence\":14,\"at\":1798087788.860758,\"kind\":\"iteration\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":\"br_3de5415419\",\"data\":{\"index\":0,\"candidate\":\"cand_397618a933\",\"base\":null,\"answer\":\"120\",\"problem\":null,\"verdict\":\"rejected\",\"quality\":{\"accuracy\":0.06913842034334682,\"consistency\":0.75,\"verification\":0.0,\"completeness\":1.0,\"knowledge\":1.0,\"total\":0.3401553681373387,\"evidence\":{\"formal_model_fail\":1.0,\"second_solution_fail\":1.0,\"arithmetic_fail\":1.0,\"bias\":1.0}},\"delta\":null,\"accepted\":true,\"reason\":\"first version of this branch\"}}\n\nid: 15\nevent: branch\ndata: {\"sequence\":15,\"at\":1798087788.8607929,\"kind\":\"branch\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":\"br_3de5415419\",\"data\":{\"state\":\"rejected\",\"strategy\":\"direct\",\"note\":\"\"}}\n\nid: 16\nevent: cycle\ndata: {\"sequence\":16,\"at\":1798087788.8614593,\"kind\":\"cycle\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":null,\"data\":{\"index\":0,\"best_id\":\"cand_397618a933\",\"answer\":\"120\",\"answer_key\":\"120\",\"quality\":0.3401553681373387,\"delta\":null,\"conflicts\":[],\"tokens\":402,\"seconds\":0.5493872930001089}}\n\nid: 17\nevent: branch\ndata: {\"sequence\":17,\"at\":1798087788.8617651,\"kind\":\"branch\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":\"br_3de5415419\",\"data\":{\"state\":\"criticising\",\"strategy\":\"direct\",\"note\":\"\"}}\n\nid: 18\nevent: criticised\ndata: {\"sequence\":18,\"at\":1798087788.863176,\"kind\":\"criticised\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":\"br_3de5415419\",\"data\":{\"candidate\":\"cand_397618a933\",\"repeated\":false,\"issues\":[{\"kind\":\"alternative_explanation\",\"severity\":\"major\",\"statement\":\"An independent solution of the same problem came to a different answer.\",\"evidence\":\"an independent formal reading leads to a different answer\",\"correction\":\"Read the problem again, sentence by sentence.\",\"source\":\"formal_model\",\"grounded\":false,\"status\":\"open\"},{\"kind\":\"alternative_explanation\",\"severity\":\"major\",\"statement\":\"An independent solution of the same problem came to a different answer.\",\"evidence\":\"the verifier model reached a different answer on its own\",\"correction\":\"Read the problem again, sentence by sentence.\",\"source\":\"second_solution\",\"grounded\":false,\"status\":\"open\"},{\"kind\":\"mathematical_error\",\"severity\":\"critical\",\"statement\":\"The calculation 14 - 8 = 5 is wrong.\",\"evidence\":\"14 - 8 is 6\",\"correction\":\"Use 14 - 8 = 6 and redo what depends on it.\",\"source\":\"calculation\",\"grounded\":true,\"status\":\"open\"}]}}\n\nid: 19\nevent: branch\ndata: {\"sequence\":19,\"at\":1798087788.8632052,\"kind\":\"branch\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":\"br_3de5415419\",\"data\":{\"state\":\"improving\",\"strategy\":\"direct\",\"note\":\"\"}}\n\nid: 20\nevent: model_call_started\ndata: {\"sequence\":20,\"at\":1798087788.8639808,\"kind\":\"model_call_started\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":\"br_3de5415419\",\"data\":{\"role\":\"generator\",\"purpose\":\"improvement\"}}\n\nid: 21\nevent: model_call_finished\ndata: {\"sequence\":21,\"at\":1798087788.8645103,\"kind\":\"model_call_finished\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":\"br_3de5415419\",\"data\":{\"role\":\"generator\",\"purpose\":\"improvement\",\"model\":\"small\",\"tokens\":302,\"seconds\":0.0,\"total_tokens\":704}}\n\nid: 22\nevent: branch\ndata: {\"sequence\":22,\"at\":1798087788.864759,\"kind\":\"branch\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":\"br_3de5415419\",\"data\":{\"state\":\"verifying\",\"strategy\":\"direct\",\"note\":\"\"}}\n\nid: 23\nevent: verified\ndata: {\"sequence\":23,\"at\":1798087788.8659391,\"kind\":\"verified\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":\"br_3de5415419\",\"data\":{\"candidate\":\"cand_07aee12893\",\"verdict\":\"accepted\",\"reason\":\"the answer follows from an independent formal reading\",\"checks\":[{\"name\":\"arithmetic\",\"outcome\":\"pass\",\"detail\":\"4 calculations are right\",\"conclusive\":false,\"basis\":\"calculation\",\"expected\":null,\"passed\":4,\"total\":4},{\"name\":\"formal_model\",\"outcome\":\"pass\",\"detail\":\"the answer follows from an independent formal reading\",\"conclusive\":false,\"basis\":\"model\",\"expected\":\"100\",\"passed\":0,\"total\":0},{\"name\":\"second_solution\",\"outcome\":\"pass\",\"detail\":\"the verifier model reached the same answer on its own\",\"conclusive\":false,\"basis\":\"model\",\"expected\":\"100\",\"passed\":0,\"total\":0}]}}\n\nid: 24\nevent: iteration\ndata: {\"sequence\":24,\"at\":1798087788.866879,\"kind\":\"iteration\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":\"br_3de5415419\",\"data\":{\"index\":1,\"candidate\":\"cand_07aee12893\",\"base\":\"cand_397618a933\",\"answer\":\"100\",\"problem\":null,\"verdict\":\"accepted\",\"quality\":{\"accuracy\":0.9568927450589139,\"consistency\":1.0,\"verification\":0.83,\"completeness\":1.0,\"knowledge\":1.0,\"total\":0.9402570980235656,\"evidence\":{\"formal_model_pass\":1.0,\"second_solution_pass\":1.0,\"arithmetic_pass\":1.0,\"bias\":1.0}},\"delta\":0.6001017298862269,\"accepted\":true,\"reason\":\"verification: rejected before, accepted after. the answer follows from an independent formal reading\"}}\n\nid: 25\nevent: branch\ndata: {\"sequence\":25,\"at\":1798087788.8669024,\"kind\":\"branch\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":\"br_3de5415419\",\"data\":{\"state\":\"accepted\",\"strategy\":\"direct\",\"note\":\"\"}}\n\nid: 26\nevent: cycle\ndata: {\"sequence\":26,\"at\":1798087788.8674738,\"kind\":\"cycle\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":null,\"data\":{\"index\":1,\"best_id\":\"cand_07aee12893\",\"answer\":\"100\",\"answer_key\":\"100\",\"quality\":0.9402570980235656,\"delta\":0.6001017298862269,\"conflicts\":[],\"tokens\":302,\"seconds\":0.005790540999896621}}\n\nid: 27\nevent: recursion_stopped\ndata: {\"sequence\":27,\"at\":1798087788.8676832,\"kind\":\"recursion_stopped\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":null,\"data\":{\"stop\":\"quality_reached\",\"detail\":\"verified, with quality 0.94\",\"cycles\":1}}\n\nid: 28\nevent: node\ndata: {\"sequence\":28,\"at\":1798087788.8677387,\"kind\":\"node\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":null,\"data\":{\"state\":\"solved\",\"title\":\"Problem\",\"answer\":\"100\"}}\n\nid: 29\nevent: run_finished\ndata: {\"sequence\":29,\"at\":1798087788.8683176,\"kind\":\"run_finished\",\"node_id\":\"node_03a51b1b10\",\"branch_id\":null,\"data\":{\"status\":\"finished\",\"stop\":\"quality_reached\",\"detail\":\"verified, with quality 0.94\",\"answer\":\"100\",\"tokens\":704,\"seconds\":0.558}}\n\nevent: end\ndata: {}\n\n",
+ "benchmarks": [
+  {
+   "name": "qwen3-1.7b",
+   "meta": {
+    "models": {
+     "generator": "qwen3-1.7b",
+     "critic": "llama3.2-3b",
+     "verifier": "llama3.2-3b"
+    },
+    "train_per_domain": 5,
+    "test_per_domain": 6,
+    "systems": [
+     "single",
+     "multi_pass",
+     "vote",
+     "recursive",
+     "parallel",
+     "full"
+    ],
+    "seed": 2026,
+    "cycles": 3,
+    "budget": {
+     "max_model_calls": 40,
+     "max_tokens": 14000,
+     "max_seconds": 86400.0,
+     "max_tool_runs": 200
+    },
+    "samples": 4,
+    "machine": "x86_64, Linux",
+    "started": "2026-12-23 18:30:30 UTC"
+   },
+   "problems": 24,
+   "systems": [
+    {
+     "system": "single",
+     "problems": 24,
+     "right": 12,
+     "accuracy": 0.5,
+     "accuracy_low": 0.2916666666666667,
+     "accuracy_high": 0.7083333333333334,
+     "repaired": 0,
+     "lost": 0,
+     "error_reduction": null,
+     "p_value": null,
+     "completeness": 0.9166666666666666,
+     "accepted": null,
+     "accepted_right": null,
+     "brier": 0.26717391304347826,
+     "calibration_error": 0.24782608695652183,
+     "mean_confidence": 0.6695652173913044,
+     "tokens": 386.7916666666667,
+     "completion_tokens": 265.5,
+     "model_calls": 1.0,
+     "tool_runs": 0.0,
+     "tokens_per_right": 773.5833333333334,
+     "seen_accuracy": 0.3333333333333333,
+     "held_out_accuracy": 0.6
+    },
+    {
+     "system": "multi_pass",
+     "problems": 24,
+     "right": 13,
+     "accuracy": 0.5416666666666666,
+     "accuracy_low": 0.3333333333333333,
+     "accuracy_high": 0.75,
+     "repaired": 1,
+     "lost": 0,
+     "error_reduction": 0.08333333333333333,
+     "p_value": 1.0,
+     "completeness": 0.9583333333333334,
+     "accepted": null,
+     "accepted_right": null,
+     "brier": 0.2803260869565217,
+     "calibration_error": 0.24130434782608684,
+     "mean_confidence": 0.7065217391304348,
+     "tokens": 1825.8333333333333,
+     "completion_tokens": 786.25,
+     "model_calls": 3.25,
+     "tool_runs": 0.0,
+     "tokens_per_right": 3370.769230769231,
+     "seen_accuracy": 0.4444444444444444,
+     "held_out_accuracy": 0.6
+    },
+    {
+     "system": "vote",
+     "problems": 24,
+     "right": 16,
+     "accuracy": 0.6666666666666666,
+     "accuracy_low": 0.4583333333333333,
+     "accuracy_high": 0.8333333333333334,
+     "repaired": 5,
+     "lost": 1,
+     "error_reduction": 0.3333333333333333,
+     "p_value": 0.21875,
+     "completeness": 1.0,
+     "accepted": null,
+     "accepted_right": null,
+     "brier": 0.19885416666666667,
+     "calibration_error": 0.2020833333333333,
+     "mean_confidence": 0.6854166666666667,
+     "tokens": 1713.625,
+     "completion_tokens": 1245.1666666666667,
+     "model_calls": 4.0,
+     "tool_runs": 0.0,
+     "tokens_per_right": 2570.4375,
+     "seen_accuracy": 0.8888888888888888,
+     "held_out_accuracy": 0.5333333333333333
+    },
+    {
+     "system": "recursive",
+     "problems": 24,
+     "right": 15,
+     "accuracy": 0.625,
+     "accuracy_low": 0.4166666666666667,
+     "accuracy_high": 0.7916666666666666,
+     "repaired": 3,
+     "lost": 0,
+     "error_reduction": 0.25,
+     "p_value": 0.25,
+     "completeness": 1.0,
+     "accepted": 9,
+     "accepted_right": 7,
+     "brier": 0.17095943958333334,
+     "calibration_error": 0.08276250000000004,
+     "mean_confidence": 0.5659458333333334,
+     "tokens": 3850.8333333333335,
+     "completion_tokens": 1822.5,
+     "model_calls": 5.833333333333333,
+     "tool_runs": 1.8333333333333333,
+     "tokens_per_right": 6161.333333333333,
+     "seen_accuracy": 0.5555555555555556,
+     "held_out_accuracy": 0.6666666666666666
+    },
+    {
+     "system": "parallel",
+     "problems": 24,
+     "right": 13,
+     "accuracy": 0.5416666666666666,
+     "accuracy_low": 0.3333333333333333,
+     "accuracy_high": 0.75,
+     "repaired": 2,
+     "lost": 1,
+     "error_reduction": 0.08333333333333333,
+     "p_value": 1.0,
+     "completeness": 0.9583333333333334,
+     "accepted": 11,
+     "accepted_right": 9,
+     "brier": 0.13977426166666665,
+     "calibration_error": 0.12733333333333335,
+     "mean_confidence": 0.5892666666666667,
+     "tokens": 1830.0416666666667,
+     "completion_tokens": 1126.5416666666667,
+     "model_calls": 4.291666666666667,
+     "tool_runs": 4.166666666666667,
+     "tokens_per_right": 3378.5384615384614,
+     "seen_accuracy": 0.4444444444444444,
+     "held_out_accuracy": 0.6
+    },
+    {
+     "system": "full",
+     "problems": 24,
+     "right": 17,
+     "accuracy": 0.7083333333333334,
+     "accuracy_low": 0.5416666666666666,
+     "accuracy_high": 0.875,
+     "repaired": 7,
+     "lost": 2,
+     "error_reduction": 0.4166666666666667,
+     "p_value": 0.1796875,
+     "completeness": 1.0,
+     "accepted": 14,
+     "accepted_right": 12,
+     "brier": 0.21908788666666668,
+     "calibration_error": 0.2573083333333333,
+     "mean_confidence": 0.726475,
+     "tokens": 7555.333333333333,
+     "completion_tokens": 3426.7916666666665,
+     "model_calls": 11.583333333333334,
+     "tool_runs": 6.625,
+     "tokens_per_right": 10666.35294117647,
+     "seen_accuracy": 0.6666666666666666,
+     "held_out_accuracy": 0.7333333333333333
+    }
+   ],
+   "domains": [
+    {
+     "domain": "analytical",
+     "system": "single",
+     "problems": 6,
+     "accuracy": 0.3333333333333333
+    },
+    {
+     "domain": "analytical",
+     "system": "multi_pass",
+     "problems": 6,
+     "accuracy": 0.5
+    },
+    {
+     "domain": "analytical",
+     "system": "vote",
+     "problems": 6,
+     "accuracy": 0.8333333333333334
+    },
+    {
+     "domain": "analytical",
+     "system": "recursive",
+     "problems": 6,
+     "accuracy": 0.5
+    },
+    {
+     "domain": "analytical",
+     "system": "parallel",
+     "problems": 6,
+     "accuracy": 0.3333333333333333
+    },
+    {
+     "domain": "analytical",
+     "system": "full",
+     "problems": 6,
+     "accuracy": 0.5
+    },
+    {
+     "domain": "mathematics",
+     "system": "single",
+     "problems": 6,
+     "accuracy": 0.8333333333333334
+    },
+    {
+     "domain": "mathematics",
+     "system": "multi_pass",
+     "problems": 6,
+     "accuracy": 0.8333333333333334
+    },
+    {
+     "domain": "mathematics",
+     "system": "vote",
+     "problems": 6,
+     "accuracy": 0.8333333333333334
+    },
+    {
+     "domain": "mathematics",
+     "system": "recursive",
+     "problems": 6,
+     "accuracy": 1
+    },
+    {
+     "domain": "mathematics",
+     "system": "parallel",
+     "problems": 6,
+     "accuracy": 1
+    },
+    {
+     "domain": "mathematics",
+     "system": "full",
+     "problems": 6,
+     "accuracy": 0.8333333333333334
+    },
+    {
+     "domain": "programming",
+     "system": "single",
+     "problems": 6,
+     "accuracy": 0.3333333333333333
+    },
+    {
+     "domain": "programming",
+     "system": "multi_pass",
+     "problems": 6,
+     "accuracy": 0.3333333333333333
+    },
+    {
+     "domain": "programming",
+     "system": "vote",
+     "problems": 6,
+     "accuracy": 0.3333333333333333
+    },
+    {
+     "domain": "programming",
+     "system": "recursive",
+     "problems": 6,
+     "accuracy": 0.3333333333333333
+    },
+    {
+     "domain": "programming",
+     "system": "parallel",
+     "problems": 6,
+     "accuracy": 0.5
+    },
+    {
+     "domain": "programming",
+     "system": "full",
+     "problems": 6,
+     "accuracy": 0.8333333333333334
+    },
+    {
+     "domain": "science",
+     "system": "single",
+     "problems": 6,
+     "accuracy": 0.5
+    },
+    {
+     "domain": "science",
+     "system": "multi_pass",
+     "problems": 6,
+     "accuracy": 0.5
+    },
+    {
+     "domain": "science",
+     "system": "vote",
+     "problems": 6,
+     "accuracy": 0.6666666666666666
+    },
+    {
+     "domain": "science",
+     "system": "recursive",
+     "problems": 6,
+     "accuracy": 0.6666666666666666
+    },
+    {
+     "domain": "science",
+     "system": "parallel",
+     "problems": 6,
+     "accuracy": 0.3333333333333333
+    },
+    {
+     "domain": "science",
+     "system": "full",
+     "problems": 6,
+     "accuracy": 0.6666666666666666
+    }
+   ],
+   "cycles": [
+    {
+     "system": "multi_pass",
+     "cycle": 0,
+     "active": 24,
+     "accuracy": 0.5,
+     "gain": 0.0,
+     "repaired": 0,
+     "broken": 0,
+     "tokens": 386.7916666666667,
+     "extra_tokens": 386.7916666666667
+    },
+    {
+     "system": "multi_pass",
+     "cycle": 1,
+     "active": 24,
+     "accuracy": 0.5,
+     "gain": 0.0,
+     "repaired": 0,
+     "broken": 0,
+     "tokens": 1043.6666666666667,
+     "extra_tokens": 656.875
+    },
+    {
+     "system": "multi_pass",
+     "cycle": 2,
+     "active": 24,
+     "accuracy": 0.5416666666666666,
+     "gain": 0.04166666666666663,
+     "repaired": 1,
+     "broken": 0,
+     "tokens": 1672.9166666666667,
+     "extra_tokens": 629.25
+    },
+    {
+     "system": "multi_pass",
+     "cycle": 3,
+     "active": 6,
+     "accuracy": 0.5416666666666666,
+     "gain": 0.0,
+     "repaired": 0,
+     "broken": 0,
+     "tokens": 1825.8333333333333,
+     "extra_tokens": 152.91666666666652
+    },
+    {
+     "system": "recursive",
+     "cycle": 0,
+     "active": 24,
+     "accuracy": 0.5,
+     "gain": 0.0,
+     "repaired": 0,
+     "broken": 0,
+     "tokens": 1006.7916666666666,
+     "extra_tokens": 1006.7916666666666
+    },
+    {
+     "system": "recursive",
+     "cycle": 1,
+     "active": 19,
+     "accuracy": 0.625,
+     "gain": 0.125,
+     "repaired": 3,
+     "broken": 0,
+     "tokens": 2059.7083333333335,
+     "extra_tokens": 1052.916666666667
+    },
+    {
+     "system": "recursive",
+     "cycle": 2,
+     "active": 18,
+     "accuracy": 0.6666666666666666,
+     "gain": 0.04166666666666663,
+     "repaired": 1,
+     "broken": 0,
+     "tokens": 3086.7083333333335,
+     "extra_tokens": 1027.0
+    },
+    {
+     "system": "recursive",
+     "cycle": 3,
+     "active": 11,
+     "accuracy": 0.625,
+     "gain": -0.04166666666666663,
+     "repaired": 0,
+     "broken": 1,
+     "tokens": 3850.8333333333335,
+     "extra_tokens": 764.125
+    },
+    {
+     "system": "full",
+     "cycle": 0,
+     "active": 24,
+     "accuracy": 0.7083333333333334,
+     "gain": 0.0,
+     "repaired": 0,
+     "broken": 0,
+     "tokens": 3439.6666666666665,
+     "extra_tokens": 3439.6666666666665
+    },
+    {
+     "system": "full",
+     "cycle": 1,
+     "active": 15,
+     "accuracy": 0.7083333333333334,
+     "gain": 0.0,
+     "repaired": 0,
+     "broken": 0,
+     "tokens": 5475.708333333333,
+     "extra_tokens": 2036.0416666666665
+    },
+    {
+     "system": "full",
+     "cycle": 2,
+     "active": 12,
+     "accuracy": 0.75,
+     "gain": 0.04166666666666663,
+     "repaired": 1,
+     "broken": 0,
+     "tokens": 7112.791666666667,
+     "extra_tokens": 1637.083333333334
+    },
+    {
+     "system": "full",
+     "cycle": 3,
+     "active": 7,
+     "accuracy": 0.7083333333333334,
+     "gain": -0.04166666666666663,
+     "repaired": 0,
+     "broken": 1,
+     "tokens": 7555.333333333333,
+     "extra_tokens": 442.54166666666606
+    }
+   ],
+   "changes": [
+    {
+     "system": "multi_pass",
+     "rewrites": 54,
+     "wrong_before": 27,
+     "repaired": 1,
+     "repairs_kept": 1,
+     "right_before": 27,
+     "broken": 0,
+     "broken_kept": 0
+    },
+    {
+     "system": "recursive",
+     "rewrites": 48,
+     "wrong_before": 22,
+     "repaired": 5,
+     "repairs_kept": 4,
+     "right_before": 26,
+     "broken": 7,
+     "broken_kept": 1
+    },
+    {
+     "system": "full",
+     "rewrites": 58,
+     "wrong_before": 28,
+     "repaired": 3,
+     "repairs_kept": 3,
+     "right_before": 30,
+     "broken": 5,
+     "broken_kept": 0
+    }
+   ],
+   "strategies": [
+    {
+     "domain": "analytical",
+     "strategy": "constraints",
+     "attempts": 4,
+     "accuracy": 0,
+     "tokens": 699.25
+    },
+    {
+     "domain": "analytical",
+     "strategy": "direct",
+     "attempts": 6,
+     "accuracy": 0.3333333333333333,
+     "tokens": 2136
+    },
+    {
+     "domain": "analytical",
+     "strategy": "elimination",
+     "attempts": 2,
+     "accuracy": 0.5,
+     "tokens": 2824
+    },
+    {
+     "domain": "analytical",
+     "strategy": "program",
+     "attempts": 6,
+     "accuracy": 0.16666666666666666,
+     "tokens": 2018
+    },
+    {
+     "domain": "mathematics",
+     "strategy": "direct",
+     "attempts": 6,
+     "accuracy": 0.8333333333333334,
+     "tokens": 1220
+    },
+    {
+     "domain": "mathematics",
+     "strategy": "equations",
+     "attempts": 6,
+     "accuracy": 0.16666666666666666,
+     "tokens": 1490.6666666666667
+    },
+    {
+     "domain": "mathematics",
+     "strategy": "program",
+     "attempts": 6,
+     "accuracy": 0.8333333333333334,
+     "tokens": 1679.6666666666667
+    },
+    {
+     "domain": "programming",
+     "strategy": "edge_cases_first",
+     "attempts": 6,
+     "accuracy": 0.16666666666666666,
+     "tokens": 758.5
+    },
+    {
+     "domain": "programming",
+     "strategy": "trace_examples",
+     "attempts": 6,
+     "accuracy": 0.6666666666666666,
+     "tokens": 723.8333333333334
+    },
+    {
+     "domain": "programming",
+     "strategy": "write_code",
+     "attempts": 6,
+     "accuracy": 0.3333333333333333,
+     "tokens": 219
+    },
+    {
+     "domain": "science",
+     "strategy": "direct",
+     "attempts": 6,
+     "accuracy": 0.5,
+     "tokens": 2049.3333333333335
+    },
+    {
+     "domain": "science",
+     "strategy": "equations",
+     "attempts": 5,
+     "accuracy": 0.2,
+     "tokens": 1269.6
+    },
+    {
+     "domain": "science",
+     "strategy": "first_principles",
+     "attempts": 1,
+     "accuracy": 0,
+     "tokens": 2389
+    },
+    {
+     "domain": "science",
+     "strategy": "program",
+     "attempts": 6,
+     "accuracy": 0.5,
+     "tokens": 2049.3333333333335
+    }
+   ],
+   "shared_errors": [
+    {
+     "a": "constraints",
+     "b": "direct",
+     "problems": 4,
+     "a_wrong": 1.0,
+     "b_wrong": 0.75,
+     "both_wrong": 0.75,
+     "expected_if_separate": 0.75
+    },
+    {
+     "a": "constraints",
+     "b": "program",
+     "problems": 4,
+     "a_wrong": 1.0,
+     "b_wrong": 1.0,
+     "both_wrong": 1.0,
+     "expected_if_separate": 1.0
+    },
+    {
+     "a": "direct",
+     "b": "elimination",
+     "problems": 2,
+     "a_wrong": 0.5,
+     "b_wrong": 0.5,
+     "both_wrong": 0.5,
+     "expected_if_separate": 0.25
+    },
+    {
+     "a": "direct",
+     "b": "equations",
+     "problems": 11,
+     "a_wrong": 0.2727272727272727,
+     "b_wrong": 0.8181818181818182,
+     "both_wrong": 0.2727272727272727,
+     "expected_if_separate": 0.2231404958677686
+    },
+    {
+     "a": "direct",
+     "b": "first_principles",
+     "problems": 1,
+     "a_wrong": 1.0,
+     "b_wrong": 1.0,
+     "both_wrong": 1.0,
+     "expected_if_separate": 1.0
+    },
+    {
+     "a": "direct",
+     "b": "program",
+     "problems": 18,
+     "a_wrong": 0.4444444444444444,
+     "b_wrong": 0.5,
+     "both_wrong": 0.3333333333333333,
+     "expected_if_separate": 0.2222222222222222
+    },
+    {
+     "a": "elimination",
+     "b": "program",
+     "problems": 2,
+     "a_wrong": 0.5,
+     "b_wrong": 0.5,
+     "both_wrong": 0.5,
+     "expected_if_separate": 0.25
+    },
+    {
+     "a": "equations",
+     "b": "program",
+     "problems": 11,
+     "a_wrong": 0.8181818181818182,
+     "b_wrong": 0.2727272727272727,
+     "both_wrong": 0.2727272727272727,
+     "expected_if_separate": 0.2231404958677686
+    },
+    {
+     "a": "first_principles",
+     "b": "program",
+     "problems": 1,
+     "a_wrong": 1.0,
+     "b_wrong": 1.0,
+     "both_wrong": 1.0,
+     "expected_if_separate": 1.0
+    }
+   ],
+   "verification": {
+    "solutions": 280,
+    "accepted": {
+     "count": 69,
+     "right": 59
+    },
+    "rejected": {
+     "count": 93,
+     "right": 16
+    },
+    "inconclusive": {
+     "count": 118,
+     "right": 52
+    }
+   }
+  }
+ ]
 }

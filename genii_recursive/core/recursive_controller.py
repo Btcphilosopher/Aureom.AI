@@ -59,6 +59,8 @@ from .problem_representation import Problem, ProblemRepresenter, ProblemState
 from .reasoning_engine import ReasoningEngine
 from .synthesis import GeniiSynthesis, Synthesis
 
+RunStatus = Literal["running", "finished", "cancelled", "failed"]
+
 
 class Profile(BaseModel):
     """Which parts of the engine are switched on. The benchmark compares profiles; normal use has everything."""
@@ -118,7 +120,7 @@ class RunRecord(BaseModel):
     """Everything a run did. This is what memory stores and the dashboard shows."""
 
     id: str
-    status: Literal["running", "finished", "cancelled", "failed"] = "running"
+    status: RunStatus = "running"
     problem: Problem
     profile: str = "full"
     root_id: str
@@ -169,7 +171,7 @@ class Run:
         self.profile = profile
         self.tree = ProblemTree(problem.text)
         self.work = {self.tree.root_id: _NodeWork(self.tree.root, engine.settings.recursion)}
-        self.status: Literal["running", "finished", "cancelled", "failed"] = "running"
+        self.status: RunStatus = "running"
         self.synthesis: Synthesis | None = None
         self.stop: Stop | None = None
         self.detail = ""
@@ -264,35 +266,48 @@ class RecursiveEngine:
     async def execute(self, run: Run) -> RunRecord:
         root = run.work[run.tree.root_id]
         run.log.add("run_started", root.node.id, problem=run.problem.text[:300], profile=run.profile.name)
+        status: RunStatus = "finished"
         try:
             await self._solve_node(run, root)
-            run.status = "finished"
         except RunStopped as stopped:
             root.limit = root.limit or stopped
-            run.status = "finished"
         except asyncio.CancelledError:
             run.cancel()
             root.limit = root.limit or RunStopped(Stop.CANCELLED, "The run was cancelled")
-            run.status = "cancelled"
+            status = "cancelled"
             raise
         except Exception as error:
-            run.status, run.stop = "failed", Stop.FAILED
+            status, run.stop = "failed", Stop.FAILED
             run.detail = f"{type(error).__name__}: {error}"
             run.log.add("run_failed", detail=run.detail, trace=traceback.format_exc()[-2000:])
             if not isinstance(error, (RuntimeError, OSError)):
                 raise
         finally:
-            self._conclude(run, root)
-        if self.memory and run.status == "finished":
-            await self.memory.store(run.record())
+            status = self._conclude(run, root, status)
+            try:
+                if status == "finished":
+                    await self._remember(run)
+            finally:
+                # Last of all: who sees a run as finished may count on its result being in memory.
+                self._announce(run, root, status)
         return run.record()
 
-    def _conclude(self, run: Run, root: _NodeWork) -> None:
+    async def _remember(self, run: Run) -> None:
+        if self.memory is None:
+            return
+        try:
+            await self.memory.store(run.record().model_copy(update={"status": "finished"}))
+        except Exception as error:
+            # The answer is there and must not be lost because it could not be stored.
+            run.log.add("memory_failed", detail=f"{type(error).__name__}: {error}"[:500])
+            run.detail = f"{run.detail} The result could not be stored in memory: {type(error).__name__}".strip()
+
+    def _conclude(self, run: Run, root: _NodeWork, status: RunStatus) -> RunStatus:
         if root.limit:
             run.stop, run.detail = root.limit.stop, root.limit.detail
             if root.limit.stop is Stop.CANCELLED:
-                run.status = "cancelled"
-        if root.state and run.status != "failed":
+                status = "cancelled"
+        if root.state and status != "failed":
             parts = [(c.title, c.answer, c.state is NodeState.SOLVED) for c in run.tree.children(root.node.id)]
             run.synthesis = self.synthesis.combine(root.state, root.manager, root.best, self.correctness.calibrated, root.conflicts, parts)
         for work in run.work.values():
@@ -301,9 +316,13 @@ class RecursiveEngine:
                                     BranchState.VERIFYING, BranchState.WAITING):  # fmt: skip
                     self._branch(run, branch, BranchState.STOPPED, "the run ended")
         run.seconds = run.context.seconds
+        return status
+
+    def _announce(self, run: Run, root: _NodeWork, status: RunStatus) -> None:
+        run.status = status
         answer = run.synthesis.answer if run.synthesis else None
         run.log.add("run_finished", root.node.id, status=run.status, stop=run.stop, detail=run.detail,
-                    answer=(answer or "")[:500], tokens=run.context.usage.tokens, seconds=round(run.seconds, 3))  # fmt: skip
+                    answer=(answer or "")[:500], tokens=run.context.usage.tokens, seconds=round(run.seconds or 0, 3))  # fmt: skip
         run.log.close()
 
     # One node
@@ -333,7 +352,7 @@ class RecursiveEngine:
     def _settle(self, run: Run, work: _NodeWork) -> None:
         node, best = work.node, work.best
         if best is None or best.answer is None:
-            self._node(run, node, NodeState.FAILED)
+            self._node(run, node, NodeState.CANCELLED if run.context.cancelled else NodeState.FAILED)
             return
         node.answer = best.answer
         node.confidence = work.manager.quality[best.id].accuracy

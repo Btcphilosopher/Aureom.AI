@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+from unittest.mock import AsyncMock
 
 import pytest
 
 from genii_recursive.core.cognitive_state import BranchState, Stop, Verdict
 from genii_recursive.core.config import BudgetSettings
 from genii_recursive.core.problem_representation import Problem
-from genii_recursive.core.recursive_controller import Profile
+from genii_recursive.core.recursive_controller import Profile, Recall
 from genii_recursive.tests.conftest import Script, equations
 
 TICKETS = Problem(
@@ -195,3 +196,24 @@ async def test_the_answer_says_what_is_not_known(make_engine):
     assert synthesis.uncertainties
     assert not synthesis.calibrated
     assert not any(c.status == "verified" and "answer" in c.statement.lower() for c in synthesis.claims)
+
+
+@pytest.mark.parametrize("broken", [False, True])
+async def test_a_run_is_finished_only_when_its_result_is_stored(make_engine, broken):
+    engine = make_engine(Script(direct=RIGHT), other())
+    run = engine.start(TICKETS)
+    seen = []
+
+    async def store(record):
+        seen.append((run.status, record.status, record.synthesis.answer))
+        if broken:
+            raise ConnectionError("the database is gone")
+
+    engine.memory = AsyncMock()
+    engine.memory.recall.return_value = Recall()
+    engine.memory.store = store
+    record = await engine.execute(run)
+    assert seen == [("running", "finished", "100")]
+    # A database that fails at the end does not cost the answer, and does not go unnoticed either.
+    assert (record.status, record.synthesis.answer) == ("finished", "100")
+    assert ("could not be stored" in record.detail) is broken

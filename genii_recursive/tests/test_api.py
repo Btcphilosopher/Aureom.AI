@@ -94,17 +94,24 @@ def test_activity_in_the_graph_is_a_model_call_that_is_running(make_engine, sett
 def test_a_run_can_be_cancelled(make_engine, settings):
     engine = make_engine(Script(direct=RIGHT), other())
 
+    asked = threading.Event()
+
     async def endless(request):
+        asked.set()
         await asyncio.sleep(3600)
 
     engine.models.get("generator").generate = endless
     with TestClient(create_app(settings, engine), base_url="http://127.0.0.1:8430") as client:
         run = client.post("/v1/runs", json=BODY).json()["id"]
+        assert asked.wait(10)
         assert client.post(f"/v1/runs/{run}/cancel").json() == {"cancelled": True}
         until = time.monotonic() + 10
         while (record := client.get(f"/v1/runs/{run}").json())["status"] == "running" and time.monotonic() < until:
             time.sleep(0.02)
         assert record["status"] == "cancelled"
+        # Nothing failed, so nothing may be shown as failed.
+        states = {n["kind"]: n["state"] for n in client.get(f"/v1/runs/{run}/graph").json()["nodes"]}
+        assert states["problem"] == "cancelled" and "failed" not in states.values()
         assert client.post(f"/v1/runs/{run}/cancel").json() == {"cancelled": False}
 
 
@@ -218,6 +225,7 @@ def test_the_dashboard_is_tested_against_current_replies(client, request):
         "status": client.get("/v1/status").json(),
         "memory": client.get("/v1/memory", params={"q": "how many theatre tickets for adults"}).json(),
         "events": client.get(f"/v1/runs/{run}/events").text,
+        "benchmarks": client.get("/v1/benchmarks").json()[:1],
     }
     folder = request.path.parents[1] / "dashboard" / "src" / "test" / "resources"
     if os.environ.get("GENII_WRITE_REPLIES"):
@@ -226,4 +234,6 @@ def test_the_dashboard_is_tested_against_current_replies(client, request):
     stored = json.loads((folder / "replies.json").read_text(encoding="utf-8"))
     for name in ("graph", "comparison", "runs", "status", "memory"):
         assert shape(stored[name]) == shape(replies[name]), name
+    if replies["benchmarks"]:
+        assert shape(stored["benchmarks"]) == shape(replies["benchmarks"])
     assert stored["record"].keys() == record.keys()

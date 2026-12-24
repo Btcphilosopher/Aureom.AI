@@ -19,6 +19,7 @@ class NodeState(StrEnum):
     UNVERIFIED = "unverified"
     FAILED = "failed"
     SKIPPED = "skipped"
+    CANCELLED = "cancelled"
 
 
 class ProblemNode(BaseModel):

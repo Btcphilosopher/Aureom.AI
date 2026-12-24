@@ -161,9 +161,10 @@ genii-recursive serve
 cd dashboard && ./gradlew run
 ```
 
-![The dashboard with a run in which a wrong answer was found and corrected](docs/dashboard.png)
+![The dashboard with a finished run: four approaches, their versions, the critic's findings and the checks](docs/dashboard.png)
 
-The picture shows a run from the test suite, in which a scripted model makes a mistake on purpose.
+A real run of [`examples/science_braking.json`](examples/science_braking.json) with the two small models. The answer, 360 m, is right.
+It is still marked as *inconclusive*, because the verifier model reached another result and nothing decided between them.
 
 The graph is drawn from the record of the run and from nothing else. A node is marked as working only while a model call
 for it has started and not ended. Click a node for its answer, checks, critique and the reason it was kept or refused; compare

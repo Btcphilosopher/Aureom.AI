@@ -2,11 +2,6 @@
 
 package ai.aureom.genii.recursive
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.HorizontalScrollbar
@@ -38,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -58,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val MARGIN = 16
@@ -194,7 +191,7 @@ private fun Node(placed: Placed, best: Boolean, focused: Boolean, onClick: () ->
                 )
             }
             Text(
-                if (working) node.activity.first() else caption(node, best), color = palette.quiet,
+                if (working) node.activity.first().substringAfter(": ") else caption(node, best), color = palette.quiet,
                 style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -209,9 +206,15 @@ private fun caption(node: GraphNode, best: Boolean): String = when (node.kind) {
     else -> node.state.replace('_', ' ')
 }
 
+/** Two steps a second and no smooth fading: without a graphics card, fading takes processor time that the models need. */
 @Composable
 private fun pulse(): Float {
-    val alpha by rememberInfiniteTransition().animateFloat(1f, 0.35f, infiniteRepeatable(tween(800), RepeatMode.Reverse))
+    val alpha by produceState(1f) {
+        while (true) {
+            delay(500)
+            value = if (value == 1f) 0.45f else 1f
+        }
+    }
     return alpha
 }
 

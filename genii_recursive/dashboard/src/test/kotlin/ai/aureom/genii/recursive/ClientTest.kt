@@ -61,7 +61,8 @@ class StoredEngine : AutoCloseable {
             path == "$run/graph" -> Replies.text("graph")
             path == "$run/compare" -> Replies.text("comparison")
             path == "/v1/memory" -> Replies.text("memory")
-            path == "/v1/examples" || path == "/v1/benchmarks" -> "[]"
+            path == "/v1/benchmarks" -> Replies.text("benchmarks")
+            path == "/v1/examples" -> "[]"
             path == "$run/events" -> return events(exchange)
             else -> null
         }

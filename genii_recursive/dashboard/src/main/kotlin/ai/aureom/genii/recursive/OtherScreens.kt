@@ -32,9 +32,10 @@ val SYSTEMS = linkedMapOf(
 fun BenchmarksScreen(store: Store) {
     LaunchedEffect(Unit) { store.loadBenchmarks() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val all = store.benchmarks ?: return@Column Quiet("Reading the results…")
-        if (all.isEmpty()) Panel(Modifier.fillMaxWidth(), "Benchmarks") { Quiet("There are no results yet. Run: genii-recursive bench NAME") }
-        all.forEach { Benchmark(it) }
+        val all = store.benchmarks
+        if (all == null) Quiet("Reading the results…")
+        else if (all.isEmpty()) Panel(Modifier.fillMaxWidth(), "Benchmarks") { Quiet("There are no results yet. Run: genii-recursive bench NAME") }
+        all.orEmpty().forEach { Benchmark(it) }
     }
 }
 
@@ -81,27 +82,39 @@ fun MemoryScreen(store: Store) {
                 Button({ store.searchMemory(query.trim()) }, enabled = query.trim().length > 1) { Text("Search") }
             }
             Gap(12)
-            val found = store.memories ?: return@Panel Quiet("Finds problems the engine has solved or failed to solve before.")
-            if (found.isEmpty()) return@Panel Quiet("Nothing similar.")
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Table(
-                    listOf("Kind", "Similarity", "Problem", "Approach", "Answer", "Evidence or outcome"), listOf(1f, 0.7f, 3.4f, 1.2f, 1f, 2.4f),
-                    found.map { m ->
-                        listOf(
-                            { StateMark(m.kind) }, cell(decimals(m.similarity)), cell(m.problem), cell(m.strategy.replace('_', ' ')),
-                            cell(m.answer?.lineSequence()?.first() ?: "–"), cell(listOfNotNull(m.evidence, m.outcome, m.reason).filter { it.isNotBlank() }.joinToString(", ")),
-                        )
-                    },
-                )
-            }
+            val found = store.memories
+            if (found == null) Quiet("Finds problems the engine has solved or failed to solve before.")
+            else if (found.isEmpty()) Quiet("Nothing similar.")
+            else Found(found)
         }
     }
 }
 
 @Composable
+private fun Found(memories: List<Memory>) {
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        Table(
+            listOf("Kind", "Similarity", "Problem", "Approach", "Answer", "Evidence or outcome"), listOf(1f, 0.7f, 3.4f, 1.2f, 1f, 2.4f),
+            memories.map { m ->
+                listOf(
+                    { StateMark(m.kind) }, cell(decimals(m.similarity)), cell(m.problem), cell(m.strategy.replace('_', ' ')),
+                    cell(m.answer?.lineSequence()?.first() ?: "–"), cell(listOfNotNull(m.evidence, m.outcome, m.reason).filter { it.isNotBlank() }.joinToString(", ")),
+                )
+            },
+        )
+    }
+}
+
+@Composable
 fun SystemScreen(store: Store) {
+    val status = store.status
+    if (status == null) Quiet("The engine did not answer yet.", Modifier.padding(12.dp)) else System(status)
+}
+
+// Leaving a block of Column or Panel early, with return@Column, breaks Compose 1.5 as soon as the block runs again.
+@Composable
+private fun System(status: Status) {
     Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val status = store.status ?: return@Column Quiet("The engine did not answer yet.")
         Panel(Modifier.fillMaxWidth(), "Models") {
             for ((role, model) in status.models) {
                 val fault = status.modelProblems[model]

@@ -55,6 +55,42 @@ class ScreenTest {
         assertTrue(picture.colors().size > 10)
     }
 
+    /** Draws a screen before its data is there and goes on until it has arrived: then it is composed again, not from the start. */
+    private fun drawWhileLoading(store: Store, name: String, screen: @Composable () -> Unit, load: () -> Unit, arrived: () -> Boolean) {
+        ImageComposeScene(1520, 940, Density(1f)) { GeniiTheme(false, screen) }.use { scene ->
+            var frame = 0L
+            fun picture() = Bitmap.makeFromImage(scene.render(frame++ * 16_000_000)).colorsAtSomePoints()
+            val empty = picture()
+            load()
+            val end = System.nanoTime() + 10_000_000_000
+            while (!arrived() || picture() == empty) {
+                check(System.nanoTime() < end) { "$name shows no data. ${store.problem ?: store.offline ?: ""}" }
+                Thread.sleep(10)
+            }
+            repeat(10) {
+                picture()
+                Thread.sleep(10)
+            }
+        }
+    }
+
+    private fun Bitmap.colorsAtSomePoints() = (0 until width step 7).flatMap { x -> (0 until height step 7).map { y -> getColor(x, y) } }
+
+    @Test
+    fun `every screen takes in data while it is shown`() = StoredEngine().use { engine ->
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val store = Store(Client(engine.address), scope)
+        drawWhileLoading(store, "System", { SystemScreen(store) }, { store.watch() }) { store.status != null }
+        drawWhileLoading(store, "Benchmarks", { BenchmarksScreen(store) }, {}) { store.benchmarks != null }
+        drawWhileLoading(store, "Memory", { MemoryScreen(store) }, { store.searchMemory("tickets") }) { store.memories != null }
+        scope.cancel()
+
+        val later = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val fresh = Store(Client(engine.address), later)
+        drawWhileLoading(fresh, "Runs", { App(fresh) }, { fresh.watch() }) { fresh.graph != null && fresh.record != null }
+        later.cancel()
+    }
+
     @Test
     fun `an engine that does not answer is no crash`() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

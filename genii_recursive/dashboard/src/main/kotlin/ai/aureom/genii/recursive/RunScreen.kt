@@ -43,6 +43,7 @@ import java.time.format.DateTimeFormatter
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.util.Locale
 
 /** The ways to solve a problem, from the simplest to the whole system, with what each of them does. */
 val PROFILES = listOf(
@@ -163,22 +164,23 @@ private fun Heading(store: Store, record: RunRecord) {
             if (record.isRunning) OutlinedButton({ store.cancel(record.id) }) { Text("Cancel") }
         }
         Gap(10)
-        Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1.3f)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+            Column {
                 Quiet("Status")
                 Gap(4)
                 StateMark(record.synthesis?.verdict ?: record.status)
             }
-            Figure("Cycles", "${maxOf(0, record.root.cycles.size - 1)}", Modifier.weight(0.7f))
-            Figure("Branches", "$working", Modifier.weight(1.2f), "of ${record.nodes.values.sumOf { it.branches.size }} active")
-            Figure("Candidates", "$candidates", Modifier.weight(0.9f))
+            Figure("Cycles", "${maxOf(0, record.root.cycles.size - 1)}")
+            Figure("Branches", "$working", "of ${record.nodes.values.sumOf { it.branches.size }} active")
+            Figure("Candidates", "$candidates")
             val tokens = record.usage.tokens
-            Figure("Tokens", compact(tokens), Modifier.weight(1.2f), "of ${compact(record.budget.maxTokens)}", tokens.toDouble() / record.budget.maxTokens)
+            Figure("Tokens", compact(tokens), "of ${compact(record.budget.maxTokens)}", tokens.toDouble() / record.budget.maxTokens)
             val calls = record.usage.modelCalls
-            Figure("Model calls", "$calls", Modifier.weight(1.1f), "of ${record.budget.maxModelCalls}", calls.toDouble() / record.budget.maxModelCalls)
-            Figure("Tool runs", "${record.usage.toolRuns}", Modifier.weight(0.8f))
+            Figure("Model calls", "$calls", "of ${record.budget.maxModelCalls}", calls.toDouble() / record.budget.maxModelCalls)
+            Figure("Tool runs", "${record.usage.toolRuns}")
             val seconds = summary?.seconds ?: record.seconds
-            Figure("Time", duration(seconds), Modifier.weight(1.1f), share = seconds / record.budget.maxSeconds)
+            val clock = String.format(Locale.ROOT, "%d:%02d", seconds.toInt() / 60, seconds.toInt() % 60)
+            Figure("Time", clock, "min", seconds / record.budget.maxSeconds)
         }
     }
 }
@@ -191,7 +193,7 @@ private fun Progress(store: Store, record: RunRecord, modifier: Modifier) {
         Tabs(listOf("Quality", "Iterations", "Activity"), tab) { tab = it }
         Gap(8)
         when (tab) {
-            0 -> QualityProgress(node)
+            0 -> QualityProgress(node, over = record.status != "running")
             1 -> Iterations(node) { store.focus = it }
             else -> Activity(store.events)
         }
@@ -199,8 +201,8 @@ private fun Progress(store: Store, record: RunRecord, modifier: Modifier) {
 }
 
 @Composable
-private fun QualityProgress(node: NodeRecord) {
-    if (node.cycles.isEmpty()) return Quiet("The first attempts are not finished yet.")
+private fun QualityProgress(node: NodeRecord, over: Boolean) {
+    if (node.cycles.isEmpty()) return Quiet(if (over) "No attempt was finished." else "The first attempts are not finished yet.")
     val refused = node.iterations.filter { !it.accepted }.map { Mark(it.index, it.quality.total, "") }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Quiet("Quality of the best answer after each cycle")
@@ -224,7 +226,7 @@ private fun Iterations(node: NodeRecord, onChoose: (String) -> Unit) {
         item {
             Table(
                 listOf("Cycle", "Approach", "Answer", "Verdict", "Quality", "Change", "Decision"),
-                listOf(0.6f, 1.6f, 1.6f, 1.2f, 0.8f, 0.8f, 3f),
+                listOf(0.6f, 1.6f, 1.4f, 1.5f, 0.8f, 0.8f, 2.9f),
                 node.iterations.map { step ->
                     val candidate = node.candidates.find { it.id == step.candidateId }
                     listOf(
