@@ -60,8 +60,11 @@ class Stage(server: String, account: String?, language: Language = Language.Poli
     }
 }
 
+/** Twice the pixels for pictures meant for people. */
+private val Sharpness = System.getenv("PF_SHARPNESS")?.toFloat() ?: 1f
+
 fun onStage(phone: Boolean = false, block: suspend SkikoComposeUiTest.() -> Unit) =
-    runSkikoComposeUiTest(if (phone) Size(824f, 1800f) else Size(1440f, 900f), Density(if (phone) 2f else 1f), testTimeout = 5.minutes) {
+    runSkikoComposeUiTest(if (phone) Size(824f, 1800f) else Size(1440 * Sharpness, 900 * Sharpness), Density(if (phone) 2f else Sharpness), testTimeout = 5.minutes) {
         try {
             block()
         } catch (failure: Throwable) {

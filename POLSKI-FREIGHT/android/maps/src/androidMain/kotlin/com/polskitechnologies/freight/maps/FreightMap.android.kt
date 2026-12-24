@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -95,7 +96,7 @@ actual fun FreightMap(
     val view = remember {
         MapLibre.getInstance(context)
         // A texture takes part in Compose's clipping and layering; a surface would cover menus and dialogs.
-        MapView(context, MapLibreMapOptions.createFromAttributes(context).textureMode(true).logoEnabled(false).rotateGesturesEnabled(false).tiltGesturesEnabled(false).compassEnabled(false))
+        MapView(context, MapLibreMapOptions.createFromAttributes(context).textureMode(true).foregroundLoadColor(MapColors.Land.toArgb()).logoEnabled(false).rotateGesturesEnabled(false).tiltGesturesEnabled(false).compassEnabled(false))
     }
     FollowLifecycle(view)
     LaunchedEffect(tiles) {
@@ -130,7 +131,8 @@ actual fun FreightMap(
             target.addImage(name.text, bitmap(density, Size(text.size.width + 8f, text.size.height + drop)) {
                 val corner = Offset(4f, drop)
                 drawText(text, Color.White, corner, drawStyle = Stroke(3.dp.toPx(), join = StrokeJoin.Round))
-                drawText(text, MapColors.Steel, corner)
+                // Said outright: on Android the outline style would otherwise carry over from the line above.
+                drawText(text, MapColors.Steel, corner, drawStyle = Fill)
             })
         }
         target.fill(MARKS, scene.marks.map { mark ->
