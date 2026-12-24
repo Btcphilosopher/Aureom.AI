@@ -232,7 +232,8 @@ cd dashboard && ./gradlew test
 ```
 
 The tests use a scripted model that makes a chosen mistake at a chosen time. The sandbox, solver, checks, database and
-scheduler are the real ones. PostgreSQL is tested when `GENII_TEST_POSTGRES` holds an address.
+scheduler are the real ones. PostgreSQL is tested when `GENII_TEST_POSTGRES` holds an address, and the Docker sandbox when
+Docker runs and has the image `python:3.12-slim`.
 
 ## Limits
 
@@ -240,5 +241,4 @@ scheduler are the real ones. PostgreSQL is tested when `GENII_TEST_POSTGRES` hol
   *inconclusive*, and the confidence low.
 - An accepted answer can be wrong: both models may misread a problem in the same way, and a program can pass
   every given example and fail elsewhere.
-- Only the Bubblewrap sandbox is tested. The Docker one is written but has not been run yet.
 - The default text similarity in memory compares words, not meaning. A neural embedding model can be set in `config.yaml`.

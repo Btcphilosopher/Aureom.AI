@@ -70,18 +70,20 @@ for call in job["calls"]:
 out.write(job["mark"] + json.dumps({"results": results}) + "\\n"); out.flush(); os._exit(0)
 """
 
+# hidden.json lists paths of this computer that must not be visible.
 _PROBE = """
-import os, socket
+import json, os, socket
 problems = []
 try:
     socket.create_connection(("1.1.1.1", 53), 0.5); problems.append("network")
 except OSError: pass
-for path in ("/root", "/home", "/etc/shadow", "/var"):
-    if os.path.exists(path): problems.append(path)
+problems += [path for path in json.load(open("/work/hidden.json")) if os.path.exists(path)]
+if os.access("/etc/shadow", os.R_OK): problems.append("/etc/shadow")
+if os.getuid() == 0: problems.append("root")
 try:
     open("/usr/genii_probe", "w"); problems.append("write")
 except OSError: pass
-if any(not k.startswith(("PATH", "PYTHON", "HOME", "LC_", "LANG", "PWD", "GPG", "OMP", "OPENBLAS")) for k in os.environ): problems.append("environment")
+if any(not k.startswith(("PATH", "PYTHON", "HOME", "LC_", "LANG", "PWD", "GPG", "OMP", "OPENBLAS", "HOSTNAME")) for k in os.environ): problems.append("environment")
 print("isolated" if not problems else problems)
 """
 
@@ -135,7 +137,9 @@ class Sandbox:
                 reasons.append(f"{name} is not installed")
                 continue
             # The first container start may have to fetch the image.
-            result = await self._execute(name, {"main.py": _PROBE}, "main.py", "", 20 if name == "bubblewrap" else 120)
+            with tempfile.NamedTemporaryFile(prefix="genii-probe-") as outside:
+                files = {"main.py": _PROBE, "hidden.json": json.dumps([outside.name, *_hidden_paths(name)])}
+                result = await self._execute(name, files, "main.py", "", 20 if name == "bubblewrap" else 120)
             if result.status == "ok" and result.stdout.strip() == "isolated":
                 return name
             reasons.append(f"{name} does not isolate here: {(result.stdout or result.stderr).strip()[:200]}")
@@ -221,7 +225,7 @@ class Sandbox:
                 stderr=asyncio.subprocess.PIPE,
                 start_new_session=True,
                 pass_fds=[writer] if writer is not None else [],
-                env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": "/tmp"},
+                env=_client_environment(name),
             )
             watch = asyncio.create_task(self._watch(reader) if reader is not None else asyncio.Event().wait())
             try:
@@ -326,10 +330,34 @@ async def _stop(process: asyncio.subprocess.Process, container: str | None) -> N
         with contextlib.suppress(ProcessLookupError):
             os.killpg(process.pid, signal.SIGKILL)
         if container:
-            kill = await asyncio.create_subprocess_exec(
-                "docker", "kill", container, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL
+            # `rm` and not `kill`: it also removes a container that was created and has not started yet.
+            remove = await asyncio.create_subprocess_exec(
+                "docker",
+                "rm",
+                "--force",
+                container,
+                env=_client_environment("docker"),
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.DEVNULL,
             )
-            await kill.wait()
+            await remove.wait()
+
+
+def _hidden_paths(name: str) -> list[str]:
+    """What a program must not see. A container has folders like /home of its own, so there it depends on their contents."""
+    if name == "bubblewrap":
+        return ["/root", "/home", "/etc/shadow", "/var"]
+    home = Path.home()
+    return ["/var/run/docker.sock", *(str(p) for p in home.iterdir() if home != Path("/"))]
+
+
+def _client_environment(name: str) -> dict[str, str]:
+    """For the program that starts the sandbox. Docker needs the user's settings to find its server; it does not pass
+    them on to the container."""
+    kept = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": "/tmp"}
+    if name == "docker":
+        kept |= {k: v for k, v in os.environ.items() if k in ("HOME", "XDG_RUNTIME_DIR") or k.startswith("DOCKER_")}
+    return kept
 
 
 def _runtime_paths() -> list[Path]:
