@@ -54,10 +54,12 @@ def main() -> None:
 
     rows = []
     for v in current_versions(rt.db, rt.store):
-        table = v.table
-        if table is None or table.num_rows == 0:
+        table = v.table()
+        if table.num_rows == 0:
             continue
-        res = benchmark_table(table, v.schema, v.schema.text_column, rt.embedder)
+        cfg = rt.settings.compression  # the engine's codecs and level, so the numbers are comparable
+        res = benchmark_table(table, v.schema, v.schema.text_column, rt.embedder,
+                              codecs=list(cfg.lossless_codecs), level=cfg.zstd_level)
         res.update(dataset=v.name, modality=v.modality)
         rows.append(res)
         best = max((m for m in res["methods"] if m["lossless"]), key=lambda m: m["ratio"])

@@ -1,0 +1,1641 @@
+{
+ "datasets": [
+  {
+   "rows": 18,
+   "columns": 10,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.6921397379912664,
+     "bytes": 458,
+     "original_bytes": 775,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.1996904024767803,
+     "bytes": 646,
+     "original_bytes": 775,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.7775229357798166,
+     "bytes": 436,
+     "original_bytes": 775,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.3106212424849699,
+     "bytes": 2495,
+     "original_bytes": 775,
+     "seconds": 0.0007245620000730923
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.34644613321412604,
+     "bytes": 2237,
+     "original_bytes": 775,
+     "seconds": 0.000585100999956012
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.4763368162261832,
+     "bytes": 1627,
+     "original_bytes": 775,
+     "seconds": 0.0013775770000847842
+    },
+    {
+     "method": "statistical",
+     "lossless": false,
+     "ratio": 2.0,
+     "reconstruction_error": 0.12169204719543067,
+     "components": 2,
+     "intrinsic_dimension": 1.4584115223442267
+    }
+   ],
+   "seconds": 0.009528875350952148,
+   "dataset": "elements",
+   "modality": "tabular"
+  },
+  {
+   "rows": 28,
+   "columns": 10,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.8015503875968992,
+     "bytes": 645,
+     "original_bytes": 1162,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.2521551724137931,
+     "bytes": 928,
+     "original_bytes": 1162,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.8532695374800638,
+     "bytes": 627,
+     "original_bytes": 1162,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.40843585237258345,
+     "bytes": 2845,
+     "original_bytes": 1162,
+     "seconds": 0.0009525030000077095
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.4495164410058027,
+     "bytes": 2585,
+     "original_bytes": 1162,
+     "seconds": 0.0005449190000490489
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.624731182795699,
+     "bytes": 1860,
+     "original_bytes": 1162,
+     "seconds": 0.0013831549999849813
+    },
+    {
+     "method": "statistical",
+     "lossless": false,
+     "ratio": 2.0,
+     "reconstruction_error": 0.10625751803244353,
+     "components": 3,
+     "intrinsic_dimension": 2.339548062549759
+    }
+   ],
+   "seconds": 0.00925898551940918,
+   "dataset": "materials_si",
+   "modality": "tabular"
+  },
+  {
+   "rows": 12,
+   "columns": 9,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.7393939393939395,
+     "bytes": 660,
+     "original_bytes": 1148,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.2671081677704195,
+     "bytes": 906,
+     "original_bytes": 1148,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.8943894389438944,
+     "bytes": 606,
+     "original_bytes": 1148,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.46818923327895595,
+     "bytes": 2452,
+     "original_bytes": 1148,
+     "seconds": 0.0005404130000670193
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.5141065830721003,
+     "bytes": 2233,
+     "original_bytes": 1148,
+     "seconds": 0.0005026240000916005
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.7430420711974111,
+     "bytes": 1545,
+     "original_bytes": 1148,
+     "seconds": 0.0008562780000147541
+    },
+    {
+     "method": "statistical",
+     "lossless": false,
+     "ratio": 1.411764705882353,
+     "reconstruction_error": 2.528744872364607e-17,
+     "components": 1,
+     "intrinsic_dimension": null
+    },
+    {
+     "method": "semantic",
+     "lossless": true,
+     "ratio": 1.29004329004329,
+     "semantic_retention": 1.0,
+     "retrieval_accuracy": 1.0,
+     "concepts": 0
+    }
+   ],
+   "seconds": 0.008166074752807617,
+   "dataset": "constants",
+   "modality": "tabular"
+  },
+  {
+   "rows": 10,
+   "columns": 7,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.757869249394673,
+     "bytes": 413,
+     "original_bytes": 726,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.214046822742475,
+     "bytes": 598,
+     "original_bytes": 726,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.9308510638297873,
+     "bytes": 376,
+     "original_bytes": 726,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.40266222961730447,
+     "bytes": 1803,
+     "original_bytes": 726,
+     "seconds": 0.0003368709999449493
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.4324002382370459,
+     "bytes": 1679,
+     "original_bytes": 726,
+     "seconds": 0.00032039999996413826
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.7492260061919505,
+     "bytes": 969,
+     "original_bytes": 726,
+     "seconds": 0.0007142169999951875
+    },
+    {
+     "method": "statistical",
+     "lossless": false,
+     "ratio": 2.3529411764705883,
+     "reconstruction_error": 8.468448957593399e-17,
+     "components": 1,
+     "intrinsic_dimension": null
+    },
+    {
+     "method": "semantic",
+     "lossless": true,
+     "ratio": 1.4285714285714286,
+     "semantic_retention": 1.0,
+     "retrieval_accuracy": 1.0,
+     "concepts": 0
+    }
+   ],
+   "seconds": 0.005249977111816406,
+   "dataset": "theorems",
+   "modality": "text"
+  },
+  {
+   "rows": 360,
+   "columns": 9,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 9.369290996085255,
+     "bytes": 4598,
+     "original_bytes": 43080,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 6.637904468412943,
+     "bytes": 6490,
+     "original_bytes": 43080,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 9.350987627523335,
+     "bytes": 4607,
+     "original_bytes": 43080,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 6.829422954977806,
+     "bytes": 6308,
+     "original_bytes": 43080,
+     "seconds": 0.0009785580000425398
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 7.746808128034526,
+     "bytes": 5561,
+     "original_bytes": 43080,
+     "seconds": 0.000946977000012339
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 8.498717695797987,
+     "bytes": 5069,
+     "original_bytes": 43080,
+     "seconds": 0.0119076529999802
+    },
+    {
+     "method": "records+zstd_dictionary",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.567514463486519,
+     "bytes": 27483,
+     "original_bytes": 43080,
+     "seconds": 0.08300373500003388
+    },
+    {
+     "method": "semantic",
+     "lossless": true,
+     "ratio": 3.2602565730979296,
+     "semantic_retention": 0.8586247398782132,
+     "retrieval_accuracy": 0.8990825688073395,
+     "concepts": 59
+    }
+   ],
+   "seconds": 0.29182004928588867,
+   "dataset": "observations",
+   "modality": "tabular"
+  },
+  {
+   "rows": 2,
+   "columns": 7,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.821917808219178,
+     "bytes": 584,
+     "original_bytes": 1064,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.3316645807259073,
+     "bytes": 799,
+     "original_bytes": 1064,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 2.015151515151515,
+     "bytes": 528,
+     "original_bytes": 1064,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.2907898332877836,
+     "bytes": 3659,
+     "original_bytes": 1064,
+     "seconds": 0.0006585110000969507
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.298876404494382,
+     "bytes": 3560,
+     "original_bytes": 1064,
+     "seconds": 0.00041435900004671566
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.9382716049382716,
+     "bytes": 1134,
+     "original_bytes": 1064,
+     "seconds": 0.0009085249999998268
+    },
+    {
+     "method": "semantic",
+     "lossless": true,
+     "ratio": 1.6933333333333334,
+     "semantic_retention": 1.0,
+     "retrieval_accuracy": 1.0,
+     "concepts": 0
+    }
+   ],
+   "seconds": 0.007152080535888672,
+   "dataset": "phase_changes",
+   "modality": "text"
+  },
+  {
+   "rows": 1800,
+   "columns": 11,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 3.3293401683160173,
+     "bytes": 36479,
+     "original_bytes": 121451,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 2.420017534770653,
+     "bytes": 50186,
+     "original_bytes": 121451,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 3.2161374890766092,
+     "bytes": 37763,
+     "original_bytes": 121451,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 2.0116107660455484,
+     "bytes": 60375,
+     "original_bytes": 121451,
+     "seconds": 0.004185857000038595
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.6897530434782608,
+     "bytes": 71875,
+     "original_bytes": 121451,
+     "seconds": 0.0012925450000693672
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 3.3562980158072184,
+     "bytes": 36186,
+     "original_bytes": 121451,
+     "seconds": 0.017550450000044293
+    },
+    {
+     "method": "records+zstd_dictionary",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.1090301430906484,
+     "bytes": 109511,
+     "original_bytes": 121451,
+     "seconds": 0.12447538499998245
+    },
+    {
+     "method": "statistical",
+     "lossless": false,
+     "ratio": 2.9817780231916067,
+     "reconstruction_error": 0.18688114090198726,
+     "components": 4,
+     "intrinsic_dimension": 4.669574606230788
+    }
+   ],
+   "seconds": 1.5535578727722168,
+   "dataset": "plant_sensors",
+   "modality": "tabular"
+  },
+  {
+   "rows": 400,
+   "columns": 10,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 2.664275956284153,
+     "bytes": 5856,
+     "original_bytes": 15602,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.7639344262295082,
+     "bytes": 8845,
+     "original_bytes": 15602,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 2.556866601114389,
+     "bytes": 6102,
+     "original_bytes": 15602,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.3511734649692562,
+     "bytes": 11547,
+     "original_bytes": 15602,
+     "seconds": 0.0012341410000544784
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.2162457125038977,
+     "bytes": 12828,
+     "original_bytes": 15602,
+     "seconds": 0.0007163729999319912
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.9219019462921902,
+     "bytes": 8118,
+     "original_bytes": 15602,
+     "seconds": 0.0070041559999936
+    },
+    {
+     "method": "statistical",
+     "lossless": false,
+     "ratio": 1.9607843137254901,
+     "reconstruction_error": 4.623567124017743e-16,
+     "components": 4,
+     "intrinsic_dimension": 3.4067146575038105
+    }
+   ],
+   "seconds": 0.522773027420044,
+   "dataset": "beam_tests",
+   "modality": "tabular"
+  },
+  {
+   "rows": 1,
+   "columns": 6,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.819672131147541,
+     "bytes": 244,
+     "original_bytes": 444,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.3020527859237536,
+     "bytes": 341,
+     "original_bytes": 444,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.922077922077922,
+     "bytes": 231,
+     "original_bytes": 444,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.1680545041635125,
+     "bytes": 2642,
+     "original_bytes": 444,
+     "seconds": 0.000418007000007492
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.17229336437718276,
+     "bytes": 2577,
+     "original_bytes": 444,
+     "seconds": 0.00036765000004379544
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.6397694524495677,
+     "bytes": 694,
+     "original_bytes": 444,
+     "seconds": 0.0007639179999614498
+    },
+    {
+     "method": "semantic",
+     "lossless": true,
+     "ratio": 1.5072463768115942,
+     "semantic_retention": 1.0,
+     "retrieval_accuracy": 1.0,
+     "concepts": 0
+    }
+   ],
+   "seconds": 0.004982948303222656,
+   "dataset": "alloys",
+   "modality": "text"
+  },
+  {
+   "rows": 5,
+   "columns": 7,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.2153846153846153,
+     "bytes": 130,
+     "original_bytes": 158,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.9294117647058824,
+     "bytes": 170,
+     "original_bytes": 158,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.2061068702290076,
+     "bytes": 131,
+     "original_bytes": 158,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.13435374149659865,
+     "bytes": 1176,
+     "original_bytes": 158,
+     "seconds": 0.00039245000004939357
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.14602587800369685,
+     "bytes": 1082,
+     "original_bytes": 158,
+     "seconds": 0.0003855080000221278
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.22284908321579688,
+     "bytes": 709,
+     "original_bytes": 158,
+     "seconds": 0.0006343720000359099
+    },
+    {
+     "method": "statistical",
+     "lossless": false,
+     "ratio": 1.0,
+     "reconstruction_error": 8.727235338684871e-17,
+     "components": 1,
+     "intrinsic_dimension": null
+    }
+   ],
+   "seconds": 0.003749847412109375,
+   "dataset": "alloys:table1",
+   "modality": "tabular"
+  },
+  {
+   "rows": 20,
+   "columns": 9,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.6537678207739308,
+     "bytes": 491,
+     "original_bytes": 812,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.215568862275449,
+     "bytes": 668,
+     "original_bytes": 812,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.677685950413223,
+     "bytes": 484,
+     "original_bytes": 812,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.34479830148619955,
+     "bytes": 2355,
+     "original_bytes": 812,
+     "seconds": 0.0005420539999931862
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.36993166287015944,
+     "bytes": 2195,
+     "original_bytes": 812,
+     "seconds": 0.0005370689999608658
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.5198463508322664,
+     "bytes": 1562,
+     "original_bytes": 812,
+     "seconds": 0.0010500639999690975
+    },
+    {
+     "method": "statistical",
+     "lossless": false,
+     "ratio": 1.4814814814814814,
+     "reconstruction_error": 6.662469165580184e-16,
+     "components": 3,
+     "intrinsic_dimension": 2.273338025455529
+    }
+   ],
+   "seconds": 0.007473468780517578,
+   "dataset": "materials_imperial:properties",
+   "modality": "tabular"
+  },
+  {
+   "rows": 160,
+   "columns": 9,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 7.203675918979745,
+     "bytes": 2666,
+     "original_bytes": 19205,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 5.137774210807919,
+     "bytes": 3738,
+     "original_bytes": 19205,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 7.307838660578387,
+     "bytes": 2628,
+     "original_bytes": 19205,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 4.2791889483065955,
+     "bytes": 4488,
+     "original_bytes": 19205,
+     "seconds": 0.0007860749999508698
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 4.693304007820137,
+     "bytes": 4092,
+     "original_bytes": 19205,
+     "seconds": 0.0009045440000363669
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 5.569895591647332,
+     "bytes": 3448,
+     "original_bytes": 19205,
+     "seconds": 0.005203217000030236
+    },
+    {
+     "method": "semantic",
+     "lossless": true,
+     "ratio": 2.5197093151288263,
+     "semantic_retention": 0.8613091191897789,
+     "retrieval_accuracy": 0.9761904761904762,
+     "concepts": 30
+    }
+   ],
+   "seconds": 0.05913281440734863,
+   "dataset": "observations_batch2",
+   "modality": "tabular"
+  },
+  {
+   "rows": 1,
+   "columns": 7,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.4675324675324675,
+     "bytes": 385,
+     "original_bytes": 565,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.0803059273422562,
+     "bytes": 523,
+     "original_bytes": 565,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.5870786516853932,
+     "bytes": 356,
+     "original_bytes": 565,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.16073968705547653,
+     "bytes": 3515,
+     "original_bytes": 565,
+     "seconds": 0.00044611900000290916
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.1656891495601173,
+     "bytes": 3410,
+     "original_bytes": 565,
+     "seconds": 0.0003357879999157376
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.5783009211873081,
+     "bytes": 977,
+     "original_bytes": 565,
+     "seconds": 0.0008737969999401685
+    },
+    {
+     "method": "semantic",
+     "lossless": true,
+     "ratio": 1.3134328358208955,
+     "semantic_retention": 1.0,
+     "retrieval_accuracy": 1.0,
+     "concepts": 0
+    }
+   ],
+   "seconds": 0.0053632259368896484,
+   "dataset": "thermodynamics_reader",
+   "modality": "text"
+  },
+  {
+   "rows": 60,
+   "columns": 8,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 3.1589673913043477,
+     "bytes": 736,
+     "original_bytes": 2325,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 2.048458149779736,
+     "bytes": 1135,
+     "original_bytes": 2325,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 3.2563025210084033,
+     "bytes": 714,
+     "original_bytes": 2325,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.1045130641330165,
+     "bytes": 2105,
+     "original_bytes": 2325,
+     "seconds": 0.0004722229999742922
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.1419449901768173,
+     "bytes": 2036,
+     "original_bytes": 2325,
+     "seconds": 0.0004682539999976143
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.5048543689320388,
+     "bytes": 1545,
+     "original_bytes": 2325,
+     "seconds": 0.0012454550000029485
+    },
+    {
+     "method": "statistical",
+     "lossless": false,
+     "ratio": 1.8461538461538463,
+     "reconstruction_error": 9.273531853648837e-17,
+     "components": 1,
+     "intrinsic_dimension": 0.9646229482951327
+    }
+   ],
+   "seconds": 0.007757425308227539,
+   "dataset": "lab_inventory:samples",
+   "modality": "tabular"
+  },
+  {
+   "rows": 120,
+   "columns": 9,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 6.201379905131522,
+     "bytes": 2319,
+     "original_bytes": 14381,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 4.4181259600614435,
+     "bytes": 3255,
+     "original_bytes": 14381,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 6.385879218472469,
+     "bytes": 2252,
+     "original_bytes": 14381,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 3.451163906887449,
+     "bytes": 4167,
+     "original_bytes": 14381,
+     "seconds": 0.0007181920000220998
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 3.7285455016852476,
+     "bytes": 3857,
+     "original_bytes": 14381,
+     "seconds": 0.0007554599999366474
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 4.536593059936909,
+     "bytes": 3170,
+     "original_bytes": 14381,
+     "seconds": 0.0037780229999953008
+    },
+    {
+     "method": "semantic",
+     "lossless": true,
+     "ratio": 2.2156710628394105,
+     "semantic_retention": 0.8552332417718296,
+     "retrieval_accuracy": 0.9647058823529412,
+     "concepts": 27
+    }
+   ],
+   "seconds": 0.039057254791259766,
+   "dataset": "observations_batch3",
+   "modality": "tabular"
+  },
+  {
+   "rows": 120,
+   "columns": 68,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 2.7368115942028988,
+     "bytes": 34500,
+     "original_bytes": 94420,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.8684080340358167,
+     "bytes": 50535,
+     "original_bytes": 94420,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 2.482711472220031,
+     "bytes": 38031,
+     "original_bytes": 94420,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.6853190539937528,
+     "bytes": 56025,
+     "original_bytes": 94420,
+     "seconds": 0.005046210999921641
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 2.0222745769972157,
+     "bytes": 46690,
+     "original_bytes": 94420,
+     "seconds": 0.003925159999994321
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 2.2756193965101708,
+     "bytes": 41492,
+     "original_bytes": 94420,
+     "seconds": 0.011654384000053142
+    },
+    {
+     "method": "records+zstd_dictionary",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.9992380307327604,
+     "bytes": 94492,
+     "original_bytes": 94420,
+     "seconds": 0.13573989300004996
+    },
+    {
+     "method": "statistical",
+     "lossless": false,
+     "ratio": 7.416706904876871,
+     "reconstruction_error": 0.36035791950258134,
+     "components": 11,
+     "intrinsic_dimension": 7.509048821247011
+    }
+   ],
+   "seconds": 1.1709930896759033,
+   "dataset": "spectra:absorbance",
+   "modality": "scientific"
+  },
+  {
+   "rows": 64,
+   "columns": 5,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 4.428571428571429,
+     "bytes": 252,
+     "original_bytes": 1116,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 2.507865168539326,
+     "bytes": 445,
+     "original_bytes": 1116,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 4.916299559471366,
+     "bytes": 227,
+     "original_bytes": 1116,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.2857142857142858,
+     "bytes": 868,
+     "original_bytes": 1116,
+     "seconds": 0.0002993440000409464
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.4037735849056603,
+     "bytes": 795,
+     "original_bytes": 1116,
+     "seconds": 0.0002109769999378841
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.9544658493870404,
+     "bytes": 571,
+     "original_bytes": 1116,
+     "seconds": 0.0006004190000794551
+    },
+    {
+     "method": "statistical",
+     "lossless": false,
+     "ratio": 1.855072463768116,
+     "reconstruction_error": 1.5045384610678438e-16,
+     "components": 1,
+     "intrinsic_dimension": 28.853900817741117
+    }
+   ],
+   "seconds": 0.00484466552734375,
+   "dataset": "spectra:wavelength_nm",
+   "modality": "scientific"
+  },
+  {
+   "rows": 80,
+   "columns": 6,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.84375,
+     "bytes": 128,
+     "original_bytes": 236,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.9111969111969112,
+     "bytes": 259,
+     "original_bytes": 236,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 2.107142857142857,
+     "bytes": 112,
+     "original_bytes": 236,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.0055953340604106405,
+     "bytes": 42178,
+     "original_bytes": 236,
+     "seconds": 0.0008112130000199613
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.007962750522977258,
+     "bytes": 29638,
+     "original_bytes": 236,
+     "seconds": 0.0005388649999531481
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.008051584729282522,
+     "bytes": 29311,
+     "original_bytes": 236,
+     "seconds": 0.0023422660000278483
+    },
+    {
+     "method": "records+zstd_dictionary",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.0030023535398511544,
+     "bytes": 78605,
+     "original_bytes": 236,
+     "seconds": 0.06520580200003678
+    },
+    {
+     "method": "statistical",
+     "lossless": false,
+     "ratio": 1.8823529411764706,
+     "reconstruction_error": 7.692451741803918e-17,
+     "components": 1,
+     "intrinsic_dimension": 23.083120654192875
+    }
+   ],
+   "seconds": 0.0928044319152832,
+   "dataset": "material_embeddings:material_embeddings",
+   "modality": "vector"
+  },
+  {
+   "rows": 4,
+   "columns": 17,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 2.3354632587859423,
+     "bytes": 313,
+     "original_bytes": 731,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.5421940928270041,
+     "bytes": 474,
+     "original_bytes": 731,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 2.555944055944056,
+     "bytes": 286,
+     "original_bytes": 731,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.14221789883268482,
+     "bytes": 5140,
+     "original_bytes": 731,
+     "seconds": 0.0014168440000048577
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.150628477230579,
+     "bytes": 4853,
+     "original_bytes": 731,
+     "seconds": 0.0009971390001055624
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.19384778573322725,
+     "bytes": 3771,
+     "original_bytes": 731,
+     "seconds": 0.003206546999990678
+    },
+    {
+     "method": "statistical",
+     "lossless": false,
+     "ratio": 1.7777777777777777,
+     "reconstruction_error": 0.016727483677976693,
+     "components": 2,
+     "intrinsic_dimension": null
+    }
+   ],
+   "seconds": 0.01148676872253418,
+   "dataset": "media:image",
+   "modality": "image"
+  },
+  {
+   "rows": 9,
+   "columns": 15,
+   "methods": [
+    {
+     "method": "csv+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 2.9895287958115184,
+     "bytes": 382,
+     "original_bytes": 1142,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+lz4",
+     "lossless": true,
+     "verified": true,
+     "ratio": 1.9621993127147765,
+     "bytes": 582,
+     "original_bytes": 1142,
+     "seconds": 0.0
+    },
+    {
+     "method": "csv+brotli",
+     "lossless": true,
+     "verified": true,
+     "ratio": 3.2722063037249285,
+     "bytes": 349,
+     "original_bytes": 1142,
+     "seconds": 0.0
+    },
+    {
+     "method": "parquet+zstd",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.2991094814038764,
+     "bytes": 3818,
+     "original_bytes": 1142,
+     "seconds": 0.00082586199994239
+    },
+    {
+     "method": "parquet+encodings",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.31908354288907514,
+     "bytes": 3579,
+     "original_bytes": 1142,
+     "seconds": 0.0007244539999646804
+    },
+    {
+     "method": "genii_columnar",
+     "lossless": true,
+     "verified": true,
+     "ratio": 0.5095939312806783,
+     "bytes": 2241,
+     "original_bytes": 1142,
+     "seconds": 0.003551023999989411
+    },
+    {
+     "method": "statistical",
+     "lossless": false,
+     "ratio": 2.5714285714285716,
+     "reconstruction_error": 0.00192178748976221,
+     "components": 3,
+     "intrinsic_dimension": null
+    }
+   ],
+   "seconds": 0.014142990112304688,
+   "dataset": "media:audio",
+   "modality": "audio"
+  }
+ ],
+ "engine_results_by_method": [
+  {
+   "method": "knowledge_graph",
+   "versions": 7,
+   "original_bytes": 48671,
+   "compressed_bytes": 1899,
+   "ratio": 25.629805160610847,
+   "reconstruction_error": null,
+   "semantic_retention": 0.3258486531807624,
+   "retrieval_accuracy": 1.0,
+   "downstream_score": null,
+   "seconds": 7.658752900999389
+  },
+  {
+   "method": "product_quantisation",
+   "versions": 3,
+   "original_bytes": 655360,
+   "compressed_bytes": 103424,
+   "ratio": 6.336633663366337,
+   "reconstruction_error": 0.47162290414174396,
+   "semantic_retention": null,
+   "retrieval_accuracy": 0.8083333333333335,
+   "downstream_score": null,
+   "seconds": 0.0
+  },
+  {
+   "method": "csv+zstd",
+   "versions": 22,
+   "original_bytes": 402301,
+   "compressed_bytes": 116623,
+   "ratio": 3.4495854162557986,
+   "reconstruction_error": 0.0,
+   "semantic_retention": 1.0,
+   "retrieval_accuracy": 1.0,
+   "downstream_score": 1.0,
+   "seconds": 0.0
+  },
+  {
+   "method": "statistical",
+   "versions": 13,
+   "original_bytes": 222696,
+   "compressed_bytes": 65492,
+   "ratio": 3.400354241739449,
+   "reconstruction_error": 0.07473883559829674,
+   "semantic_retention": null,
+   "retrieval_accuracy": null,
+   "downstream_score": 1.0,
+   "seconds": 5.884676628001216
+  },
+  {
+   "method": "csv+brotli",
+   "versions": 22,
+   "original_bytes": 402301,
+   "compressed_bytes": 122564,
+   "ratio": 3.282374922489475,
+   "reconstruction_error": 0.0,
+   "semantic_retention": 1.0,
+   "retrieval_accuracy": 1.0,
+   "downstream_score": 1.0,
+   "seconds": 0.0
+  },
+  {
+   "method": "csv+lz4",
+   "versions": 22,
+   "original_bytes": 402301,
+   "compressed_bytes": 166387,
+   "ratio": 2.4178631744066545,
+   "reconstruction_error": 0.0,
+   "semantic_retention": 1.0,
+   "retrieval_accuracy": 1.0,
+   "downstream_score": 1.0,
+   "seconds": 0.0
+  },
+  {
+   "method": "genii_columnar",
+   "versions": 22,
+   "original_bytes": 402301,
+   "compressed_bytes": 172825,
+   "ratio": 2.32779401128309,
+   "reconstruction_error": 0.0,
+   "semantic_retention": 1.0,
+   "retrieval_accuracy": 1.0,
+   "downstream_score": 1.0,
+   "seconds": 0.1395207429995935
+  },
+  {
+   "method": "semantic",
+   "versions": 7,
+   "original_bytes": 48671,
+   "compressed_bytes": 26726,
+   "ratio": 1.821110529072813,
+   "reconstruction_error": null,
+   "semantic_retention": 0.9393095858342602,
+   "retrieval_accuracy": 0.9771398467643938,
+   "downstream_score": null,
+   "seconds": 0.45654619300057675
+  },
+  {
+   "method": "parquet+encodings",
+   "versions": 22,
+   "original_bytes": 402301,
+   "compressed_bytes": 259254,
+   "ratio": 1.5517639072106892,
+   "reconstruction_error": 0.0,
+   "semantic_retention": 1.0,
+   "retrieval_accuracy": 1.0,
+   "downstream_score": 1.0,
+   "seconds": 0.02466309199735406
+  },
+  {
+   "method": "parquet+zstd",
+   "versions": 22,
+   "original_bytes": 402301,
+   "compressed_bytes": 265633,
+   "ratio": 1.5144993280202383,
+   "reconstruction_error": 0.0,
+   "semantic_retention": 1.0,
+   "retrieval_accuracy": 1.0,
+   "downstream_score": 1.0,
+   "seconds": 0.036196380999172106
+  },
+  {
+   "method": "neural_vae",
+   "versions": 4,
+   "original_bytes": 109120,
+   "compressed_bytes": 81888,
+   "ratio": 1.3325517780382963,
+   "reconstruction_error": 0.12751384731382132,
+   "semantic_retention": null,
+   "retrieval_accuracy": 0.8834583333333335,
+   "downstream_score": null,
+   "seconds": 69.53266680600063
+  },
+  {
+   "method": "records+zstd_dictionary",
+   "versions": 5,
+   "original_bytes": 340146,
+   "compressed_bytes": 386800,
+   "ratio": 0.8793846949327818,
+   "reconstruction_error": 0.0,
+   "semantic_retention": 1.0,
+   "retrieval_accuracy": 1.0,
+   "downstream_score": 1.0,
+   "seconds": 0.692297639001481
+  }
+ ],
+ "totals": {
+  "datasets": 20,
+  "versions": 22,
+  "records_current": 3274,
+  "records_processed": 4476,
+  "dataset_bytes": 593624,
+  "lossless_bytes": 91482,
+  "selected_representation_bytes": 91482,
+  "lossless_ratio": 6.488970507859469,
+  "representation_ratio": 6.488970507859469
+ },
+ "kernels": {
+  "native_available": true,
+  "cdc_mb_s": 967.4467471990425,
+  "minhash_texts_s": 100609.2847982184,
+  "delta_zigzag_mvalues_s": 102.90801587581625,
+  "python_cdc_mb_s": 13.083052617890228,
+  "python_minhash_texts_s": 12769.42815024052
+ }
+}

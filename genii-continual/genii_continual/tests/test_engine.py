@@ -4,11 +4,13 @@ enforces roles; the learning history is reconstructable and every integrity chec
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
@@ -111,3 +113,41 @@ def test_pause_resume_and_stage_failure(tmp_path: Path, arrivals: Path) -> None:
         assert "simulated failure" in failed.error
     ok, _ = rt.db.verify_audit_chain()
     assert ok
+
+
+PG_URL = os.environ.get("GENII_CONTINUAL_TEST_PG_URL")
+
+
+@pytest.mark.skipif(not PG_URL, reason="set GENII_CONTINUAL_TEST_PG_URL=postgresql+psycopg://... to run on PostgreSQL")
+def test_full_cycle_on_postgresql(tmp_path: Path, arrivals: Path) -> None:
+    """The production database: a complete cycle with a failing stage, manual promotion, a daily report and an
+    intact audit chain on PostgreSQL (which, unlike SQLite, enforces column lengths and types)."""
+    from sqlalchemy import create_engine
+
+    from genii_continual.infrastructure.database import Base
+
+    engine = create_engine(PG_URL)
+    Base.metadata.drop_all(engine)  # a clean schema for the test
+    engine.dispose()
+    rt = make_runtime(tmp_path / "ws", database={"url": PG_URL}, synthetic=FAST["synthetic"],
+                      learning={**FAST["learning"], "promotion": {"mode": "manual"}})
+    assert rt.db.dialect == "postgresql"
+    deliver(rt, arrivals, 1)
+    scheduler = CycleScheduler(rt)
+
+    def broken(ctx: Any) -> dict[str, Any]:
+        raise RuntimeError("simulated failure")
+
+    scheduler.engine.stage_synthetic_expansion = broken  # type: ignore[method-assign]
+    [result] = scheduler.run(1)
+    assert result["status"] == "completed_with_errors", result
+    assert result["stages"]["synthetic_expansion"] == "failed"
+    assert all(v == "completed" for k, v in result["stages"].items() if k != "synthetic_expansion")
+    client = TestClient(create_app(rt))
+    status = client.get("/api/status").json()
+    assert status["engine"]["database"] == "postgresql"
+    assert status["headline"]["kg_nodes"] > 50 and status["cycle"]["stages_completed"] == 7
+    for model in status["awaiting_approval"]:
+        assert client.post(f"/api/models/{model['id']}/approve").status_code == 200
+    assert client.get("/api/reports/1").status_code == 200
+    assert rt.db.verify_audit_chain()[0]

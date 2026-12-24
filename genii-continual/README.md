@@ -179,7 +179,8 @@ Access:
 ## Tests and benchmarks
 
 ```bash
-python -m pytest -q                                   # 58 tests: every subsystem, end-to-end cycles, API roles, Rust parity
+python -m pytest -q                                   # 58 tests (59 with PostgreSQL): every subsystem, end-to-end cycles, API roles, Rust parity
+GENII_CONTINUAL_TEST_PG_URL=postgresql+psycopg://user@host/db python -m pytest -q -k postgresql   # a full cycle on PostgreSQL (drops and recreates the schema)
 GENII_CONTINUAL_NATIVE=0 python -m pytest -q          # the same suite on the pure-Python kernels
 cd rust/genii-core && cargo test --release            # Rust unit tests
 cd dashboard && gradle test                           # dashboard unit tests

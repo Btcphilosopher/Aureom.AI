@@ -29,10 +29,27 @@ from sqlalchemy import (
     select,
 )
 from sqlalchemy.engine import Engine
+from sqlalchemy.types import TypeDecorator
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 from ..common.hashing import sha256_json, storage_json
 from ..common.ids import new_id, utcnow
+
+
+class DataString(TypeDecorator):
+    """VARCHAR for text taken from the data (names, labels, aliases, paths): values longer than the column are
+    truncated on the way in, identically for inserts and lookups. SQLite ignores VARCHAR lengths and PostgreSQL
+    enforces them, so this keeps both backends behaving the same. Enumerated values (statuses, splits) use plain
+    String columns wide enough that an overflow is a bug and raises."""
+
+    impl = String
+    cache_ok = True
+
+    def process_bind_param(self, value: Any, dialect: Any) -> Any:
+        length = self.impl.length
+        if isinstance(value, str) and length and len(value) > length:
+            return value[:length]
+        return value
 
 
 class Base(DeclarativeBase):
@@ -48,10 +65,10 @@ def _now() -> datetime:
 class DatasetRow(Base):
     __tablename__ = "datasets"
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
-    name: Mapped[str] = mapped_column(String(300))
-    source_name: Mapped[str] = mapped_column(String(120))
+    name: Mapped[str] = mapped_column(DataString(300))
+    source_name: Mapped[str] = mapped_column(DataString(120))
     uri: Mapped[str] = mapped_column(Text)
-    domain: Mapped[str] = mapped_column(String(120), default="general")
+    domain: Mapped[str] = mapped_column(DataString(120), default="general")
     modality: Mapped[str] = mapped_column(String(40), default="tabular")
     exact_recovery: Mapped[bool] = mapped_column(Boolean, default=True)
     current_version_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
@@ -91,15 +108,15 @@ class RecordRow(Base):
     dataset_id: Mapped[str] = mapped_column(String(40), index=True)
     first_version_id: Mapped[str] = mapped_column(String(40))
     last_version_id: Mapped[str] = mapped_column(String(40))
-    split: Mapped[str] = mapped_column(String(10), index=True)  # train | holdout
-    origin: Mapped[str] = mapped_column(String(12), default="original")  # original | synthetic | derived
+    split: Mapped[str] = mapped_column(String(20), index=True)  # train | holdout
+    origin: Mapped[str] = mapped_column(String(20), default="original")  # original | synthetic | derived
     removed: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class StreamOffsetRow(Base):
     __tablename__ = "stream_offsets"
-    source: Mapped[str] = mapped_column(String(200), primary_key=True)
+    source: Mapped[str] = mapped_column(DataString(1000), primary_key=True)
     offset_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
@@ -131,9 +148,9 @@ class CompressionResultRow(Base):
 class KGNodeRow(Base):
     __tablename__ = "kg_nodes"
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
-    key: Mapped[str] = mapped_column(String(300), unique=True)  # canonical normalised name
-    label: Mapped[str] = mapped_column(String(300))
-    concept: Mapped[str] = mapped_column(String(120), default="entity")  # entity type / concept class
+    key: Mapped[str] = mapped_column(DataString(300), unique=True)  # canonical normalised name
+    label: Mapped[str] = mapped_column(DataString(300))
+    concept: Mapped[str] = mapped_column(DataString(120), default="entity")  # entity type / concept class
     description: Mapped[str] = mapped_column(Text, default="")
     confidence: Mapped[float] = mapped_column(Float, default=0.5)
     status: Mapped[str] = mapped_column(String(30), default="source_asserted")
@@ -152,14 +169,14 @@ class KGNodeVersionRow(Base):
     node_id: Mapped[str] = mapped_column(String(40), index=True)
     version: Mapped[int] = mapped_column(Integer)
     snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSON)
-    change: Mapped[str] = mapped_column(String(200), default="")
+    change: Mapped[str] = mapped_column(DataString(200), default="")
     cycle_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
     changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class KGAliasRow(Base):
     __tablename__ = "kg_aliases"
-    alias: Mapped[str] = mapped_column(String(300), primary_key=True)
+    alias: Mapped[str] = mapped_column(DataString(300), primary_key=True)
     node_id: Mapped[str] = mapped_column(String(40), index=True)
 
 
@@ -168,7 +185,7 @@ class KGEdgeRow(Base):
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
     src_id: Mapped[str] = mapped_column(String(40), index=True)
     dst_id: Mapped[str] = mapped_column(String(40), index=True)
-    rel_type: Mapped[str] = mapped_column(String(120), index=True)
+    rel_type: Mapped[str] = mapped_column(DataString(120), index=True)
     status: Mapped[str] = mapped_column(String(30), default="source_asserted", index=True)
     confidence: Mapped[float] = mapped_column(Float, default=0.5)
     strength: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -203,14 +220,14 @@ class KGClaimRow(Base):
     __tablename__ = "kg_claims"
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
     node_id: Mapped[str] = mapped_column(String(40), index=True)
-    attribute: Mapped[str] = mapped_column(String(120), index=True)
+    attribute: Mapped[str] = mapped_column(DataString(120), index=True)
     value_text: Mapped[str] = mapped_column(Text)
     value_num: Mapped[float | None] = mapped_column(Float, nullable=True)
-    unit: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    unit: Mapped[str | None] = mapped_column(DataString(40), nullable=True)
     canonical_value: Mapped[float | None] = mapped_column(Float, nullable=True)
-    canonical_unit: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    canonical_unit: Mapped[str | None] = mapped_column(DataString(40), nullable=True)
     status: Mapped[str] = mapped_column(String(30), default="source_asserted", index=True)
-    origin: Mapped[str] = mapped_column(String(12), default="original")
+    origin: Mapped[str] = mapped_column(String(20), default="original")
     support: Mapped[int] = mapped_column(Integer, default=1)
     dataset_ids_json: Mapped[list[Any]] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
@@ -225,7 +242,7 @@ class HypothesisRow(Base):
     edge_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
     dataset_id: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
     test_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # how to re-test it on new data
-    status: Mapped[str] = mapped_column(String(20), default="open", index=True)  # open | verified | rejected
+    status: Mapped[str] = mapped_column(String(40), default="open", index=True)  # open | verified | rejected
     evidence_json: Mapped[list[Any]] = mapped_column(JSON, default=list)
     created_cycle_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
     resolved_cycle_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
@@ -239,7 +256,7 @@ class TaskRow(Base):
     __tablename__ = "tasks"
     id: Mapped[str] = mapped_column(String(80), primary_key=True)
     dataset_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
-    domain: Mapped[str] = mapped_column(String(120))
+    domain: Mapped[str] = mapped_column(DataString(120))
     kind: Mapped[str] = mapped_column(String(30), default="records")  # records | facts
     created_cycle_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
     n_train: Mapped[int] = mapped_column(Integer, default=0)
@@ -252,7 +269,7 @@ class ModelVersionRow(Base):
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
     parent_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
     adapter: Mapped[str] = mapped_column(String(60))
-    status: Mapped[str] = mapped_column(String(20), default="candidate", index=True)  # candidate|production|rejected|archived
+    status: Mapped[str] = mapped_column(String(40), default="candidate", index=True)  # candidate|production|rejected|archived
     checkpoint_key: Mapped[str | None] = mapped_column(Text, nullable=True)
     param_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     n_parameters: Mapped[int] = mapped_column(Integer, default=0)
@@ -275,7 +292,7 @@ class EvaluationRow(Base):
     metric: Mapped[str] = mapped_column(String(60))
     value: Mapped[float] = mapped_column(Float)
     n: Mapped[int] = mapped_column(Integer, default=0)
-    split: Mapped[str] = mapped_column(String(12), default="holdout")
+    split: Mapped[str] = mapped_column(String(40), default="holdout")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
@@ -298,10 +315,10 @@ class SyntheticBatchRow(Base):
 class MemoryItemRow(Base):
     __tablename__ = "memory_items"
     id: Mapped[str] = mapped_column(String(60), primary_key=True)
-    tier: Mapped[str] = mapped_column(String(20), index=True)  # raw|compressed|semantic|procedural|neural
+    tier: Mapped[str] = mapped_column(String(40), index=True)  # raw|compressed|semantic|procedural|neural
     kind: Mapped[str] = mapped_column(String(40))
     ref_key: Mapped[str] = mapped_column(Text)
-    subject: Mapped[str] = mapped_column(String(200), default="", index=True)
+    subject: Mapped[str] = mapped_column(DataString(200), default="", index=True)
     entities_json: Mapped[list[Any]] = mapped_column(JSON, default=list)
     source_refs_json: Mapped[list[Any]] = mapped_column(JSON, default=list)
     dataset_id: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
@@ -320,7 +337,7 @@ class ProcedureRow(Base):
     __tablename__ = "procedures"
     id: Mapped[str] = mapped_column(String(80), primary_key=True)
     kind: Mapped[str] = mapped_column(String(40), index=True)  # codec | strategy | extraction_pattern | transform
-    context_key: Mapped[str] = mapped_column(String(200), index=True)
+    context_key: Mapped[str] = mapped_column(DataString(200), index=True)
     params_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     uses: Mapped[int] = mapped_column(Integer, default=0)
     total_gain: Mapped[float] = mapped_column(Float, default=0.0)
@@ -334,8 +351,8 @@ class CycleRow(Base):
     __tablename__ = "cycles"
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
     number: Mapped[int] = mapped_column(Integer, unique=True)
-    mode: Mapped[str] = mapped_column(String(20))
-    status: Mapped[str] = mapped_column(String(20), default="running", index=True)  # running|paused|completed|failed
+    mode: Mapped[str] = mapped_column(String(40))
+    status: Mapped[str] = mapped_column(String(40), default="running", index=True)  # running|paused|completed|failed
     planned_start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     planned_end: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
@@ -351,7 +368,7 @@ class StageRunRow(Base):
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
     cycle_id: Mapped[str] = mapped_column(ForeignKey("cycles.id"), index=True)
     stage: Mapped[str] = mapped_column(String(40))
-    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending|running|paused|completed|failed|skipped
+    status: Mapped[str] = mapped_column(String(40), default="pending")  # pending|running|paused|completed|failed|skipped
     planned_start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     planned_end: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -370,8 +387,8 @@ class WorkUnitRow(Base):
     __tablename__ = "work_units"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     stage_run_id: Mapped[str] = mapped_column(String(40), index=True)
-    key: Mapped[str] = mapped_column(String(300))
-    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending|done|failed|deferred
+    key: Mapped[str] = mapped_column(DataString(300))
+    status: Mapped[str] = mapped_column(String(40), default="pending")  # pending|done|failed|deferred
     seconds: Mapped[float] = mapped_column(Float, default=0.0)
     result_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -494,6 +511,7 @@ class Database:
 
     # -- audit chain
     def audit(self, actor: str, action: str, target: str = "", **details: Any) -> str:
+        actor, action, target = str(actor)[:80], str(action)[:80], str(target)[:200]
         with self.session() as s:
             last = s.execute(select(AuditEventRow).order_by(AuditEventRow.id.desc()).limit(1)).scalar_one_or_none()
             prev = last.hash if last else "0" * 64
