@@ -249,3 +249,14 @@ def test_migrations_match_the_tables(app):
     downgrade(app.state.db, "base")
     upgrade(app.state.db)
     assert drift(app.state.db) == []
+
+
+def test_a_worker_does_not_outlive_its_server(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    env = {**os.environ, "GENII_ENERGY_HOME": str(tmp_path), "GENII_ENERGY_DATABASE": f"sqlite:///{tmp_path / 'w.db'}"}
+    subprocess.run([sys.executable, "-m", "genii_energy.cli", "migrate"], env=env, check=True, timeout=90, capture_output=True)
+    gone = subprocess.run([sys.executable, "-m", "genii_energy.cli", "worker", "--parent", "4000000"], env=env, timeout=90, capture_output=True, text=True)
+    assert gone.returncode == 0, gone.stderr

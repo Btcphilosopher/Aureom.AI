@@ -39,7 +39,9 @@ def serve(host: str | None = None, port: int | None = None, workers: Annotated[i
     # Numerical libraries take every core unless told otherwise, and then the workers slow each other down.
     share = str(max(1, (os.cpu_count() or 1) // max(1, n)))
     env = {**dict.fromkeys(("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMBA_NUM_THREADS"), share), **os.environ}
-    started = [subprocess.Popen([sys.executable, "-m", "genii_energy.cli", "worker"], env=env) for _ in range(n)]
+    # The server hands a signal on after it has closed, and that has to reach the workers too.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    started = [subprocess.Popen([sys.executable, "-m", "genii_energy.cli", "worker", "--parent", str(os.getpid())], env=env) for _ in range(n)]
     typer.echo(f"GENII Energy on http://{host or config.host}:{port or config.port} with {n} worker{'' if n == 1 else 's'}")
     try:
         uvicorn.run(web, host=host or config.host, port=port or config.port, log_level="warning", proxy_headers=bool(config.proxy), forwarded_allow_ips=config.proxy, ws_max_size=65536)
@@ -54,13 +56,12 @@ def serve(host: str | None = None, port: int | None = None, workers: Annotated[i
 
 
 @app.command()
-def worker(once: Annotated[bool, typer.Option(help="Stop when the queue is empty")] = False) -> None:
+def worker(once: Annotated[bool, typer.Option(help="Stop when the queue is empty")] = False, parent: Annotated[int | None, typer.Option(hidden=True)] = None) -> None:
     """Do queued work: studies, instructions, reports and imports."""
     from genii_energy.jobs.worker import work
 
     _logs()
     stop = threading.Event()
-    parent = os.getppid()
 
     def end(*_: Any) -> None:
         stop.set()
@@ -69,12 +70,14 @@ def worker(once: Annotated[bool, typer.Option(help="Stop when the queue is empty
     signal.signal(signal.SIGINT, end)
 
     def watch() -> None:
-        # A worker that `serve` started must not outlive it.
-        while not stop.wait(2):
-            if parent != 1 and os.getppid() != parent:
-                stop.set()
+        while os.getppid() == parent:
+            if stop.wait(2):
+                return
+        stop.set()
 
-    threading.Thread(target=watch, daemon=True).start()
+    if parent:
+        # A worker that `serve` started must not outlive it, also when the server dies while the worker still loads.
+        threading.Thread(target=watch, daemon=True).start()
     work(settings(), stop, once)
 
 
