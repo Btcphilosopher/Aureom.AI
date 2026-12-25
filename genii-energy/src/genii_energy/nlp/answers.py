@@ -90,10 +90,20 @@ def describe(x: Component, system: EnergySystem | None = None) -> str:
     return text
 
 
+GROUPS: dict[str, tuple[str, ...]] = {
+    **dict.fromkeys(("generators", "power stations", "power plants", "generating units", "generation"), ("generator", "wind_farm", "solar_farm")),
+    **dict.fromkeys(("busbars", "buses"), ("bus",)),
+    "interconnectors": ("hvdc_link", "external_grid"),
+}
+"""Words for several kinds of component at once."""
+
+
 def answer(a: c.Ask, k: Compiler) -> str:
     s = k.system
     if a.topic == "help":
         return HELP
+    if a.topic == "trade":
+        return "GENII Energy does not trade. It places no orders and is connected to no market. I can value a contract, optimise a battery or a plant against prices, or measure the risk of a position, for example “Optimise our battery dispatch against electricity market prices”."
     if a.topic == "studies":
         groups: dict[str, list[str]] = {}
         for study in load_engines().values():
@@ -122,7 +132,8 @@ def answer(a: c.Ask, k: Compiler) -> str:
         from genii_energy.nlp.lexicon import mentions
 
         found = mentions(a.target or "")
-        fits = [x for x in s.components.values() if found and k.is_a(x, found[-1].asset)] if found else list(s.components.values())
+        group = GROUPS.get(a.target or "")
+        fits = [x for x in s.components.values() if x.kind in group] if group else [x for x in s.components.values() if found and k.is_a(x, found[-1].asset)] if found else list(s.components.values())
         if not fits:
             return f"The model has no {a.target}."
         return f"{count(len(fits), 'component')}: " + ", ".join(x.name for x in fits[:30]) + ("." if len(fits) <= 30 else " and more.")

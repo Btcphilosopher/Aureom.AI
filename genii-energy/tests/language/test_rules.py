@@ -81,6 +81,44 @@ def test_models_of_the_specification(text, expected):
     assert turn.reply and not turn.plan.problems
 
 
+@pytest.mark.parametrize("text,studies", [
+    ("What happens if we lose the Northmoor to Midvale line?", ["grid.contingency"]), ("What if the Northmoor–Midvale 275 kV line trips?", ["grid.contingency"]),
+    ("What happens if we lose the nuclear station?", ["grid.contingency", "balance.frequency_response"]), ("Which lines are overloaded if we lose any circuit?", ["grid.contingency"]),
+    ("What happens if we lose a line?", ["grid.contingency"]), ("What happens if we lose 150 MW?", ["balance.frequency_response"]), ("What if the largest unit trips?", ["balance.frequency_response"]),
+    ("Which transformer is most loaded?", ["grid.power_flow"]), ("Run the power flow without the battery", []), ("What happens if the Northmoor to Nowhere line trips?", []),
+])  # fmt: skip
+def test_questions_about_outages(text, studies):
+    """The named component is the one taken out. A name that fits none or several is asked about, not ignored."""
+    turn = talk(text, system=template("british_region"))[0]
+    assert [r.study for r in turn.results] == studies
+    if "Northmoor" in text and studies:
+        assert "Northmoor–Midvale 275 kV" in turn.reply
+    if not studies:
+        assert "Which one?" in turn.reply or "There is no" in turn.reply
+
+
+@pytest.mark.parametrize("text", ["Sell 50 MW of electricity on the market now", "Buy 100 allowances", "Place an order for 20 MWh of baseload power"])
+def test_no_trade_is_made(text):
+    turn = talk(text, system=template("british_region"))[0]
+    assert "does not trade" in turn.reply and not turn.results and not turn.plan.operations
+
+
+def test_kinds_are_listed_and_only_those():
+    system = template("british_region")
+    turn = talk("Which generators are in the model?", system=system)[0]
+    assert "Eastharbour nuclear station" in turn.reply and "Skerry Bank offshore wind farm" in turn.reply and "275 kV" not in turn.reply
+    assert "Midvale 132 kV" in talk("List the busbars", system=system)[0].reply
+
+
+def test_a_study_uses_the_model_that_the_same_sentence_made():
+    """The battery got two assumed hours in the model. The study must not assume other hours."""
+    first, again, larger = talk("Design a 20 MW industrial microgrid with 15 MW solar, 5 MW battery storage and a grid connection", "Simulate the microgrid when the grid fails", "Simulate the microgrid with a 10 MW battery")
+    assert first.results[0].kpis == again.results[0].kpis
+    battery = parts(first, "storage")[0]
+    assert battery.e_mwh == 2 * battery.p_discharge_mw and first.results[0].model_digest == first.system.digest()
+    assert larger.results[0].kpis != first.results[0].kpis and any("except for" in x for x in larger.results[0].assumptions)
+
+
 def test_sizes_are_taken_as_said():
     turn = talk("Design a 20 MW industrial microgrid with 15 MW solar, 5 MW battery storage and a grid connection")[0]
     assert parts(turn, "solar_farm")[0].p_ac_mw == 15 and parts(turn, "storage")[0].p_discharge_mw == 5

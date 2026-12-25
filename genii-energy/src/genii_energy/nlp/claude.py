@@ -212,7 +212,7 @@ class ClaudeInterpreter:
                 return c.Unclear(text=s.target, question="Which calculation do you mean?")
             return c.RunStudy(study=study.id, inputs=self._inputs(study, s), why="The instruction asks for it")
         if s.do == "ask":
-            topics = ("summary", "component", "list", "capacity", "assumptions", "result", "help", "studies", "measured")
+            topics = ("summary", "component", "list", "capacity", "assumptions", "result", "help", "studies", "measured", "trade")
             return c.Ask(topic=s.target if s.target in topics else "summary", target=s.to or None)  # type: ignore[arg-type]
         if s.do == "undo":
             return c.Undo()

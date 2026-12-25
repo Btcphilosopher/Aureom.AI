@@ -6,7 +6,7 @@ import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -27,6 +27,8 @@ class Scenario(BaseModel):
     study: str
     inputs: dict[str, Any] = Field(default_factory=dict)
     expected: dict[str, float] = Field(default_factory=dict)
+    verdict: Literal["pass", "warning", "fail"] | None = None
+    """What the checks of the study said when the values were recorded. A network that is not secure can be a scenario too."""
     tolerance: float = 1e-3
     """Largest relative difference from an expected value."""
     folder: Path = Field(Path("."), exclude=True)

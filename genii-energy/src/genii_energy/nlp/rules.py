@@ -4,9 +4,17 @@ from __future__ import annotations
 
 import re
 
-from genii_energy.model.components import Bus, Component, DistributionNetwork, Storage, Substation, WindFarm
+from genii_energy.model.components import (
+    Bus,
+    Component,
+    DistributionNetwork,
+    Storage,
+    Substation,
+    WindFarm,
+)
 from genii_energy.nlp import commands as c
-from genii_energy.nlp.compiler import POINTERS, Compiler, Session, Unresolved
+from genii_energy.nlp.answers import GROUPS
+from genii_energy.nlp.compiler import POINTERS, REFERENCES, Compiler, Session, Unresolved
 from genii_energy.nlp.lexicon import Mention, mentions, place_in
 from genii_energy.nlp.matching import Match, fill, rank
 from genii_energy.nlp.measured import asked
@@ -28,6 +36,7 @@ NOT_BUILT = re.compile(r"\b(impact|effect|economics?|cost of|costs?|lcoe|npv|irr
 BUILDS = {"renewables.wind_farm", "renewables.solar_farm", "renewables.other", "renewables.hydro", "storage.battery_design", "generation.unit", "hydrogen.operation", "hydrogen.electrolyser", "microgrid.simulate", "microgrid.design", "grid.power_flow", "transmission.connection_impact", "storage.battery_dispatch", "economics.project", "transmission.corridor", "storage.physical", "hydrogen.power", "hydrogen.storage", "carbon.avoided", "industrial.chp"}
 NATURAL = {"wind_farm": "renewables.wind_farm", "solar_farm": "renewables.solar_farm", "storage": "storage.battery_design", "electrolyser": "hydrogen.electrolyser", "generator": "generation.unit"}
 FIRM = 3.0
+OUTAGES = REFERENCES["element"]
 """Below this score a study only counts as a suggestion."""
 
 
@@ -113,6 +122,8 @@ class RuleInterpreter:
     def question(self, text: str, low: str, k: Compiler, session: Session) -> list[c.Command] | None:
         if asked(low):
             return [c.Ask(topic="measured", target=text)]
+        if re.match(r"(?:please |now )?(?:(?:buy|sell|trade)\b.*(?:\d\s?[mgk]wh?\b|\b(?:power|electricity|energy|gas|hydrogen|certificates|allowances|futures|forwards?)\b)|(?:place|submit|send|enter|execute|make)\s+(?:a |an |the |this |my |our |\d+ )*(?:\w+ ){0,3}(?:order|bid|offer|trade)s?\b)", low) and not re.search(r"\b(?:if|simulate|model|optimi[sz]e|value|backtest)\b", low):
+            return [c.Ask(topic="trade")]
         if re.search(r"\b(?:what (?:did|have) you assume|which assumptions|(?:list|show) (?:the |all )?assumptions|what is assumed)", low):
             return [c.Ask(topic="assumptions")]
         if re.search(r"(?:which|what|list|show) (?:the )?(?:studies|analyses|calculations) (?:can|do|are)|list (?:the )?studies", low):
@@ -124,7 +135,7 @@ class RuleInterpreter:
         if re.search(r"(?:total|installed) (?:generation |generating )?capacity|capacity (?:mix|of (?:the|this|our) (?:model|system))|how much capacity", low) and not re.search(r"hosting|transfer|required|needed", low):
             return [c.Ask(topic="capacity")]
         m = re.match(r"(?:list|which|how many|name)\s+(?:all |the |of the )*(.+?)(?:\s+(?:are|do|does|is|in|on)\b.*)?$", low)
-        if m and mentions(m[1]) and k.system.components and not re.search(r"\bconnect|capacity|technolog|cheap|best", low):
+        if m and (mentions(m[1]) or m[1] in GROUPS) and k.system.components and not re.search(r"\bconnect|capacity|technolog|cheap|best|load(?:ed|ing)|exceed|limit|\blos[et]|outage|fail|trip|high|low|weak|worst|critical|congest", low):
             return [c.Ask(topic="list", target=m[1])]
         m = re.match(r"(?:what is|what's|what are|how (?:big|large|long|high) is) (?:the )?(?:(?:power|energy|rated|installed|nominal)? ?(?:capacity|size|power|energy|rating|voltage|length|duration|efficiency|location|status|settings|parameters) of )?(?:the|our|my|this) (.+?)$", low)
         if m and k.system.components and mentions(m[1]) and re.search(r" of |^how ", low):
@@ -495,6 +506,8 @@ class RuleInterpreter:
             return about
         ranked = rank(text)
         top = ranked[0] if ranked else None
+        if (top is None or top.score < FIRM or top.study.id in ("grid.power_flow", "grid.contingency") or (top.study.id == "balance.frequency_response" and "frequenc" not in low)) and (out := self._one_outage(low, k)) is not None:
+            return out
         found = quantities(text)
         again = re.match(r"(?:now|again|re-?run|repeat|same|what about|what if|and|with|try|but|do (?:it|that) again|run (?:it|that) again)\b", raw.lower().strip())
         if session.last_study and (again or top is None or top.score < FIRM):
@@ -529,6 +542,26 @@ class RuleInterpreter:
             farm = [c.Add(asset="offshore_wind" if p.offshore else "onshore_wind", amounts=[c.Amount(value=round(wind, 3), unit="MW")])] if wind and p.supply != "grid" else []  # type: ignore[attr-defined]
             return [*farm, c.Add(asset=electrolyser, amounts=[c.Amount(value=p.p_max_mw, unit="MW")])]  # type: ignore[attr-defined]
         return []
+
+    @staticmethod
+    def _one_outage(low: str, k: Compiler) -> list[c.Command] | None:
+        """"What happens if we lose the Northmoor to Midvale line?" means the outage of that component."""
+        m = re.search(r"\b(?:lose|losing|loses|loss of|outage of|trip of|without)\s+(?:one |a )?(?:circuit |unit )?(?:of )?(?:the |our )?(.+)$", low) or re.search(r"\b(?:if|when)\s+(?:the |our )?(.+?)\s+(?:trips|fails|is lost|goes out|is out|is switched out|is out of service)\b", low)
+        if m is None or not k.system.components:
+            return None
+        name = re.sub(r"(?:\s+(?:trips|fails))?[\s?.!]*$", "", m[1])
+        if re.match(r"(?:any|each|every|single|largest|biggest)\b", name) or (quantities(name) and not mentions(name)):
+            return None
+        named = [x for x in mentions(name) if x.asset.kind in OUTAGES]
+        known = next((x for x in k.system.components.values() if x.kind in OUTAGES and x.name.lower() == name), None)
+        if known is None and (not named or (named[-1].asset.kind in ("line", "transformer") and not name[: named[-1].start].strip())):
+            return None
+        what = known.id if known else name
+        kind = known.kind if known else named[-1].asset.kind
+        out: list[c.Command] = [c.RunStudy(study="grid.contingency", inputs={"element": what}, why="The outage of one component is asked for")]
+        if kind in ("generator", "wind_farm", "hvdc_link") and not re.search(r"power flow|voltage|loading|line", low):
+            out.append(c.RunStudy(study="balance.frequency_response", inputs={"unit": what}, why="The loss of a unit also moves the frequency"))
+        return out
 
     def _about_it(self, low: str, k: Compiler) -> list[c.Command] | None:
         """"What does it cost?" and "How much does it yield?" mean the component in focus."""

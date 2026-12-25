@@ -38,6 +38,7 @@ from genii_energy.studies.core import (
 
 
 class ContingencyInput(OperatingInput):
+    element: str | None = P(None, "Only the outage of this line, transformer or unit (every one when empty)")
     lines: bool = P(True, "Outages of line circuits")
     transformers: bool = P(True, "Outages of transformers")
     units: bool = P(True, "Outages of generating units and interconnectors")
@@ -83,7 +84,7 @@ def severity(system, flow: Flow, rating: float) -> tuple[float, list[dict[str, A
 
 
 @study("grid.contingency", "N-1 security", agent="grid", input=ContingencyInput, needs_model=True, long=True,
-       patterns=(r"n[ -]?1\b", r"contingenc(y|ies)", r"security analysis", r"(loss|outage|trip) of (a|any|each|every) (line|circuit|transformer|generator)"), examples=("Run an N-1 security analysis",))  # fmt: skip
+       patterns=(r"n[ -]?1\b", r"contingenc(y|ies)", r"security analysis", r"(loss|outage|trip) of (a|any|one|each|every)( single)? (line|circuit|transformer|generator|unit)", r"(lose|losing|loses|without) (any|one|each|every|a single|a)( single| one)? (line|circuit|branch|transformer|generator|unit|element)"), examples=("Run an N-1 security analysis",))  # fmt: skip
 def contingency(ctx: Context, p: ContingencyInput) -> StudyResult:
     """Takes out each circuit, transformer and unit in turn and solves the full AC power flow. An outage that isolates busbars or does not converge is reported, never skipped."""
     system = ctx.model
@@ -105,24 +106,30 @@ def contingency(ctx: Context, p: ContingencyInput) -> StudyResult:
     _, base_issues = severity(system, base, p.post_fault_rating_percent)
 
     cases: list[tuple[str, str, str]] = []
-    if p.lines:
+    if p.element and p.element not in system.components:
+        raise StudyError(f"There is no '{p.element}' in the model")
+    if p.lines or p.element:
         for ln in system.of(Line):
             if ln.id in base.branches:
                 cases.append((ln.id, "circuit", f"{ln.name}, one circuit" if ln.circuits > 1 else ln.name))
                 if p.whole_double_circuits and ln.circuits > 1:
                     cases.append((ln.id, "all", f"{ln.name}, all circuits"))
-    if p.transformers:
+    if p.transformers or p.element:
         cases += [
             (t.id, "circuit", f"{t.name}, one unit" if t.units > 1 else t.name)
             for t in system.of(Transformer)
             if t.id in base.branches
         ]
-    if p.units:
+    if p.units or p.element:
         cases += [
             (u.id, "unit", u.name)
             for u in system.of(Generator, WindFarm, HvdcLink, Storage)
             if abs(op.p_mw.get(u.id, 0)) > 1e-6 and u.id not in grid.slack_component
         ]
+    if p.element:
+        cases = [x for x in cases if x[0] == p.element]
+        if not cases:
+            raise StudyError(f"{system.get(p.element).name} carries nothing at this operating point, or is no line, transformer or unit")
     rows: list[dict[str, Any]] = []
     for id_, kind, label in cases:
         flow = _outage(grid, id_, kind)
@@ -176,7 +183,7 @@ def contingency(ctx: Context, p: ContingencyInput) -> StudyResult:
     )
     checks.add(
         "secure",
-        "Secure for every single outage",
+        "Secure for this outage" if p.element else "Secure for every single outage",
         not bad,
         f"{len(bad)} of {len(rows)} break a limit" if bad else f"{len(rows)} outages studied",
         value=len(bad),
@@ -194,6 +201,8 @@ def contingency(ctx: Context, p: ContingencyInput) -> StudyResult:
         if bad
         else f"All stay within limits. The highest loading is {fmt(max(r['max_loading_percent'] for r in rows))} %."
     )
+    if p.element:
+        text = f"{worst['outage']} was taken out of service. " + (f"This breaks a limit: {worst['detail'] or worst['result'].lower()}." if bad else f"The network stays within limits: the highest loading is {fmt(worst['max_loading_percent'])} % and the lowest voltage {worst['v_min_pu']:.3f} pu.")
     critical = {i for r in bad for i in r.get("issues", [])}
     shown = rows[:25]
     return StudyResult(

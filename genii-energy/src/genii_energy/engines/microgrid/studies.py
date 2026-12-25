@@ -93,15 +93,26 @@ SIZES = {"load_mw", "solar_mw", "wind_mw", "battery_mw", "battery_mwh", "chp_mw"
 
 
 def resolve(ctx: Context, p: MicrogridInput) -> tuple[MicrogridInput, dict[str, str], list[str]]:
-    """The inputs, with sizes from the open model when it is of the size of a microgrid and no size was given."""
+    """The inputs, with the sizes of the open model where none was given, when the model is of the size of a microgrid.
+
+    A site demand that differs from the model's describes another site. The model then plays no part.
+    """
     notes = []
     ids: dict[str, str] = {}
     s = ctx.open_model
-    if s is not None and not (p.model_fields_set & SIZES) and any(s.of(Load, DistributionNetwork)) and sum(x.p_mw for x in s.of(Load)) + sum(d.p_peak_mw for d in s.of(DistributionNetwork)) <= 200:
+    given = p.model_fields_set & SIZES
+    site = sum(x.p_mw for x in s.of(Load)) + sum(d.p_peak_mw for d in s.of(DistributionNetwork)) if s else 0.0
+    if s is not None and 0 < site <= 200 and ("load_mw" not in given or abs(p.load_mw - site) <= 0.01 * site):
         size, ids = _from_model(s, p)
+        other = sorted(k for k in given if abs((getattr(p, k) or 0.0) - (size.get(k) or 0.0)) > 0.01 * max(size.get(k) or 0.0, 1e-6))
+        if "battery_mw" in other and "battery_mwh" not in given and size["battery_mw"]:
+            size["battery_mwh"] *= p.battery_mw / size["battery_mw"]  # The battery keeps its hours.
+        elif "battery_mw" in other and "battery_mwh" not in given:
+            del size["battery_mwh"]
         ctx.uses(s)
-        p = p.model_copy(update=size)
-        notes.append(f"Sizes are from the open model “{s.name}”")
+        p = p.model_copy(update={k: v for k, v in size.items() if k not in other})
+        names = {k: str(MicrogridInput.model_fields[k].title or k).lower() for k in other}
+        notes.append(f"Sizes are from the open model “{s.name}”" + (f", except for {', '.join(names.values())}" if other else ""))
     if p.battery_mwh is None:
         p = p.model_copy(update={"battery_mwh": 4 * p.battery_mw})
         if p.battery_mw:

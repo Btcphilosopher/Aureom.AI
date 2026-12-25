@@ -605,6 +605,7 @@ In words: “Run an N-1 security analysis”.
 | `wind_percent` | Wind output, share of capacity | % | number, 0 to 100 | `60.0` |
 | `solar_percent` | Solar output, share of capacity | % | number, 0 to 100 | `0.0` |
 | `storage_percent` | Storage discharge, share of rated power (negative charges) | % | number, -100 to 100 | `0.0` |
+| `element` | Only the outage of this line, transformer or unit (every one when empty) |  | text |  |
 | `lines` | Outages of line circuits |  | yes or no | `true` |
 | `transformers` | Outages of transformers |  | yes or no | `true` |
 | `units` | Outages of generating units and interconnectors |  | yes or no | `true` |

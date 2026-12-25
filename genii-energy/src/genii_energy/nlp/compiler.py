@@ -877,6 +877,7 @@ BASE = {"power": "MW", "energy": "MWh", "time": "h", "voltage": "kV", "length": 
 REFERENCES: dict[str, tuple[str, ...]] = {
     "farm": ("wind_farm", "solar_farm"), "battery": ("storage",), "unit": ("generator", "external_grid", "hvdc_link", "wind_farm"), "network": ("distribution_network",),
     "bus": ("bus",), "fault_bus": ("bus",), "source": ("bus",), "sink": ("bus",), "trip": ("line", "transformer", "generator"),
+    "element": ("line", "transformer", "generator", "wind_farm", "hvdc_link", "storage"),
 }  # fmt: skip
 # Assumed fields worth a sentence, by kind: how to say it.
 ASKED: dict[str, dict[str, tuple[str]]] = {

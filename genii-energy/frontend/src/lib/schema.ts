@@ -34,6 +34,7 @@ export function names(field: string, study?: string, s?: Schema): string[] | nul
   if (field === 'network') return ['distribution_network']
   if (field === 'battery') return ['storage']
   if (field === 'trip') return ['line', 'transformer']
+  if (field === 'element') return ['line', 'transformer', 'generator', 'wind_farm', 'hvdc_link', 'storage']
   if (field === 'unit') return ['generator', 'wind_farm', 'solar_farm', 'external_grid', 'hvdc_link', 'storage']
   return null
 }

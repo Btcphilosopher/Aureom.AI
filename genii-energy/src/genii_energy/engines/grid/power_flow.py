@@ -196,7 +196,7 @@ def losses_by_voltage(system, flow: Flow) -> Table:
 
 
 @study("grid.power_flow", "Power flow", agent="grid", input=PowerFlowInput, needs_model=True,
-       patterns=(r"power[- ]?flow", r"load[- ]?flow", r"voltage profile", r"(simulate|analyse|run|solve)\b.*\b(network|grid)\b", r"line loadings?", r"loss(es)? (in|across|on) (the|this|our) (network|grid|system)", r"voltages? (across|in|on|of)"),
+       patterns=(r"power[- ]?flow", r"load[- ]?flow", r"voltage profile", r"(simulate|analyse|run|solve)\b.*\b(network|grid)\b", r"line loadings?", r"loss(es)? (in|across|on) (the|this|our) (network|grid|system)", r"voltages? (across|in|on|of)", r"(line|circuit|branch|transformer)e?s? .*(overloaded|most loaded|heavily loaded|highest load\w*)", r"overload(s|ed|ing)?"),
        examples=("Show the voltage profile across this electricity network", "Run a DC power flow at 80% demand"))  # fmt: skip
 def power_flow(ctx: Context, p: PowerFlowInput) -> StudyResult:
     """Steady-state voltages, flows, loading and losses at one operating point, by Newton-Raphson, fast decoupled or DC power flow. AC results are solved again by an independent solver."""

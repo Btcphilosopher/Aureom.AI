@@ -216,12 +216,16 @@ def scenario(files: Annotated[list[Path], typer.Argument(help="Scenario files: a
             continue
         typer.echo(f"{given.title}\n  {result.summary}")
         if record:
+            given.verdict = result.verdict
             given.expected = {k.key: k.value for k in result.kpis if isinstance(k.value, int | float)}
             path.write_text(json.dumps(given.model_dump(mode="json"), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
             continue
         for r in rows:
             typer.echo(f"  {'ok  ' if r.ok else 'FAIL'} {r.label[:44]:44} {r.value:>14.6g} {r.expected:>14.6g} {r.unit}")
-        good = good and result.verdict != "fail" and all(r.ok for r in rows)
+        same = result.verdict == given.verdict if given.verdict else result.verdict != "fail"
+        if not same:
+            typer.echo(f"  FAIL The checks say {result.verdict}, not {given.verdict or 'pass'}")
+        good = good and same and all(r.ok for r in rows)
     raise typer.Exit(0 if good else 1)
 
 
@@ -254,7 +258,8 @@ def ask(text: Annotated[list[str] | None, typer.Argument(help="One instruction, 
         for a in turn.plan.assumptions:
             typer.echo(f"  assumed: {a.text}")
         for q in turn.plan.questions:
-            typer.echo(f"  open: {q.text}")
+            if q.text not in turn.reply:
+                typer.echo(f"  open: {q.text}")
         typer.echo("")
     if save and session.system:
         save.write_text(session.system.model_dump_json(indent=1), encoding="utf-8")
