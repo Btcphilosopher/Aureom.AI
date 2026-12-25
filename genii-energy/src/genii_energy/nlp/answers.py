@@ -71,7 +71,7 @@ def summary(s: EnergySystem) -> str:
     return text.strip()
 
 
-def describe(x: Component) -> str:
+def describe(x: Component, system: EnergySystem | None = None) -> str:
     parts = []
     for name, info in type(x).model_fields.items():
         value = getattr(x, name)
@@ -79,6 +79,8 @@ def describe(x: Component) -> str:
             continue
         if is_primary(info) or name in ("bus", "bus_from", "bus_to", "bus_hv", "bus_lv", "technology", "turbine", "efficiency", "circuits", "units", "sector", "offshore"):
             shown = f"{fmt(value)} {unit_of(info) or ''}".strip() if isinstance(value, int | float) and not isinstance(value, bool) else "yes" if value is True else "no" if value is False else str(value).replace("_", " ")
+            if system and isinstance(value, str) and value in system.components:
+                shown = system.components[value].name
             parts.append(f"{low(info.title or name.replace('_', ' '))} {shown}")
     text = f"{x.name} ({LABEL.get(x.kind, x.kind)}): " + ", ".join(parts) + "."
     if x.assumed:
@@ -104,7 +106,7 @@ def answer(a: c.Ask, k: Compiler) -> str:
     if not s.components:
         return "No model is open. Describe one, or open the demonstration region, Great Britain, Scotland or the 132 kV network."
     if a.topic == "component" and a.target:
-        return describe(k.resolve(a.target))
+        return describe(k.resolve(a.target), s)
     if a.topic == "capacity":
         caps = capacities(s)
         return "Installed capacity: " + ", ".join(f"{low(n)} {fmt(v)} MW" for n, v in sorted(caps.items(), key=lambda t: -t[1])) + f". Together {fmt(sum(caps.values()))} MW." if caps else "The model has no generation or storage."

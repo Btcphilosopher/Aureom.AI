@@ -148,8 +148,8 @@ def flow_charts(system, flow: Flow) -> list[Chart]:
         out.append(Chart(
             key="voltage_profile", title="Voltage profile", x_label="Busbar", x=[system.get(b).name for b in order], y_label="Voltage", y_unit="pu",
             traces=[Trace(key="vm", label="Voltage", values=[flow.buses[b]["vm_pu"] for b in order], style="points"),
-                    Trace(key="low", label="Lowest permitted", values=[system.get(b, Bus).v_min_pu for b in order], style="step"),
-                    Trace(key="high", label="Highest permitted", values=[system.get(b, Bus).v_max_pu for b in order], style="step")],
+                    Trace(key="low", label="Lowest permitted", values=[system.get(b, Bus).v_min_pu for b in order], style="limit"),
+                    Trace(key="high", label="Highest permitted", values=[system.get(b, Bus).v_max_pu for b in order], style="limit")],
         ))  # fmt: skip
     rank = sorted(flow.branches, key=lambda i: -flow.branches[i]["loading_percent"])[:30]
     out.append(

@@ -55,7 +55,7 @@ class Trace(BaseModel):
     key: str
     label: str
     values: list[Any]
-    style: Literal["line", "area", "bar", "step", "band_low", "band_high", "points"] = "line"
+    style: Literal["line", "area", "bar", "step", "band_low", "band_high", "points", "limit"] = "line"
     stack: bool = False
 
 
@@ -302,7 +302,7 @@ def clean(result: StudyResult) -> StudyResult:
         if isinstance(v, np.generic):
             v = v.item()
         if isinstance(v, float):
-            return float(f"{v:.7g}") if math.isfinite(v) else None
+            return None if not math.isfinite(v) else 0.0 if abs(v) < 1e-9 else float(f"{v:.7g}")
         return v
 
     return StudyResult.model_validate(fix(result.model_dump()))
@@ -360,9 +360,9 @@ def fmt(value: float | None, digits: int = 3) -> str:
     """A number for a sentence: thousands separators, about three significant digits, no trailing zeros."""
     if value is None or (isinstance(value, float) and not math.isfinite(value)):
         return "–"
-    if value == 0:
-        return "0"
     a = abs(value)
+    if a < 1e-9:
+        return "0"
     if a >= 1000:
         return f"{value:,.0f}"
     decimals = max(0, digits - 1 - math.floor(math.log10(a)))

@@ -24,7 +24,7 @@ from genii_energy.nlp.explain import compose
 from genii_energy.nlp.lexicon import mentions
 from genii_energy.nlp.quantities import quantities
 from genii_energy.nlp.rules import RuleInterpreter
-from genii_energy.studies.core import StudyResult, count, load_engines
+from genii_energy.studies.core import StudyResult, count, get_study, load_engines
 from genii_energy.templates import template
 
 STAGES = (
@@ -72,11 +72,13 @@ class Turn:
 
 
 class Pipeline:
-    def __init__(self, interpreter: Interpreter | None = None, execute: Execute = local, on_stage: Callable[[Stage], None] | None = None) -> None:
+    def __init__(self, interpreter: Interpreter | None = None, execute: Execute = local, on_stage: Callable[[Stage], None] | None = None, on_change: Callable[[c.Plan, EnergySystem], None] | None = None) -> None:
         self.rules = RuleInterpreter()
         self.interpreter = interpreter
         self.execute = execute
         self.on_stage = on_stage or (lambda _: None)
+        self.on_change = on_change or (lambda *_: None)
+        """Called with a changed model before any study runs on it, so that the caller can store it first."""
 
     def run(self, text: str, session: Session) -> Turn:
         turn = Turn(text=text, system=session.system)
@@ -118,6 +120,8 @@ class Pipeline:
         else:
             turn.changed = system is not session.system
             turn.system = system
+            if turn.changed and system is not None:
+                self.on_change(plan, system)
             found_ = validate(system) if system and system.components else []
             errors = [f.message for f in found_ if f.level == "error"]
             warnings = [f.message for f in found_ if f.level == "warning"]
@@ -200,7 +204,9 @@ def follow(session: Session, turn: Turn) -> Session:
     session.focus = [i for i in turn.plan.focus if turn.system and i in turn.system.components]
     asked = [x for x in turn.plan.studies if x.why != "Shows what the change does to the network"]
     if asked:
-        session.last_study = asked[-1]
+        last = session.last_study = asked[-1]
+        if not turn.changed and not get_study(last.study).needs_model and not last.why.startswith("About") and not (turn.system and {str(v) for v in last.inputs.values()} & turn.system.components.keys()):
+            session.focus.append(f"study:{last.study}")
     if turn.results:
         session.results = turn.results
     return session

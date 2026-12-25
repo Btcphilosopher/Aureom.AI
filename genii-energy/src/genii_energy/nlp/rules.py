@@ -123,6 +123,9 @@ class RuleInterpreter:
         m = re.match(r"(?:list|which|how many|name)\s+(?:all |the |of the )*(.+?)(?:\s+(?:are|do|does|is|in|on)\b.*)?$", low)
         if m and mentions(m[1]) and k.system.components and not re.search(r"\bconnect|capacity|technolog|cheap|best", low):
             return [c.Ask(topic="list", target=m[1])]
+        m = re.match(r"(?:what is|what's|what are|how (?:big|large|long|high) is) (?:the )?(?:(?:power|energy|rated|installed|nominal)? ?(?:capacity|size|power|energy|rating|voltage|length|duration|efficiency|location|status|settings|parameters) of )?(?:the|our|my|this) (.+?)$", low)
+        if m and k.system.components and mentions(m[1]) and re.search(r" of |^how ", low):
+            return [c.Ask(topic="component", target=m[1].strip("?"))]
         m = re.match(r"(?:what is|what's|tell me about|describe|inspect|show(?: me)?)\s+(?:the )?(.+?)$", low)
         if m and k.system.components:
             wanted = m[1].strip("?")
@@ -512,6 +515,8 @@ class RuleInterpreter:
         carbon = re.search(r"carbon|co2|emission", low)
         if not (cost or output or carbon):
             return None
+        if k.session.focus and k.session.focus[-1].startswith("study:") and k.session.last_study:
+            return self._about_study(k.session, bool(cost), bool(carbon))
         for i in reversed(k.focus):
             x = k.system.components.get(i)
             if x is None or x.kind not in NATURAL:
@@ -525,6 +530,23 @@ class RuleInterpreter:
             if cost or carbon:
                 return [c.RunStudy(study="economics.project" if cost else "carbon.avoided", inputs={"technology": tech, "p_max_mw": size}, why=f"About {x.name}")]
             return [c.RunStudy(study=NATURAL[x.kind], inputs={"farm": x.id} if x.kind in ("wind_farm", "solar_farm") else {"p_max_mw": size}, why=f"About {x.name}")]
+        return None
+
+    @staticmethod
+    def _about_study(session: Session, cost: bool, carbon: bool) -> list[c.Command] | None:
+        """The last study was about something outside the model, so "it" is what that study designed."""
+        last = session.last_study
+        assert last is not None
+        why = f"About the result of {get_study(last.study).title.lower()}"
+        if last.study.startswith("hydrogen.") and cost:
+            r = next((r for r in reversed(session.results) if r.study == last.study), None)
+            given = {k: r.inputs[k] for k in ("full_load_hours", "electricity_price", "technology") if k in r.inputs} if r else {}
+            size = next((k.value for k in r.kpis if k.key == "p_mw"), None) if r else None
+            return [c.RunStudy(study="economics.hydrogen", inputs={**given, **({"p_max_mw": size} if size else {})}, why=why)]
+        technology = {"renewables.wind_farm": "wind_offshore" if last.inputs.get("offshore", True) else "wind_onshore", "renewables.solar_farm": "solar_pv"}.get(last.study)
+        if technology and (cost or carbon):
+            size = last.inputs.get("p_max_mw") or last.inputs.get("p_ac_mw")
+            return [c.RunStudy(study="economics.project" if cost else "carbon.avoided", inputs={"technology": technology, **({"p_max_mw": size} if size else {})}, why=why)]
         return None
 
     def _context(self, id_: str, inputs: dict, text: str, low: str, k: Compiler) -> dict:

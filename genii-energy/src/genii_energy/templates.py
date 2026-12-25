@@ -76,7 +76,7 @@ def british_region() -> EnergySystem:
     line("l10", "northmoor", "westbridge", 132, 146, 1)
 
     b.raw("external_grid", "national-grid", "Connection to the national grid", bus="southfield-275", import_max_mw=450.0, export_max_mw=450.0, price_gbp_per_mwh=88.0, s_sc_max_mva=15000.0, s_sc_min_mva=9000.0, vm_pu=1.01, at=(-0.80, 53.22))
-    for id_, name, bus, mw, at in (("osw-dogger", "Skerry Bank offshore wind farm", "eastharbour-275", 120, (0.55, 54.62)), ("osw-haven", "Haven Reach offshore wind farm", "eastharbour-275", 100, (0.42, 54.18)), ("osw-north", "Coldstream Deep offshore wind farm", "northmoor-275", 80, (-0.95, 55.30))):
+    for id_, name, bus, mw, at in (("osw-skerry", "Skerry Bank offshore wind farm", "eastharbour-275", 120, (0.55, 54.62)), ("osw-haven", "Haven Reach offshore wind farm", "eastharbour-275", 100, (0.42, 54.18)), ("osw-north", "Coldstream Deep offshore wind farm", "northmoor-275", 80, (-0.95, 55.30))):
         b.add(mk.wind_farm(b.system, bus=bus, p_max_mw=mw, offshore=True, id_=id_, name=name, turbine="offshore_10" if mw < 110 else "offshore_15"), at=at)
     for id_, name, bus, mw, at in (("onw-fell", "High Fell wind farm", "northmoor-132", 60, (-2.35, 55.12)), ("onw-moor", "Long Moor wind farm", "westbridge-132", 50, (-2.30, 54.10)), ("onw-ridge", "Ridge Top wind farm", "midvale-132", 40, (-1.85, 54.12))):
         b.add(mk.wind_farm(b.system, bus=bus, p_max_mw=mw, offshore=False, id_=id_, name=name), at=at)

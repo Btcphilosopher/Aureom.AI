@@ -253,9 +253,11 @@ def scenario(ctx: Context, p: ScenarioInput) -> StudyResult:
     gains = max(mix, key=lambda x: x["change"])
     unserved = float(b.unserved.sum())
     extra = b.total_cost - a.total_cost
+    was, is_ = gbp(ka["price_mean"].value), gbp(kb["price_mean"].value)
+    moves = f"stays at {was}" if was == is_ else f"moves from {was} to {is_}"
     return StudyResult(
         title=TITLES[p.scenario], engine=eng,
-        summary=f"{note}. Over {p.days} days the cost of operation {'rises' if extra >= 0 else 'falls'} by {gbp(abs(extra))} and the mean price moves from {gbp(ka['price_mean'].value)} to {gbp(kb['price_mean'].value)}/MWh. {gains['group']} covers most of the change with {fmt(gains['change'])} MWh more. " + (f"{fmt(unserved)} MWh of demand cannot be served." if unserved > 1e-3 else "All demand is served."),
+        summary=f"{note}. Over {p.days} days the cost of operation {'rises' if extra >= 0 else 'falls'} by {gbp(abs(extra))} and the mean price {moves}/MWh. {gains['group']} covers most of the change with {fmt(gains['change'])} MWh more. " + (f"{fmt(unserved)} MWh of demand cannot be served." if unserved > 1e-3 else "All demand is served."),
         kpis=[Kpi(key="extra_cost_gbp", label="Change in cost", value=extra, unit="GBP"), Kpi(key="price_change", label="Change in mean price", value=kb["price_mean"].value - ka["price_mean"].value, unit="GBP/MWh"), kb["unserved_mwh"], Kpi(key="emissions_change_t", label="Change in direct emissions", value=b.emissions_t - a.emissions_t, unit="tCO2e"), Kpi(key="import_change_mwh", label="Change in net import", value=kb["net_import_mwh"].value - ka["net_import_mwh"].value, unit="MWh"), Kpi(key="peak_price", label="Highest price", value=float(b.price.max()), unit="GBP/MWh")],
         tables=[Table(key="compare", title="Normal and scenario", columns=cols(("item", "Quantity"), ("unit", "Unit"), ("normal", "Normal"), ("scenario", "Scenario"), ("change", "Change")), rows=rows), Table(key="mix", title="Energy by source", columns=cols(("group", "Source"), ("normal", "Normal", "MWh"), ("scenario", "Scenario", "MWh"), ("change", "Change", "MWh")), rows=mix)],
         charts=charts, checks=dispatch_checks(system, b), assumptions=[note, *base_series.notes], limitations=LIMITS, data=dispatch_data(b, iso),

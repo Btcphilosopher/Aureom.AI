@@ -33,7 +33,7 @@ def compose(plan: Plan, results: list[StudyResult], errors: list[str]) -> str:
     asked = {q.text for q in plan.questions}
     parts += [p if p.endswith((".", "?")) else p + "." for p in plan.problems if p not in asked]
     if not parts and plan.questions:
-        parts.append("I need one decision before I can go on.")
+        parts += [q.text for q in plan.questions]
     return "\n\n".join(p for p in parts if p)
 
 

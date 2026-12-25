@@ -12,6 +12,7 @@ dependencies = [
   "alembic>=1.14",
   "CoolProp>=6.6",
   "cryptography>=43",
+  "email-validator>=2.2",
   "fastapi>=0.115",
   "highspy>=1.8",
   "httpx>=0.27",
@@ -37,7 +38,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-anthropic = ["anthropic>=2.24"]
+anthropic = ["anthropic>=2.25"]
 postgres = ["psycopg[binary]>=3.2"]
 redis = ["redis>=5.0"]
 all = ["genii-energy[anthropic,postgres,redis]"]
@@ -48,6 +49,7 @@ genii-energy = "genii_energy.cli:app"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/genii_energy"]
+artifacts = ["src/genii_energy/web/**"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
