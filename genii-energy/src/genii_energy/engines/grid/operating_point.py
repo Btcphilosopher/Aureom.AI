@@ -17,6 +17,7 @@ from genii_energy.model.components import (
     WindFarm,
 )
 from genii_energy.model.system import EnergySystem
+from genii_energy.model.validation import islands
 
 
 def marginal_cost(g: Generator, carbon_price: float = 0.0, fuel_prices: dict[str, float] | None = None) -> float:
@@ -26,6 +27,21 @@ def marginal_cost(g: Generator, carbon_price: float = 0.0, fuel_prices: dict[str
     if price is None:
         price = (fuel_prices or {}).get(g.fuel, fuel.price_gbp_per_mwh)
     return (price + carbon_price * fuel.emission_t_per_mwh) / g.efficiency + g.variable_opex_gbp_per_mwh
+
+
+def held_by_link(system: EnergySystem) -> dict[str, set[str]]:
+    """HVDC links with a voltage-source converter that alone hold the voltage of the AC island at their far end."""
+    sources = {x.bus for x in system.of(ExternalGrid)}
+    sources |= {g.bus for g in system.of(Generator) if cat.GENERATION[g.technology].synchronous}
+    sources |= {s.bus for s in system.of(Storage) if s.grid_forming}
+    out: dict[str, set[str]] = {}
+    for h in system.of(HvdcLink):
+        if h.bus_to is None or h.converter != "vsc":
+            continue
+        group = next((g for g in islands(system) if h.bus_to in g), set())
+        if group and not group & sources and h.bus_from not in group and not any(group == v for v in out.values()):
+            out[h.id] = group
+    return out
 
 
 @dataclass
@@ -87,8 +103,16 @@ def operating_point(
         )
         op.p_mw[s.id] = fixed.get(s.id, p)
         supply += op.p_mw[s.id]
+    held = held_by_link(system)
     for h in system.of(HvdcLink):
         op.p_mw[h.id] = fixed.get(h.id, h.p_mw)
+        if h.id in held and h.id not in fixed:
+            # The link balances an island that has no other source of voltage.
+            there = [c for c in system.components.values() if c.active and getattr(c, "bus", None) in held[h.id]]
+            net = sum(op.p_mw.get(c.id, 0) * (-1 if isinstance(c, Load | DistributionNetwork | Electrolyser) else 1) for c in there)
+            op.p_mw[h.id] = max(-h.p_max_mw, min(h.p_max_mw, net))
+            if abs(net) > h.p_max_mw:
+                op.notes.append(f"{h.name} is full: {abs(net) - h.p_max_mw:.0f} MW cannot pass")
         if h.bus_to is None:
             supply += op.p_mw[h.id]
 
@@ -106,7 +130,8 @@ def operating_point(
     for g in sorted(free, key=lambda x: marginal_cost(x, carbon_price)):
         cost = marginal_cost(g, carbon_price)
         cheaper = 0.0 if g.fuel == "uranium" else sum(limit for price, limit in imports if price < cost)
-        room = demand - supply - cheaper
+        # One per cent is left for network losses, which imports would otherwise cover beyond their limit.
+        room = demand * 1.01 - supply - cheaper if cheaper else demand - supply
         top = g.p_max_mw * (g.availability if availability else 1.0)
         # A unit cannot run below its minimum; the external grid then imports less.
         fits = room >= g.p_min_mw or (room > 0 and demand - supply >= g.p_min_mw)

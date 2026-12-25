@@ -80,6 +80,7 @@ class Dispatch:
     price_bus: dict[str, np.ndarray] = field(default_factory=dict)
     unserved: np.ndarray = field(default_factory=lambda: np.zeros(0))
     moved: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    link_loss: np.ndarray = field(default_factory=lambda: np.zeros(0))
     h2_unserved_kg: float = 0.0
     h2_kg: dict[str, np.ndarray] = field(default_factory=dict)
     reserve: np.ndarray = field(default_factory=lambda: np.zeros(0))
@@ -103,7 +104,8 @@ class Dispatch:
 
 def _s_max_mva(system: EnergySystem, c: Line | Transformer) -> float:
     if isinstance(c, Line):
-        return 3**0.5 * system.get(c.bus_from, Bus).v_nom_kv * c.max_i_ka * c.circuits
+        thermal = 3**0.5 * system.get(c.bus_from, Bus).v_nom_kv * c.max_i_ka * c.circuits
+        return min(thermal, c.transfer_limit_mw or thermal)
     return c.sn_mva * c.units
 
 
@@ -446,10 +448,13 @@ def _hydrogen(system: EnergySystem, n: Any, where: Any, outage: Any, o: Options,
         if x.demand_kg_per_h:
             n.add("Load", f"h2:{x.id}", bus=spot(x.id), p_set=x.demand_kg_per_h)
     for s in system.of(HydrogenStore):
+        rate = s.max_rate_kg_per_h or s.capacity_kg
+        n.add("Bus", f"store:{s.id}", carrier="H2")
+        n.add("Link", f"rate:{s.id}", bus0=spot(s.node), bus1=f"store:{s.id}", p_nom=rate, p_min_pu=-1.0, efficiency=1.0)
         n.add(
             "Store",
             s.id,
-            bus=spot(s.node),
+            bus=f"store:{s.id}",
             e_nom=s.capacity_kg,
             e_cyclic=o.cyclic,
             e_initial=s.capacity_kg * s.level_initial,
@@ -457,15 +462,9 @@ def _hydrogen(system: EnergySystem, n: Any, where: Any, outage: Any, o: Options,
     for pipe in system.of(HydrogenPipeline):
         area = np.pi * (pipe.diameter_mm / 1000) ** 2 / 4
         capacity = area * 15 * pipe.p_max_bar * 0.7 * 1e5 * 0.002016 / (1.04 * 8.314 * 283.15) * 3600
-        n.add(
-            "Link",
-            pipe.id,
-            bus0=spot(pipe.node_from),
-            bus1=spot(pipe.node_to),
-            p_nom=capacity,
-            p_min_pu=-1.0,
-            efficiency=1.0,
-        )
+        # A very small cost per kilogram keeps gas from moving back and forth for no reason.
+        for tag, a, b in (("", pipe.node_from, pipe.node_to), ("back:", pipe.node_to, pipe.node_from)):
+            n.add("Link", f"{tag}{pipe.id}", bus0=spot(a), bus1=spot(b), p_nom=capacity, efficiency=1.0, marginal_cost=1e-3)
 
 
 def _read(n: Any) -> dict[str, pd.DataFrame]:
@@ -529,6 +528,7 @@ def _collect(
         r.p[s.id], r.soc[s.id] = p, soc + s.soc_min * s.e_mwh
         room += np.minimum(s.p_discharge_mw - p, 2 * s.discharge_efficiency * soc)
         cost["variable"] += np.maximum(p, 0).sum() * cat.STORAGE[s.technology].variable_opex_gbp_per_mwh
+    r.link_loss = np.zeros(hours)
     r.moved = sum((f["su"][c].to_numpy() for c in f["su"] if c.startswith("flex:")), np.zeros(hours))
     r.unserved = sum((gen[c].to_numpy() for c in gen if c.startswith("unserved:")), np.zeros(hours))
     r.unserved = np.where(r.unserved < 1e-5, 0, r.unserved)
@@ -539,11 +539,15 @@ def _collect(
     if net:
         for h in system.of(HvdcLink):
             if h.bus_to is not None:
-                r.p[h.id] = f["link"][h.id].to_numpy() - f["link"][f"back:{h.id}"].to_numpy()
+                # Positive into bus_from. The sending end supplies the losses.
+                out, back = f["link"][h.id].to_numpy(), f["link"][f"back:{h.id}"].to_numpy()
+                keep = float(n.links.at[h.id, "efficiency"])
+                r.p[h.id] = keep * back - out
+                r.link_loss = r.link_loss + (1 - keep) * (out + back)
     for s in system.of(HydrogenStore):
         r.h2_level[s.id] = f["store"][s.id].to_numpy()
     for pipe in system.of(HydrogenPipeline):
-        r.p[pipe.id] = f["link"][pipe.id].to_numpy()
+        r.p[pipe.id] = f["link"][pipe.id].to_numpy() - f["link"][f"back:{pipe.id}"].to_numpy()
     if net:
         for ln in system.of(Line):
             r.branch[ln.id] = f["line"][ln.id].to_numpy()

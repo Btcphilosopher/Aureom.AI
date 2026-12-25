@@ -375,6 +375,16 @@ def gbp(value: float | None, digits: int = 3) -> str:
     return f"−£{fmt(-value, digits)}" if value is not None and value < 0 else f"£{fmt(value, digits)}"
 
 
+def low(label: str) -> str:
+    """A label for the middle of a sentence. Acronyms keep their capitals: "Solar PV" gives "solar PV"."""
+    return label if label[1:2].isupper() else label[:1].lower() + label[1:]
+
+
+def count(n: int, one: str, many: str = "") -> str:
+    """A number with its noun: "1 outage", "3 outages"."""
+    return f"{n:,} {one if n == 1 else many or one + 's'}"
+
+
 def cols(*specs: tuple[Any, ...]) -> list[Column]:
     return [
         Column(key=s[0], label=s[1], unit=s[2] if len(s) > 2 else "", limit=s[3] if len(s) > 3 else None) for s in specs

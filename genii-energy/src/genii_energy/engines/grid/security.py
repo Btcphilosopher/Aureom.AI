@@ -205,6 +205,8 @@ def _outage(grid, id_: str, kind: str) -> Flow:
             for key in (id_, id_ + "#to"):
                 if key in index:
                     changes.append((net[table], index[key]))
+        if id_ + "#to" in grid.ext:  # A link that holds the voltage of an island.
+            changes.append((net.ext_grid, grid.ext[id_ + "#to"]))
         for df, i in changes:
             df.loc[i, "in_service"] = False
         flow = solve(grid)

@@ -24,6 +24,7 @@ from genii_energy.studies.core import (
     cols,
     engine,
     fmt,
+    low,
     study,
 )
 
@@ -282,7 +283,7 @@ def other(ctx: Context, p: OtherInput) -> StudyResult:
     energy = size * cf * 8.76
     rows.insert(0, {"item": "Energy in a year", "value": energy, "unit": "GWh"})
     return StudyResult(
-        title=f"{t.label} plant", engine=engine("genii-energy screening", f"{t.label}: physical screening model"), summary=f"{fmt(size)} MW of {t.label.lower()} yields {fmt(energy)} GWh a year at a capacity factor of {100 * cf:.0f} %.",
+        title=f"{t.label} plant", engine=engine("genii-energy screening", f"{t.label}: physical screening model"), summary=f"{fmt(size)} MW of {low(t.label)} yields {fmt(energy)} GWh a year at a capacity factor of {100 * cf:.0f} %.",
         kpis=[Kpi(key="aep_gwh", label="Energy in a year", value=energy, unit="GWh"), Kpi(key="capacity_factor", label="Capacity factor", value=100 * cf, unit="%")],
         tables=[Table(key="values", title="Main values", columns=cols(("item", "Quantity"), ("value", "Value"), ("unit", "Unit")), rows=rows)], charts=charts, checks=checks.items, assumptions=notes, limitations=["A screening model for early comparison. A project needs a measured resource"],
     )  # fmt: skip

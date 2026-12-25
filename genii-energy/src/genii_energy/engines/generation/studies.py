@@ -37,6 +37,7 @@ from genii_energy.studies.core import (
     engine,
     fmt,
     gbp,
+    low,
     study,
 )
 
@@ -142,15 +143,12 @@ def dispatch_checks(system: EnergySystem, d: Dispatch) -> list[Check]:
     checks = Checks()
     supply = sum(supply_groups(system, d).values(), np.zeros(len(d.index)))
     use = d.demand - d.moved - d.unserved + sum((d.p[e.id] for e in system.of(Electrolyser)), np.zeros(len(d.index)))
-    links = sum(
-        (np.abs(d.p[h.id]) for h in system.of(HvdcLink) if h.bus_to is not None and h.id in d.p), np.zeros(len(d.index))
-    )
-    error = float(np.abs(supply - use).max())
+    error = float(np.abs(supply - use - d.link_loss).max())
     checks.add(
         "balance",
         "Generation equals demand in every hour",
-        error < 1e-3 + 0.05 * float(links.max(initial=0)),
-        f"Largest difference {error:.1e} MW",
+        error < 1e-3 + 1e-7 * float(d.demand.max()),
+        f"Largest difference {error:.1e} MW" + (f". Links between busbars lose up to {fmt(float(d.link_loss.max()))} MW" if d.link_loss.max(initial=0) > 1e-3 else ""),
         value=error,
     )
     checks.add(
@@ -444,7 +442,7 @@ def dispatch(ctx: Context, p: DispatchInput) -> StudyResult:
         kpis.append(Kpi(key="losses_mw", label="Network losses in the busiest hour", value=ac["losses_mw"], unit="MW"))
     groups = supply_groups(system, d)
     lead = max(groups, key=lambda g: groups[g].sum())
-    text = f"Serving {fmt(float(d.demand.sum()))} MWh over {p.hours} hours costs {gbp(d.total_cost)}, or {gbp(kpis[1].value)}/MWh. {lead} supplies the most energy, {fmt(float(groups[lead].sum()))} MWh. "
+    text = f"Serving {fmt(float(d.demand.sum()))} MWh over {p.hours} hours {'costs ' + gbp(d.total_cost) + ', or ' + gbp(kpis[1].value) + '/MWh' if d.total_cost >= 0 else 'leaves ' + gbp(-d.total_cost) + ' from exports after all costs'}. {lead} supplies the most energy, {fmt(float(groups[lead].sum()))} MWh. "
     text += f"The price averages {gbp(kpis[2].value)}/MWh and lies between {gbp(float(d.price.min()))} and {gbp(float(d.price.max()))}/MWh. "
     if d.unserved.sum() > 1e-3:
         text += f"{fmt(float(d.unserved.sum()))} MWh of demand cannot be served."
@@ -631,7 +629,7 @@ def unit(ctx: Context, p: UnitInput) -> StudyResult:
     ]  # fmt: skip
     return StudyResult(
         title=f"{t.label} unit", engine=engine("genii-energy", "Heat balance with a Willans line"),
-        summary=f"{fmt(size)} MW of {t.label.lower()} running {fmt(p.full_load_hours)} full-load hours makes {fmt(energy / 1000)} GWh a year from {fmt(burn / 1000)} GWh of {fuel.label.lower()}. Its marginal cost is {gbp(mc)}/MWh and it emits {fmt(co2 / 1000)} ktCO2e a year.",
+        summary=f"{fmt(size)} MW of {low(t.label)} running {fmt(p.full_load_hours)} full-load hours makes {fmt(energy / 1000)} GWh a year from {fmt(burn / 1000)} GWh of {fuel.label.lower()}. Its marginal cost is {gbp(mc)}/MWh and it emits {fmt(co2 / 1000)} ktCO2e a year.",
         kpis=[Kpi(key="marginal_cost", label="Marginal cost", value=mc, unit="GBP/MWh"), Kpi(key="energy_gwh", label="Energy in a year", value=energy / 1000, unit="GWh"), Kpi(key="fuel_gwh", label="Fuel in a year", value=burn / 1000, unit="GWh"), Kpi(key="emissions_kt", label="Direct emissions in a year", value=co2 / 1000, unit="ktCO2e"), Kpi(key="intensity", label="Emission intensity", value=1000 * co2 / energy, unit="gCO2e/kWh"), Kpi(key="variable_cost_m", label="Variable cost in a year", value=(mc * energy + start_cost) / 1e6, unit="£m")],
         tables=[Table(key="values", title="Characteristics", columns=cols(("item", "Quantity"), ("value", "Value"), ("unit", "Unit")), rows=rows)],
         charts=[Chart(key="efficiency", title="Efficiency at part load", x_label="Load", x_unit="%", x=100 * load, y_label="Efficiency", y_unit="%", traces=[Trace(key="eff", label="Efficiency", values=100 * eff)])],

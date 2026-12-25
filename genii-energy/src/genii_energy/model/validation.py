@@ -131,7 +131,9 @@ def validate(system: EnergySystem) -> list[Finding]:
                 continue
             demand = sum(loads[b] for b in group)
             names = ", ".join(sorted(buses[b].name for b in group)[:3])
-            if group & forming:
+            if any(h.bus_to in group and h.converter == "vsc" and h.bus_from not in group for h in system.of(HvdcLink)):
+                add("info", "held_by_link", f"{names}: the converter of the HVDC link holds the voltage")
+            elif group & forming:
                 add(
                     "info",
                     "islanded",

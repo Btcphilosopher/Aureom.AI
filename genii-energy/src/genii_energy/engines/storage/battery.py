@@ -28,6 +28,7 @@ from genii_energy.studies.core import (
     engine,
     fmt,
     gbp,
+    low,
     study,
 )
 
@@ -130,7 +131,7 @@ def battery_design(ctx: Context, p: BatteryDesignInput) -> StudyResult:
         )
     energy = p.e_mwh or p.p_mw * (p.hours or t.typical_hours)
     if p.e_mwh is None and p.hours is None:
-        assumptions.append(f"Energy was not given: {t.typical_hours:g} hours, usual for {t.label.lower()}")
+        assumptions.append(f"Energy was not given: {t.typical_hours:g} hours, usual for {low(t.label)}")
     hours = energy / p.p_mw
     window = t.soc_max - t.soc_min
     dod = p.depth_of_discharge or window
@@ -742,7 +743,7 @@ def compare_technologies(ctx: Context, p: CompareInput) -> StudyResult:
         lines[k] = vals
     best = rows[0]
     return StudyResult(
-        engine=engine("genii-energy storage", "Levelised cost of storage"), summary=f"For {fmt(p.p_mw)} MW over {fmt(p.hours)} hours, {best['technology'].lower()} costs least at {gbp(best['lcos'])}/MWh delivered. Next is {rows[1]['technology'].lower()} at {gbp(rows[1]['lcos'])}/MWh.",
+        engine=engine("genii-energy storage", "Levelised cost of storage"), summary=f"For {fmt(p.p_mw)} MW over {fmt(p.hours)} hours, {low(best['technology'])} costs least at {gbp(best['lcos'])}/MWh delivered. Next is {rows[1]['technology'].lower()} at {gbp(rows[1]['lcos'])}/MWh.",
         kpis=[Kpi(key="best", label="Lowest cost", value=best["technology"]), Kpi(key="lcos", label="Levelised cost of storage", value=best["lcos"], unit="GBP/MWh")],
         tables=[Table(key="technologies", title="Technologies for the same delivered energy", columns=cols(("technology", "Technology"), ("lcos", "Levelised cost", "GBP/MWh"), ("capex_m", "Investment", "£m"), ("installed_mwh", "Installed energy", "MWh"), ("rte_percent", "Round trip", "%"), ("life_years", "Life", "years"), ("replacements", "Replacements")), rows=rows)],
         charts=[Chart(key="lcos", title="Levelised cost by technology", x_label="Technology", x=[r["technology"] for r in rows], y_label="Levelised cost", y_unit="GBP/MWh", traces=[Trace(key="lcos", label="Levelised cost of storage", values=[r["lcos"] for r in rows], style="bar")]),

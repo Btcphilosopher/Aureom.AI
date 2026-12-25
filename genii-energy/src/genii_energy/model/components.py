@@ -93,6 +93,7 @@ class Line(Component):
     c0_nf_per_km: float | None = Q(None, "nF/km", "Zero-sequence capacitance", ge=0)
     max_i_ka: float = Q(..., "kA", "Thermal rating per circuit", gt=0, primary=True)
     circuits: int = P(1, "Circuits", ge=1, le=8)
+    transfer_limit_mw: float | None = Q(None, "MW", "Transfer limit for security or stability", gt=0, advanced=True)
 
 
 class Transformer(Component):
@@ -216,7 +217,7 @@ class WindFarm(Component):
     p_max_mw: float = Q(..., "MW", "Installed capacity", gt=0, primary=True)
     p_mw: float | None = Q(None, "MW", "Output set for single studies", ge=0)
     turbine: str = "onshore_5"
-    turbines: int = P(..., "Number of turbines", ge=1, le=1000)
+    turbines: int = P(..., "Number of turbines", ge=1, le=5000)
     spacing_d: float = P(7.0, "Spacing in rotor diameters", ge=2, le=20)
     mean_wind_ms: float = Q(8.0, "m/s", "Mean wind at hub height", gt=0, lt=20)
     weibull_k: float = P(2.1, "Weibull shape", gt=0.8, lt=5)

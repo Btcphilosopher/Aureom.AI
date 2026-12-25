@@ -25,6 +25,7 @@ from genii_energy.studies.core import (
     engine,
     fmt,
     gbp,
+    low,
     study,
 )
 
@@ -150,7 +151,7 @@ def conversion(ctx: Context, p: ConversionInput) -> StudyResult:
     rows = routes(t, tonnes, p.electricity_price, p.gas_price, p.hydrogen_price, p.carbon_price, p.grid_factor)
     now = rows[0]
     if len(rows) < 2:
-        raise StudyError(f"The catalogue has no other route for {t.label.lower()}")
+        raise StudyError(f"The catalogue has no other route for {low(t.label)}")
     el = cat.ELECTROLYSERS["alkaline"]
     for r in rows:
         r["electrolyser"] = r["hydrogen"] * 1e6 * el.system_kwh_per_kg / 1000 / 6000
@@ -556,7 +557,7 @@ def heat_network(ctx: Context, p: HeatNetworkInput) -> StudyResult:
     checks.limit("velocity", "Water velocity", max(s["velocity"] for s in sections), 3.5, "m/s", warn=3.0)
     checks.add("density", "Enough heat for each metre of trench", delivered / (p.trench_km * 1000) > 2, f"{delivered / (p.trench_km * 1000):.1f} MWh/m a year; below 2 is rarely economic", bad="warning")
     return StudyResult(
-        engine=engine("CoolProp with genii-energy", "Darcy friction, steady heat loss of buried pre-insulated pipes", "CoolProp"), summary=f"The network needs a main of {sections[0]['dn']} mm and costs {gbp(capex)}m. It loses {100 * loss / made:.1f} % of its heat and {fmt(pump_kw)} kW drive the pumps at peak. The cheapest heat comes from {best['source'].lower()} at {gbp(best['cost'])}/MWh.",
+        engine=engine("CoolProp with genii-energy", "Darcy friction, steady heat loss of buried pre-insulated pipes", "CoolProp"), summary=f"The network needs a main of {sections[0]['dn']} mm and costs {gbp(capex)}m. It loses {100 * loss / made:.1f} % of its heat and {fmt(pump_kw)} kW drive the pumps at peak. The cheapest heat comes from {low(best['source'])} at {gbp(best['cost'])}/MWh.",
         kpis=[Kpi(key="main_mm", label="Diameter of the main", value=sections[0]["dn"], unit="mm"), Kpi(key="flow_kg_s", label="Water flow at peak", value=m, unit="kg/s"), Kpi(key="loss_percent", label="Heat loss", value=100 * loss / made, unit="%"), Kpi(key="pump_kw", label="Pump power at peak", value=pump_kw, unit="kW"), Kpi(key="capex_m", label="Cost of the network", value=capex, unit="£m"), Kpi(key="cop", label="Heat pump performance", value=cop, unit="ratio"), Kpi(key="heat_cost", label="Cost of heat", value=best["cost"], unit="GBP/MWh")],
         tables=[Table(key="pipes", title="Pipes", columns=cols(("section", "Section"), ("dn", "Diameter", "mm"), ("km", "Trench", "km"), ("velocity", "Velocity", "m/s"), ("gradient", "Pressure gradient", "Pa/m"), ("loss", "Heat loss", "kW"), ("cost", "Cost", "£m")), rows=sections), Table(key="sources", title="Cost of heat", columns=cols(("source", "Source"), ("cost", "Total", "GBP/MWh"), ("energy", "Energy", "GBP/MWh"), ("plant", "Plant", "GBP/MWh"), ("network", "Network", "GBP/MWh"), ("emissions", "Emissions", "kgCO2e/MWh")), rows=rows)],
         checks=checks.items, assumptions=["Pre-insulated pipes with 60 mm of foam, ground at 10 °C", "Heat pump at 48 % of the ideal cycle, £750/kW; pipes at £350 + £3.2 per mm for each metre; illustrative"], limitations=["A branching network drawn as four sections, not a map"],

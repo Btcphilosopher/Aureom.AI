@@ -13,7 +13,7 @@ import numpy as np
 
 from genii_energy import catalogue as cat
 from genii_energy.engines.grid import reference
-from genii_energy.engines.grid.operating_point import OperatingPoint
+from genii_energy.engines.grid.operating_point import OperatingPoint, held_by_link
 from genii_energy.model.components import (
     Bus,
     Component,
@@ -156,6 +156,8 @@ def build(system: EnergySystem, op: OperatingPoint, *, tap_control: bool = False
             g.sgen[h.id] = _sgen(g, h, h.bus_from, p, 0.0, h.p_max_mw)
         else:  # Flow into bus_from is positive; the sending end supplies the losses.
             g.sgen[h.id] = _sgen(g, h, h.bus_from, p, 0.0, h.p_max_mw)
+            if h.id + "#to" in g.ext:
+                continue
             g.sgen[h.id + "#to"] = _sgen(g, h, h.bus_to, -(p + loss) if p >= 0 else -p - loss, 0.0, h.p_max_mw)
     for c in system.of(Load, DistributionNetwork, Electrolyser):
         g.load[c.id] = pp.create_load(net, g.bus[c.bus], op.p_mw.get(c.id, 0.0), op.q_mvar.get(c.id, 0.0), name=c.id)
@@ -173,6 +175,12 @@ def _slacks(g: Grid, op: OperatingPoint) -> None:
     held = {g.system.get(x).bus for x in g.ext}
     for group in islands(g.system):
         if group & held:
+            continue
+        link = next((i for i, buses in held_by_link(g.system).items() if buses == group), None)
+        if link:  # The converter at the far end holds the voltage and balances the island.
+            h = g.system.get(link, HvdcLink)
+            level = 1.1 * h.p_max_mw
+            g.ext[link + "#to"] = pp.create_ext_grid(g.net, g.bus[h.bus_to], 1.0, name=link, s_sc_max_mva=level, s_sc_min_mva=level, rx_max=0.1, rx_min=0.1, r0x0_max=0.1, x0x_max=1.0)  # type: ignore[index]
             continue
         machines: list[tuple[float, Component, float]] = [
             (m.p_max_mw, m, m.vm_pu)
@@ -309,7 +317,7 @@ def solve(
         r = net.res_ext_grid.loc[i]
         if np.isfinite(r.p_mw):
             flow.units[id_] = {"p_mw": float(r.p_mw), "q_mvar": 0.0 if dc else float(r.q_mvar)}
-            if id_ not in g.slack_component:
+            if id_ not in g.slack_component and not id_.endswith("#to"):
                 flow.external_mw += float(r.p_mw)
     for id_, i in g.gen.items():
         r = net.res_gen.loc[i]
@@ -324,7 +332,7 @@ def solve(
         flow.units[id_] = {"p_mw": float(r.p_mw), "q_mvar": float(r.q_mvar) if np.isfinite(r.q_mvar) else 0.0}
     flow.losses_mw = sum(b["loss_mw"] for b in flow.branches.values())
     flow.load_mw = sum(flow.units[i]["p_mw"] for i in g.load)
-    flow.generation_mw = sum(flow.units[i]["p_mw"] for i in (*g.gen, *g.sgen, *g.slack_component) if i in flow.units)
+    flow.generation_mw = sum(flow.units[i]["p_mw"] for i in (*g.gen, *g.sgen, *g.slack_component, *(x for x in g.ext if x.endswith("#to"))) if i in flow.units)
     return flow
 
 
