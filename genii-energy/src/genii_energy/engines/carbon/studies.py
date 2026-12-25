@@ -91,7 +91,7 @@ def intensity(ctx: Context, p: IntensityInput) -> StudyResult:
     """Average, marginal and lifecycle carbon intensity by hour from the least-cost operation of the open model or of a synthetic national fleet, and the cleanest hours. The marginal figure is the change of emissions when demand rises by 1 %."""
     from genii_energy.model.components import DistributionNetwork, Generator, Load, SolarFarm, WindFarm
 
-    s = ctx.system
+    s = ctx.open_model
     notes, checks = [], Checks()
     if p.use_model and s is not None and any(s.of(Generator, WindFarm, SolarFarm)) and any(s.of(Load, DistributionNetwork)):
         from dataclasses import replace
@@ -101,6 +101,7 @@ def intensity(ctx: Context, p: IntensityInput) -> StudyResult:
         from genii_energy.engines.profiles import NOTE, series
         from genii_energy.model.components import ExternalGrid, HvdcLink
 
+        ctx.uses(s)
         x = series(s, p.start, p.hours, p.seed)
         o = Options(commitment=False, carbon_price=p.carbon_price, network=False)
         a = solve(s, x, o)

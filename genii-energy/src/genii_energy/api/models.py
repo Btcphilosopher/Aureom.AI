@@ -8,13 +8,15 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, File, Form, Query, Response, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from genii_energy.agents.core import review
 from genii_energy.api import shapes
 from genii_energy.api.deps import Db, Editor, Reader, Records, Reviewer, Who, refuse
 from genii_energy.db import tables as t
 from genii_energy.model import interchange
+from genii_energy.model.components import KINDS
+from genii_energy.model.drafts import draft
 from genii_energy.model.system import EnergySystem, ModelOperation
 from genii_energy.model.validation import validate
 from genii_energy.nlp.answers import capacities
@@ -38,6 +40,11 @@ class Operations(BaseModel):
     base_version: int
     operations: list[ModelOperation] = Field(min_length=1, max_length=5000)
     summary: str = Field("", max_length=2000)
+
+
+class Draft(BaseModel):
+    kind: str
+    values: dict[str, Any] = Field(default_factory=dict)
 
 
 class Version(BaseModel):
@@ -163,6 +170,20 @@ def change(model_id: str, given: Operations, repo: Editor) -> dict[str, Any]:
     words = given.summary or ", ".join(f"{o.op} {(o.values or {}).get('name') or o.id or ''}".strip() for o in operations[:5])
     repo.commit(model_id, given.base_version, before.apply(operations), operations, words)
     return opened(repo, repo.get(t.EnergyModel, model_id))
+
+
+@router.post("/{model_id}/draft")
+def propose(model_id: str, given: Draft, repo: Reader) -> dict[str, Any]:
+    """A complete component from the values given so far, with the reason for every other value. Nothing is stored."""
+    try:
+        op = draft(repo.system(model_id), given.kind, given.values)
+        component = KINDS[given.kind].model_validate({**op.values, "kind": given.kind})
+    except ValidationError as e:
+        p = e.errors()[0]
+        raise refuse(422, "values", f"{'.'.join(str(x) for x in p['loc'])}: {p['msg']}") from None
+    except (ValueError, KeyError, TypeError) as e:
+        raise refuse(422, "values", str(e).strip("'\"")) from None
+    return component.model_dump(mode="json")
 
 
 @router.post("/{model_id}/restore")

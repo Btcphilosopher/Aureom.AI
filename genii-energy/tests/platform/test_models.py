@@ -97,3 +97,25 @@ def test_maintenance(admin, model_id):
     assert r.status_code == 201, r.text
     assert admin.patch(f"/models/{model_id}/maintenance/{r.json()['id']}", json={"state": "done"}).json()["state"] == "done"
     assert admin.post(f"/models/{model_id}/maintenance", json={"component_id": "nowhere", "kind": "inspection", "description": "x"}).status_code == 404
+
+
+def test_drafts_are_complete_and_say_what_is_assumed(admin, model_id):
+    """Every kind of component can be drafted from its connections alone, and the draft can be added as it is."""
+    doc = admin.get(f"/models/{model_id}").json()["version"]["document"]["components"].values()
+    first = {k: [c["id"] for c in doc if c["kind"] == k] for k in ("bus", "line", "hydrogen_node")}
+    volts = {c["id"]: c["v_nom_kv"] for c in doc if c["kind"] == "bus"}
+    a = next(b for b in volts if list(volts.values()).count(volts[b]) > 1)
+    same, other = next(b for b in volts if b != a and volts[b] == volts[a]), next(b for b in volts if volts[b] != volts[a])
+    nodes = first["hydrogen_node"] or [admin.post(f"/models/{model_id}/draft", json={"kind": "hydrogen_node"}).json()["id"]]
+    ends = {
+        "substation": {}, "bus": {}, "hydrogen_node": {}, "line": {"bus_from": a, "bus_to": same}, "transformer": {"bus_hv": a, "bus_lv": other}, "hvdc_link": {"bus_from": a}, "switch": {"bus": a, "line": first["line"][0]},
+        "hydrogen_store": {"node": nodes[0]}, "hydrogen_pipeline": {"node_from": nodes[0], "node_to": nodes[-1]},
+    }  # fmt: skip
+    for kind in admin.get("/catalogue").json()["components"]:
+        got = admin.post(f"/models/{model_id}/draft", json={"kind": kind, "values": ends.get(kind, {"bus": a})})
+        assert got.status_code == 200, (kind, got.json())
+        assert got.json()["kind"] == kind and got.json()["name"]
+    wind = admin.post(f"/models/{model_id}/draft", json={"kind": "wind_farm", "values": {"bus": a, "p_max_mw": 80}}).json()
+    assert wind["p_max_mw"] == 80 and "p_max_mw" not in wind["assumed"] and "turbines" in wind["assumed"]
+    assert admin.post(f"/models/{model_id}/draft", json={"kind": "line", "values": {"bus_from": a, "bus_to": other}}).status_code == 422
+    assert admin.post(f"/models/{model_id}/draft", json={"kind": "load"}).status_code == 422

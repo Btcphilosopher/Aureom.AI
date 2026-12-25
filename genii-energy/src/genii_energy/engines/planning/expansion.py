@@ -93,8 +93,9 @@ def existing_fleet(ctx: Context, p: ExpansionInput) -> tuple[dict[str, float], f
         WindFarm,
     )
 
-    s = ctx.system
+    s = ctx.open_model
     if p.from_model and s is not None and any(s.of(Generator, WindFarm, SolarFarm)) and any(s.of(Load, DistributionNetwork)):
+        ctx.uses(s)
         have = dict.fromkeys((*TECHS, "battery", "import"), 0.0)
         for g in s.of(Generator):
             if not g.condenser:

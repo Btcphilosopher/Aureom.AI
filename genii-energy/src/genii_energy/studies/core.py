@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import platform
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -143,13 +144,24 @@ class StudyError(ValueError):
 
 @dataclass
 class Context:
-    system: EnergySystem | None = None
+    open_model: EnergySystem | None = None
+    """For a look at the open model that leaves the result independent of it."""
+    basis: EnergySystem | None = None
+    """The system the result rests on. The record names it, and a synthetic one makes the result synthetic."""
+
+    @property
+    def system(self) -> EnergySystem | None:
+        return self.uses(self.open_model)
 
     @property
     def model(self) -> EnergySystem:
         if self.system is None:
             raise StudyError("This study needs an energy-system model")
         return self.system
+
+    def uses(self, system: EnergySystem | None) -> EnergySystem | None:
+        self.basis = system
+        return system
 
 
 Runner = Callable[[Context, Any], StudyResult]
@@ -273,13 +285,15 @@ def run_study(
         if errors:
             raise StudyError("The model has errors: " + "; ".join(errors))
     started, clock = datetime.now(UTC), time.perf_counter()
-    result = s.run(Context(system), params)
+    context = Context(system)
+    result = s.run(context, params)
     result.seconds = round(time.perf_counter() - clock, 3)
     result.started_at = started
     result.study, result.title = s.id, result.title or s.title
     result.inputs = params.model_dump(mode="json")
-    result.synthetic = bool(system and system.synthetic and s.needs_model)
-    result.model_digest = system.digest() if system and s.needs_model else None
+    generated = any(re.search(r"\bsynthetic\b", x, re.I) for x in (*result.assumptions, *result.warnings))
+    result.synthetic = generated or bool(context.basis and context.basis.synthetic)
+    result.model_digest = context.basis.digest() if context.basis else None
     result.software = {
         "genii-energy": __version__,
         "python": platform.python_version(),

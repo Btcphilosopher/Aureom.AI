@@ -7,6 +7,7 @@ import math
 import pytest
 
 from genii_energy.studies.core import run_study
+from genii_energy.templates import template
 
 
 def test_electrolyser_for_100_tonnes_a_day():
@@ -160,3 +161,14 @@ def test_repeatable(study, inputs, region):
     s = region if get_study(study).needs_model else None
     a, b = run_study(study, inputs, s), run_study(study, inputs, s)
     assert a.kpis == b.kpis and a.charts == b.charts
+
+
+def test_a_result_says_what_it_rests_on():
+    """A study that takes numbers from a synthetic model is marked, one that only had it open is not."""
+    region = template("british_region")
+    direct = run_study("transmission.corridor", {"p_mw": 500}, region)
+    assert not direct.synthetic and direct.model_digest is None
+    swing = run_study("balance.frequency_response", {}, region)
+    assert swing.synthetic and swing.model_digest == region.digest()
+    assert run_study("renewables.wind_farm", {"p_max_mw": 100}, region).model_digest is None
+    assert run_study("renewables.wind_farm", {"farm": "osw-skerry"}, region).model_digest == region.digest()

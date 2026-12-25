@@ -63,7 +63,7 @@ def without_hydrogen(system: EnergySystem) -> EnergySystem:
 def integrated(ctx: Context, p: IntegratedInput) -> StudyResult:
     """Joint least-cost operation of power stations, storage, electrolysers, hydrogen stores and pipelines, followed by an AC power flow of the busiest hour and the hydraulics of the hydrogen network in every hour. A second run without hydrogen shows what the electrolysers change."""
     notes: list[str] = []
-    system = ctx.system
+    system = ctx.open_model
     usable = system is not None and any(system.of(HydrogenNode)) and any(system.of(Electrolyser)) and any(system.of(HydrogenPipeline))
     if p.region == "scotland" or not usable:
         from genii_energy.templates import scotland
@@ -72,6 +72,7 @@ def integrated(ctx: Context, p: IntegratedInput) -> StudyResult:
         notes.append(f"The network is the reference system '{system.name}', which is synthetic")
         if p.region != "scotland":
             notes.append("The open model has no electrolyser, hydrogen node or pipeline, so the reference system is used")
+    ctx.uses(system)
     assert system is not None
     s = p.series(system)
     eng = engine("PyPSA with HiGHS", ENGINE_METHOD + "; pandapower for AC flow; own solver for gas flow", "pypsa")
@@ -140,7 +141,7 @@ def integrated(ctx: Context, p: IntegratedInput) -> StudyResult:
         text += f"In the busiest hour the electricity network loses {fmt(ac['losses_mw'])} MW."
     iso = s.iso()
     rows = [{"id": q.id, "name": q.name, "peak": float(np.abs(flow[q.id]).max()), "mean": float(np.abs(flow[q.id]).mean()), "mw": float(np.abs(flow[q.id]).max()) * 0.03333, "drop": float(np.nanmax(np.abs(pressure[q.node_from] - pressure[q.node_to])))} for q in pipes]
-    data = dispatch_data(d, iso) | {"h2_bar": pressure, "h2_flow_kg_per_h": flow, "system": system.model_dump(mode="json") if system is not ctx.system else None}
+    data = dispatch_data(d, iso) | {"h2_bar": pressure, "h2_flow_kg_per_h": flow, "system": system.model_dump(mode="json") if system is not ctx.open_model else None}
     return StudyResult(
         engine=eng, summary=text,
         kpis=[

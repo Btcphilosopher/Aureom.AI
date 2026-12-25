@@ -77,7 +77,7 @@ def frames(system: EnergySystem, r: StudyResult) -> dict[str, Any]:
         "generation": plant, "renewables": green, "nuclear": groups.get("Nuclear", zero), "gas": groups.get("Gas", zero), "battery": battery, "pumped": pumped, "imports": imports, "exports": exports,
         "electrolysis": electrolysis, "hydrogen_kg_h": kg_h, "carbon_g_kwh": [1000 * a / b if b > 0 else None for a, b in zip(carbon, supply, strict=True)],
         "stored_mwh": [sum(v[i] or 0 for v in soc.values()) for i in range(n)], "storage_capacity_mwh": sum(energy.values()),
-        "assets": p, "soc": soc, "loading": loading, "congested": [sum(v[i] >= 98 for v in loading.values()) for i in range(n)],
+        "assets": p, "soc": soc, "loading": loading, "flow": d.get("branch_mw", {}), "congested": [sum(v[i] >= 98 for v in loading.values()) for i in range(n)],
     }  # fmt: skip
 
 

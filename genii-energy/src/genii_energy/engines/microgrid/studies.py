@@ -96,9 +96,10 @@ def resolve(ctx: Context, p: MicrogridInput) -> tuple[MicrogridInput, dict[str, 
     """The inputs, with sizes from the open model when it is of the size of a microgrid and no size was given."""
     notes = []
     ids: dict[str, str] = {}
-    s = ctx.system
+    s = ctx.open_model
     if s is not None and not (p.model_fields_set & SIZES) and any(s.of(Load, DistributionNetwork)) and sum(x.p_mw for x in s.of(Load)) + sum(d.p_peak_mw for d in s.of(DistributionNetwork)) <= 200:
         size, ids = _from_model(s, p)
+        ctx.uses(s)
         p = p.model_copy(update=size)
         notes.append(f"Sizes are from the open model “{s.name}”")
     if p.battery_mwh is None:

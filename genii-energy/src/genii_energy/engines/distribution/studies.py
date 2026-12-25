@@ -83,12 +83,11 @@ def spec_for(ctx: Context, p: DistributionInput) -> tuple[FeederSpec, Distributi
     """Network data from the model when it has one, with what the inputs name explicitly on top."""
     given = p.model_fields_set
     d = None
-    if ctx.system is not None:
-        found = (
-            [ctx.system.get(p.network, DistributionNetwork)] if p.network else list(ctx.system.of(DistributionNetwork))
-        )
+    if (s := ctx.open_model) is not None:
+        found = [s.get(p.network, DistributionNetwork)] if p.network else list(s.of(DistributionNetwork))
         d = found[0] if found and "peak_mw" not in given else None
     if d:
+        ctx.uses(ctx.open_model)
         spec, n = from_component(d), d.primary_substations
         if "feeders" in given:
             spec = replace(spec, feeders=p.feeders)
