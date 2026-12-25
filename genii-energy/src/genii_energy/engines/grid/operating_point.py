@@ -101,19 +101,21 @@ def operating_point(
             supply += op.p_mw[g.id]
         else:
             free.append(g)
-    price = min((x.price_gbp_per_mwh for x in system.of(ExternalGrid)), default=None)
+    # The external grid takes its place in the merit order, with its import limit.
+    imports = sorted((x.price_gbp_per_mwh, x.import_max_mw) for x in system.of(ExternalGrid))
     for g in sorted(free, key=lambda x: marginal_cost(x, carbon_price)):
-        room = demand - supply
-        top = g.p_max_mw * (g.availability if availability else 1.0)
         cost = marginal_cost(g, carbon_price)
-        if room <= 0 or room < g.p_min_mw or (price is not None and cost > price and g.fuel != "uranium"):
+        cheaper = 0.0 if g.fuel == "uranium" else sum(limit for price, limit in imports if price < cost)
+        room = demand - supply - cheaper
+        top = g.p_max_mw * (g.availability if availability else 1.0)
+        # A unit cannot run below its minimum; the external grid then imports less.
+        fits = room >= g.p_min_mw or (room > 0 and demand - supply >= g.p_min_mw)
+        if room <= 1e-9 or not fits:
             op.p_mw[g.id] = 0.0
-            if room > 0 and price is not None and cost > price:
-                op.notes.append(
-                    f"{g.name} is off: its marginal cost of £{cost:.0f}/MWh is above the import price of £{price:.0f}/MWh"
-                )
+            if cheaper and demand - supply > 0 and room <= 1e-9:
+                op.notes.append(f"{g.name} is off: imports are cheaper than its marginal cost of £{cost:.0f}/MWh")
         else:
-            op.p_mw[g.id] = min(top, room)
+            op.p_mw[g.id] = min(top, max(room, g.p_min_mw))
         supply += op.p_mw[g.id]
     op.demand_mw, op.generation_mw, op.balance_mw = demand, supply, supply - demand
     return op

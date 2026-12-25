@@ -63,7 +63,7 @@ def validate_result(result: StudyResult) -> list[Check]:
     for k in result.kpis:
         if not isinstance(k.value, int | float) or isinstance(k.value, bool) or not math.isfinite(k.value):
             continue
-        if k.unit in _NON_NEGATIVE and k.value < -1e-6:
+        if k.unit in _NON_NEGATIVE and k.value < -1e-6 and "change" not in k.key:
             wrong.append(f"{k.label} is negative")
         if "efficiency" in k.label.lower() and k.unit == "%" and not 0 <= k.value <= 100:
             wrong.append(f"{k.label} is {k.value:.1f} %")

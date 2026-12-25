@@ -36,6 +36,7 @@ from genii_energy.studies.core import (
     cols,
     engine,
     fmt,
+    gbp,
     study,
 )
 
@@ -168,7 +169,7 @@ def dispatch_checks(system: EnergySystem, d: Dispatch) -> list[Check]:
             "reserve",
             "Reserve is held in every hour",
             float(gap.max()) < 1e-2,
-            f"Smallest margin {fmt(float(-gap.max()))} MW"
+            f"Smallest margin {fmt(round(max(float(-gap.max()), 0.0), 3))} MW"
             if gap.max() < 1e-2
             else f"Short in {int((gap > 1e-2).sum())} hours, by up to {fmt(float(gap.max()))} MW",
             bad="warning",
@@ -443,8 +444,8 @@ def dispatch(ctx: Context, p: DispatchInput) -> StudyResult:
         kpis.append(Kpi(key="losses_mw", label="Network losses in the busiest hour", value=ac["losses_mw"], unit="MW"))
     groups = supply_groups(system, d)
     lead = max(groups, key=lambda g: groups[g].sum())
-    text = f"Serving {fmt(float(d.demand.sum()))} MWh over {p.hours} hours costs £{fmt(d.total_cost)}, or £{fmt(kpis[1].value)}/MWh. {lead} supplies the most energy, {fmt(float(groups[lead].sum()))} MWh. "
-    text += f"The price averages £{fmt(kpis[2].value)}/MWh and lies between £{fmt(float(d.price.min()))} and £{fmt(float(d.price.max()))}/MWh. "
+    text = f"Serving {fmt(float(d.demand.sum()))} MWh over {p.hours} hours costs {gbp(d.total_cost)}, or {gbp(kpis[1].value)}/MWh. {lead} supplies the most energy, {fmt(float(groups[lead].sum()))} MWh. "
+    text += f"The price averages {gbp(kpis[2].value)}/MWh and lies between {gbp(float(d.price.min()))} and {gbp(float(d.price.max()))}/MWh. "
     if d.unserved.sum() > 1e-3:
         text += f"{fmt(float(d.unserved.sum()))} MWh of demand cannot be served."
     elif d.curtailed.sum() > 1:
@@ -562,7 +563,7 @@ def economic_dispatch(ctx: Context, p: EconomicInput) -> StudyResult:
         f"£{check.fun * 1000:,.2f} against £{cost(out):,.2f} an hour",
     )
     return StudyResult(
-        engine=engine("genii-energy", "Lambda iteration on quadratic costs"), summary=f"Supplying {fmt(p.demand_mw)} MW costs £{fmt(cost(out))} an hour at an incremental cost of £{fmt(lam)}/MWh.",
+        engine=engine("genii-energy", "Lambda iteration on quadratic costs"), summary=f"Supplying {fmt(p.demand_mw)} MW costs {gbp(cost(out))} an hour at an incremental cost of {gbp(lam)}/MWh.",
         kpis=[Kpi(key="cost_per_hour", label="Cost in the hour", value=cost(out), unit="GBP"), Kpi(key="lambda", label="Incremental cost", value=lam, unit="GBP/MWh")],
         tables=[Table(key="units", title="Units", columns=cols(("name", "Unit"), ("p_mw", "Output", "MW"), ("p_min_mw", "Minimum", "MW"), ("p_max_mw", "Maximum", "MW"), ("incremental", "Incremental cost", "GBP/MWh"), ("cost", "Cost", "GBP/h")), rows=rows)],
         charts=[Chart(key="units", title="Output by unit", x_label="Unit", x=[g.name for g in gens], y_label="Output", y_unit="MW", traces=[Trace(key="p", label="Output", values=out, style="bar")])],
@@ -630,7 +631,7 @@ def unit(ctx: Context, p: UnitInput) -> StudyResult:
     ]  # fmt: skip
     return StudyResult(
         title=f"{t.label} unit", engine=engine("genii-energy", "Heat balance with a Willans line"),
-        summary=f"{fmt(size)} MW of {t.label.lower()} running {fmt(p.full_load_hours)} full-load hours makes {fmt(energy / 1000)} GWh a year from {fmt(burn / 1000)} GWh of {fuel.label.lower()}. Its marginal cost is £{fmt(mc)}/MWh and it emits {fmt(co2 / 1000)} ktCO2e a year.",
+        summary=f"{fmt(size)} MW of {t.label.lower()} running {fmt(p.full_load_hours)} full-load hours makes {fmt(energy / 1000)} GWh a year from {fmt(burn / 1000)} GWh of {fuel.label.lower()}. Its marginal cost is {gbp(mc)}/MWh and it emits {fmt(co2 / 1000)} ktCO2e a year.",
         kpis=[Kpi(key="marginal_cost", label="Marginal cost", value=mc, unit="GBP/MWh"), Kpi(key="energy_gwh", label="Energy in a year", value=energy / 1000, unit="GWh"), Kpi(key="fuel_gwh", label="Fuel in a year", value=burn / 1000, unit="GWh"), Kpi(key="emissions_kt", label="Direct emissions in a year", value=co2 / 1000, unit="ktCO2e"), Kpi(key="intensity", label="Emission intensity", value=1000 * co2 / energy, unit="gCO2e/kWh"), Kpi(key="variable_cost_m", label="Variable cost in a year", value=(mc * energy + start_cost) / 1e6, unit="£m")],
         tables=[Table(key="values", title="Characteristics", columns=cols(("item", "Quantity"), ("value", "Value"), ("unit", "Unit")), rows=rows)],
         charts=[Chart(key="efficiency", title="Efficiency at part load", x_label="Load", x_unit="%", x=100 * load, y_label="Efficiency", y_unit="%", traces=[Trace(key="eff", label="Efficiency", values=100 * eff)])],

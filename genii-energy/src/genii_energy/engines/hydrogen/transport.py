@@ -25,6 +25,7 @@ from genii_energy.studies.core import (
     cols,
     engine,
     fmt,
+    gbp,
     study,
 )
 
@@ -253,7 +254,7 @@ def storage(ctx: Context, p: StorageInput) -> StudyResult:
         *rows,
     ]
     return StudyResult(
-        title=label, engine=engine("CoolProp", "Real-gas density between two pressures", "CoolProp"), summary=f"Storing {fmt(p.mass_t)} t of hydrogen ({fmt(energy)} GWh) in a {label.lower()} takes {fmt(volume)} m³ and {fmt(cushion)} t of cushion gas. Filling takes {fmt(kwh)} kWh/kg and the investment is about £{fmt(capex)}m.",
+        title=label, engine=engine("CoolProp", "Real-gas density between two pressures", "CoolProp"), summary=f"Storing {fmt(p.mass_t)} t of hydrogen ({fmt(energy)} GWh) in a {label.lower()} takes {fmt(volume)} m³ and {fmt(cushion)} t of cushion gas. Filling takes {fmt(kwh)} kWh/kg and the investment is about {gbp(capex)}m.",
         kpis=[Kpi(key="volume_m3", label="Volume", value=volume, unit="m³"), Kpi(key="energy_gwh", label="Energy stored", value=energy, unit="GWh"), Kpi(key="cushion_t", label="Cushion gas", value=cushion, unit="t"), Kpi(key="kwh_per_kg", label="Electricity to fill", value=kwh, unit="kWh/kg"), Kpi(key="capex_m", label="Investment", value=capex, unit="£m")],
         tables=[Table(key="values", title="Main values", columns=cols(("item", "Quantity"), ("value", "Value"), ("unit", "Unit")), rows=rows)], checks=checks.items, assumptions=[f"£{cost_kg:g} for each kg of working gas, illustrative", "Hydrogen arrives at 30 bar"],
     )  # fmt: skip

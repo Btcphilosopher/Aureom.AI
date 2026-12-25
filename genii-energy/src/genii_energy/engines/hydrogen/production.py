@@ -26,6 +26,7 @@ from genii_energy.studies.core import (
     cols,
     engine,
     fmt,
+    gbp,
     study,
 )
 
@@ -178,7 +179,7 @@ def electrolyser(ctx: Context, p: ElectrolyserInput) -> StudyResult:
         "water": "Water",
     }
     return StudyResult(
-        engine=engine("genii-energy hydrogen", "Mass and energy balance; compression with CoolProp"), summary=f"{text} with {fmt(p.full_load_hours)} full-load hours a year." + (f" Running without a pause, {fmt(p.production_t_per_day * kwh / 24)} MW would be enough." if sized else "") + f" The efficiency is {100 * lhv:.0f} % on the lower heating value. At £{fmt(p.electricity_price)}/MWh the hydrogen costs £{lcoh:.2f}/kg, of which electricity is £{parts['electricity']:.2f}.",
+        engine=engine("genii-energy hydrogen", "Mass and energy balance; compression with CoolProp"), summary=f"{text} with {fmt(p.full_load_hours)} full-load hours a year." + (f" Running without a pause, {fmt(p.production_t_per_day * kwh / 24)} MW would be enough." if sized else "") + f" The efficiency is {100 * lhv:.0f} % on the lower heating value. At {gbp(p.electricity_price)}/MWh the hydrogen costs £{lcoh:.2f}/kg, of which electricity is £{parts['electricity']:.2f}.",
         kpis=[Kpi(key="p_mw", label="Electrolyser capacity", value=size, unit="MW"), Kpi(key="production_t_per_day", label="Hydrogen", value=daily, unit="t/day"), Kpi(key="kg_per_h", label="Production at full load", value=kg_h, unit="kg/h"), Kpi(key="efficiency_lhv", label="Efficiency, lower heating value", value=100 * lhv, unit="%"), Kpi(key="efficiency_hhv", label="Efficiency, higher heating value", value=100 * hhv, unit="%"), Kpi(key="energy_gwh", label="Electricity in a year", value=size * p.full_load_hours / 1000, unit="GWh"), Kpi(key="water_m3_day", label="Water", value=daily * t.water_l_per_kg, unit="m³/day"), Kpi(key="lcoh", label="Levelised cost of hydrogen", value=lcoh, unit="GBP/kg")],
         tables=[Table(key="design", title="Main values", columns=cols(("item", "Quantity"), ("value", "Value"), ("unit", "Unit")), rows=rows), Table(key="lcoh", title="Levelised cost by part", columns=cols(("part", "Part"), ("gbp_per_kg", "Cost", "GBP/kg")), rows=[{"part": names[k], "gbp_per_kg": v} for k, v in parts.items() if v])],
         charts=[Chart(key="part_load", title="Consumption at part load", x_label="Load", x_unit="%", x=100 * load, y_label="Consumption", y_unit="kWh/kg", traces=[Trace(key="kwh", label="System consumption", values=curve)]),
@@ -560,7 +561,7 @@ def power(ctx: Context, p: PowerInput) -> StudyResult:
     h2 = cat.ELECTROLYSERS["pem"]
     chain = t.efficiency * H2_LHV_KWH_PER_KG / h2.system_kwh_per_kg
     return StudyResult(
-        title=t.label, engine=engine("genii-energy hydrogen", "Heat balance on the lower heating value"), summary=f"{fmt(p.p_max_mw)} MW from hydrogen needs {fmt(kg_h)} kg/h, or {fmt(kg_h * p.hours / 1e6)} kt a year. The electricity costs £{fmt(cost)}/MWh, of which hydrogen is £{fmt(fuel)}. From electricity through hydrogen and back, {100 * chain:.0f} % remains.",
+        title=t.label, engine=engine("genii-energy hydrogen", "Heat balance on the lower heating value"), summary=f"{fmt(p.p_max_mw)} MW from hydrogen needs {fmt(kg_h)} kg/h, or {fmt(kg_h * p.hours / 1e6)} kt a year. The electricity costs {gbp(cost)}/MWh, of which hydrogen is {gbp(fuel)}. From electricity through hydrogen and back, {100 * chain:.0f} % remains.",
         kpis=[Kpi(key="kg_per_h", label="Hydrogen at full output", value=kg_h, unit="kg/h"), Kpi(key="cost", label="Cost of electricity", value=cost, unit="GBP/MWh"), Kpi(key="day_storage_t", label="Hydrogen for a day", value=kg_h * 24 / 1000, unit="t"), Kpi(key="chain_percent", label="Efficiency from power to power", value=100 * chain, unit="%")],
         tables=[Table(key="cost", title="Cost of electricity", columns=cols(("part", "Part"), ("gbp_per_mwh", "Cost", "GBP/MWh")), rows=[{"part": "Hydrogen", "gbp_per_mwh": fuel}, {"part": "Capital and fixed operation", "gbp_per_mwh": fixed}, {"part": "Variable operation", "gbp_per_mwh": t.variable_opex_gbp_per_mwh}])],
         assumptions=[f"{t.label}: {t.source}", f"Lower heating value of {H2_LHV_KWH_PER_KG} kWh/kg"], limitations=["Nitrogen oxide control is not modelled"],

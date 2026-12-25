@@ -36,6 +36,7 @@ from genii_energy.studies.core import (
     cols,
     engine,
     fmt,
+    gbp,
     study,
 )
 
@@ -572,7 +573,7 @@ def reinforcement(ctx: Context, p: ReinforcementInput) -> StudyResult:
     if not initial:
         text = f"The network carries {fmt(peak)} MW after {p.growth_percent:g} % growth without reinforcement."
     elif not found:
-        text = f"For {fmt(peak)} MW after {p.growth_percent:g} % growth, {len(steps)} upgrade{'s' if len(steps) != 1 else ''} at £{fmt(total * n / 1e6)} million bring{'s' if len(steps) == 1 else ''} the network within limits."
+        text = f"For {fmt(peak)} MW after {p.growth_percent:g} % growth, {len(steps)} upgrade{'s' if len(steps) != 1 else ''} at {gbp(total * n / 1e6)} million bring{'s' if len(steps) == 1 else ''} the network within limits."
     else:
         text = f"The upgrades considered do not bring the network within limits at {fmt(peak)} MW. What remains: {', '.join(WORDS[x] for x in found)}. A new primary substation or feeder route is needed."
     before = [
@@ -694,7 +695,7 @@ def design(ctx: Context, p: DesignInput) -> StudyResult:
     }
     return StudyResult(
         engine=dss_engine("Sizing rules, then three-phase power flow with corrections"),
-        summary=f"{p.customers:,} homes and {fmt(p.commercial_mw)} MW of business need {fmt(peak / 1000)} MW at peak. The design has a primary substation with {units} x 24 MVA, {feeders} feeders of {fmt(s.feeder_km)} km and {n_tx} secondary transformers, for about £{fmt(capex)} million. " + ("It keeps all limits." if not found else "It does not keep all limits: " + ", ".join(WORDS[x] for x in found) + "."),
+        summary=f"{p.customers:,} homes and {fmt(p.commercial_mw)} MW of business need {fmt(peak / 1000)} MW at peak. The design has a primary substation with {units} x 24 MVA, {feeders} feeders of {fmt(s.feeder_km)} km and {n_tx} secondary transformers, for about {gbp(capex)} million. " + ("It keeps all limits." if not found else "It does not keep all limits: " + ", ".join(WORDS[x] for x in found) + "."),
         kpis=[Kpi(key="peak_mw", label="Peak demand with spare capacity", value=peak / 1000, unit="MW"), Kpi(key="capex_m", label="Build cost", value=capex, unit="£m"), Kpi(key="cost_per_home", label="Cost for each home", value=1e6 * capex / p.customers, unit="GBP"), Kpi(key="losses_mw", label="Losses at peak", value=f.losses_kw / 1000, unit="MW"), Kpi(key="feeders", label="Feeders", value=feeders)],
         tables=[Table(key="bill", title="Main equipment", columns=cols(("item", "Equipment"), ("quantity", "Quantity"), ("unit", "Unit"), ("cost_m", "Cost", "£m")), rows=bill), Table(key="demand", title="Peak demand", columns=cols(("item", "Part"), ("mw", "Peak", "MW")), rows=[{"item": "Homes", "mw": p.customers * p.admd_kw / 1000}, {"item": "Business", "mw": p.commercial_mw}, {"item": "Vehicle charging", "mw": ev_kw / 1000}, {"item": "Heat pumps", "mw": hp_kw / 1000}, {"item": "Spare capacity", "mw": peak * p.margin_percent / (100 + p.margin_percent) / 1000}])],
         charts=voltage_chart(f), checks=checks.items,

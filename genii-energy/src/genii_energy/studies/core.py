@@ -370,6 +370,11 @@ def fmt(value: float | None, digits: int = 3) -> str:
     return text.rstrip("0").rstrip(".") if "." in text else text
 
 
+def gbp(value: float | None, digits: int = 3) -> str:
+    """An amount of pounds for a sentence, with the sign before the currency."""
+    return f"−£{fmt(-value, digits)}" if value is not None and value < 0 else f"£{fmt(value, digits)}"
+
+
 def cols(*specs: tuple[Any, ...]) -> list[Column]:
     return [
         Column(key=s[0], label=s[1], unit=s[2] if len(s) > 2 else "", limit=s[3] if len(s) > 3 else None) for s in specs

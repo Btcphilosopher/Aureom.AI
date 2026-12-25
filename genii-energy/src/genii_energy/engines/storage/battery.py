@@ -27,6 +27,7 @@ from genii_energy.studies.core import (
     cols,
     engine,
     fmt,
+    gbp,
     study,
 )
 
@@ -183,7 +184,7 @@ def battery_design(ctx: Context, p: BatteryDesignInput) -> StudyResult:
         title=f"{t.label} storage design", engine=engine("genii-energy storage", "Cycle and calendar ageing, levelised cost of storage"),
         summary=f"{fmt(p.p_mw)} MW and {fmt(energy)} MWh give {fmt(hours)} hours at full power. The window from {100 * t.soc_min:.0f} to {100 * t.soc_max:.0f} % leaves {fmt(energy * window)} MWh usable, and the round trip after auxiliary load is {100 * rte_net:.0f} %. "
         + (f"The storage medium is replaced {len(r['replaced'])} time{'s' if len(r['replaced']) != 1 else ''}, first after {r['replaced'][0]} years. " if r["replaced"] else "The storage medium lasts the life of the plant. ")
-        + f"The investment is £{fmt(r['capex'] / 1e6)}m and the levelised cost of storage £{fmt(r['lcos'])}/MWh.",
+        + f"The investment is {gbp(r['capex'] / 1e6)}m and the levelised cost of storage {gbp(r['lcos'])}/MWh.",
         kpis=[Kpi(key="p_mw", label="Power", value=p.p_mw, unit="MW"), Kpi(key="e_mwh", label="Energy", value=energy, unit="MWh"), Kpi(key="hours", label="Duration", value=hours, unit="h"), Kpi(key="usable_mwh", label="Usable energy", value=energy * window, unit="MWh"), Kpi(key="rte_percent", label="Round-trip efficiency with auxiliaries", value=100 * rte_net, unit="%"), Kpi(key="capex_m", label="Investment", value=r["capex"] / 1e6, unit="£m"), Kpi(key="lcos", label="Levelised cost of storage", value=r["lcos"], unit="GBP/MWh"), Kpi(key="life_years", label="First replacement", value=r["replaced"][0] if r["replaced"] else None, unit="years"), Kpi(key="throughput_gwh", label="Energy delivered over its life", value=float(r["delivered"].sum()) / 1000, unit="GWh")],
         tables=[Table(key="design", title="Design", columns=cols(("item", "Quantity"), ("value", "Value"), ("unit", "Unit")), rows=rows)],
         charts=[Chart(key="capacity", title="Capacity over the life of the plant", x_label="Year", x=years, y_label="Capacity", y_unit="% of new", traces=[Trace(key="with", label="With replacement", values=100 * r["path"], style="step"), Trace(key="without", label="Without replacement", values=100 * path_no, style="line")], limits=[{"value": 100 * t.end_of_life_capacity, "label": "End of life"}]),
@@ -492,7 +493,7 @@ def battery_dispatch(ctx: Context, p: BatteryDispatchInput) -> StudyResult:
         )
     spread = (sell / d.sum() if d.sum() else 0) - (buy / c.sum() if c.sum() else 0)
     return StudyResult(
-        engine=eng, summary=f"Over {fmt(days)} days the {fmt(s.p_discharge_mw)} MW, {fmt(s.e_mwh)} MWh battery nets £{fmt(profit)}, or £{fmt(profit / s.p_discharge_mw / days * 365 / 1000)}k per MW and year at this rate. It makes {fmt(cycles / days)} cycles a day and buys at £{fmt(spread)}/MWh less than it sells.",
+        engine=eng, summary=f"Over {fmt(days)} days the {fmt(s.p_discharge_mw)} MW, {fmt(s.e_mwh)} MWh battery nets {gbp(profit)}, or {gbp(profit / s.p_discharge_mw / days * 365 / 1000)}k per MW and year at this rate. It makes {fmt(cycles / days)} cycles a day and buys at {gbp(spread)}/MWh less than it sells.",
         kpis=[Kpi(key="net_gbp", label="Net income", value=profit, unit="GBP"), Kpi(key="net_per_mw_year", label="Net income per MW and year", value=profit / s.p_discharge_mw / days * 365, unit="GBP/MW/year"), Kpi(key="cycles_per_day", label="Cycles a day", value=cycles / days, unit="cycles/day"), Kpi(key="energy_mwh", label="Energy sold", value=float(d.sum()), unit="MWh"), Kpi(key="spread", label="Price difference earned", value=spread, unit="GBP/MWh"), Kpi(key="losses_mwh", label="Losses", value=float(c.sum() - d.sum()), unit="MWh"), Kpi(key="wear", label="Wear charged for each MWh", value=wear, unit="GBP/MWh")],
         tables=[Table(key="income", title="Income", columns=cols(("item", "Item"), ("gbp", "Amount", "GBP")), rows=rows)], charts=charts, checks=checks.items,
         assumptions=[*assumptions, "Prices are known in advance, which gives an upper bound on the income", "Service capacity is paid for availability; calls on it are left out", f"Wear of £{wear:.1f}/MWh from the replacement cost and cycle life"],
@@ -689,7 +690,7 @@ def applications(ctx: Context, p: ApplicationInput) -> StudyResult:
             text = f"Keeping {fmt(p.load_mw)} MW of peak demand under {fmt(limit)} MW needs {fmt(power)} MW and {fmt(energy)} MWh. The demand is over the limit in {hours_over} hours of the year."
     capex = (power * t.capex_gbp_per_kw + energy * t.capex_gbp_per_kwh) / 1000
     return StudyResult(
-        title={"peak_shaving": "Peak shaving", "smoothing": "Smoothing of renewable output", "congestion_relief": "Congestion relief", "backup": "Backup power"}[p.application], engine=engine("genii-energy storage", "Sizing over hourly synthetic series"), summary=text + f" The investment is about £{fmt(capex)}m.",
+        title={"peak_shaving": "Peak shaving", "smoothing": "Smoothing of renewable output", "congestion_relief": "Congestion relief", "backup": "Backup power"}[p.application], engine=engine("genii-energy storage", "Sizing over hourly synthetic series"), summary=text + f" The investment is about {gbp(capex)}m.",
         kpis=[Kpi(key="p_mw", label="Power", value=power, unit="MW"), Kpi(key="e_mwh", label="Installed energy", value=energy, unit="MWh"), Kpi(key="hours", label="Duration", value=energy / power if power else None, unit="h"), Kpi(key="capex_m", label="Investment", value=capex, unit="£m")],
         charts=charts, checks=checks.items, assumptions=[*assumptions, f"Lithium-ion: {t.source}"],
     )  # fmt: skip
@@ -741,7 +742,7 @@ def compare_technologies(ctx: Context, p: CompareInput) -> StudyResult:
         lines[k] = vals
     best = rows[0]
     return StudyResult(
-        engine=engine("genii-energy storage", "Levelised cost of storage"), summary=f"For {fmt(p.p_mw)} MW over {fmt(p.hours)} hours, {best['technology'].lower()} costs least at £{fmt(best['lcos'])}/MWh delivered. Next is {rows[1]['technology'].lower()} at £{fmt(rows[1]['lcos'])}/MWh.",
+        engine=engine("genii-energy storage", "Levelised cost of storage"), summary=f"For {fmt(p.p_mw)} MW over {fmt(p.hours)} hours, {best['technology'].lower()} costs least at {gbp(best['lcos'])}/MWh delivered. Next is {rows[1]['technology'].lower()} at {gbp(rows[1]['lcos'])}/MWh.",
         kpis=[Kpi(key="best", label="Lowest cost", value=best["technology"]), Kpi(key="lcos", label="Levelised cost of storage", value=best["lcos"], unit="GBP/MWh")],
         tables=[Table(key="technologies", title="Technologies for the same delivered energy", columns=cols(("technology", "Technology"), ("lcos", "Levelised cost", "GBP/MWh"), ("capex_m", "Investment", "£m"), ("installed_mwh", "Installed energy", "MWh"), ("rte_percent", "Round trip", "%"), ("life_years", "Life", "years"), ("replacements", "Replacements")), rows=rows)],
         charts=[Chart(key="lcos", title="Levelised cost by technology", x_label="Technology", x=[r["technology"] for r in rows], y_label="Levelised cost", y_unit="GBP/MWh", traces=[Trace(key="lcos", label="Levelised cost of storage", values=[r["lcos"] for r in rows], style="bar")]),

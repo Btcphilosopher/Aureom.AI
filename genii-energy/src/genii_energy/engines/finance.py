@@ -21,18 +21,19 @@ def npv(rate: float, flows: Sequence[float]) -> float:
 
 
 def irr(flows: Sequence[float]) -> float | None:
-    """The discount rate that makes the present value zero, or None when there is no single one between -99 % and 1000 %."""
+    """The discount rate that makes the present value zero, between -95 % and 1000 %.
+
+    A cost at the end of life, such as decommissioning, can add a second root. The one that counts for an investment is where
+    the present value falls through zero as the rate rises. None when there is no such root or more than one.
+    """
     f = [float(x) for x in flows]
     signs = [math.copysign(1, x) for x in f if abs(x) > 1e-9]
     if not signs or min(signs) > 0 or max(signs) < 0:
         return None
     grid = np.concatenate([np.linspace(-0.95, 0.5, 60), np.linspace(0.55, 10, 40)])
     values = [npv(r, f) for r in grid]
-    roots = [
-        brentq(lambda r: npv(r, f), a, b)
-        for a, b, va, vb in zip(grid[:-1], grid[1:], values[:-1], values[1:], strict=True)
-        if va * vb < 0
-    ]
+    steps = zip(grid[:-1], grid[1:], values[:-1], values[1:], strict=True)
+    roots = [brentq(lambda r: npv(r, f), a, b) for a, b, va, vb in steps if va > 0 >= vb]
     return float(roots[0]) if len(roots) == 1 else None
 
 
