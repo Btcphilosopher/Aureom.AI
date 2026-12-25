@@ -68,7 +68,7 @@ export function problems(schema: Schema, values: Values, skip: string[] = []): R
   const out: Record<string, string> = {}
   for (const [k, raw] of Object.entries(schema.properties ?? {})) {
     if (skip.includes(k)) continue
-    const said = problem(plain(raw, schema), values[k], (schema.required ?? []).includes(k) || raw.default !== null)
+    const said = problem(plain(raw, schema), values[k], (schema.required ?? []).includes(k) || (raw.default !== undefined && raw.default !== null))
     if (said) out[k] = said
   }
   return out

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 
@@ -310,7 +310,7 @@ def voltage_stability(ctx: Context, p: VoltageStabilityInput) -> StudyResult:
 
 class HostingInput(StudyInput):
     bus: str | None = P(None, "Busbar (every busbar when empty)")
-    kind: str = P("generation", "What is connected: generation or demand", pattern="^(generation|demand)$")
+    kind: Literal["generation", "demand"] = P("generation", "What is connected")
     load_percent: float = Q(40.0, "%", "Demand at the time, share of peak", ge=0, le=200)
     wind_percent: float = Q(80.0, "%", "Wind output at the time", ge=0, le=100)
     solar_percent: float = Q(0.0, "%", "Solar output at the time", ge=0, le=100)

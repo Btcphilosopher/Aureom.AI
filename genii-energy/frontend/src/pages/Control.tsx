@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Play } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { api, query } from '../lib/api'
-import { localTime, minutes, modelTime, num, unit, words } from '../lib/format'
+import { api, query, useRuns } from '../lib/api'
+import { ago, localTime, minutes, modelTime, num, unit, words } from '../lib/format'
 import { about, atFrame, fromResult, useSimulation } from '../lib/readings'
 import type { ChartData, Component, Frames, Measured, Simulation } from '../lib/types'
 import { Chart, Spark } from '../parts/Chart'
@@ -25,18 +25,21 @@ export function ControlPage() {
 const Head = ({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) => <header className="page-head"><div><h1>Energy Control Centre</h1><p>Observation only. GENII Energy has no connection to any control system.</p></div><Segments label="Kind of values" value={mode} onChange={setMode} options={MODES} /></header>
 
 function Gauge({ label, value, unit: u, values, i, note, tone, to }: { label: string; value: number | string | null | undefined; unit?: string; values?: (number | null)[]; i?: number; note?: ReactNode; tone?: 'warning' | 'critical'; to?: string }) {
-  const body = <><span className="tile-label">{label}</span><span className="value big">{num(value)}{u && value !== null && value !== undefined && <small>{unit(u)}</small>}</span>{note && <span className="tile-note">{note}</span>}{values && <Spark values={values} cursor={i} label={`${label} over the period`} />}</>
+  const body = <><span className="tile-label">{label}</span><span className="value big">{num(value, 3)}{u && value !== null && value !== undefined && <small>{unit(u)}</small>}</span>{note && <span className="tile-note">{note}</span>}{values && <Spark values={values} cursor={i} label={`${label} over the period`} />}</>
   return to ? <Link className={`tile gauge ${tone ?? ''}`} to={to}>{body}</Link> : <div className={`tile gauge ${tone ?? ''}`}>{body}</div>
 }
 
+const short = (t: string) => { const s = t.split('. ')[0]; return s.length > 90 ? `${s.slice(0, 88)}…` : s }
 const SETUP = [
   { study: 'generation.dispatch', title: 'Dispatch of a day', gives: 'generation, storage, prices, carbon, flows' }, { study: 'grid.power_flow', title: 'Power flow', gives: 'voltages and loading' },
   { study: 'balance.frequency_response', title: 'Frequency response', gives: 'frequency after the largest loss' }, { study: 'demand.forecast', title: 'Demand forecast', gives: 'the next 48 hours' },
 ]
 
 function Simulated() {
-  const { opened, chosen } = useDesk()
-  const sim = useSimulation()
+  const { opened, chosen, modelId } = useDesk()
+  const [pick, setPick] = useState('')
+  const sim = useSimulation(pick)
+  const others = (useRuns({ model_id: modelId, limit: 100 }).data ?? []).filter((r) => ['generation.dispatch', 'balance.scenario'].includes(r.study) && r.state === 'done' && r.status === 'ok')
   const s = sim.data
   const f = s?.frames ?? null
   const frame = useFrame(f?.index.length ?? 0)
@@ -52,11 +55,11 @@ function Simulated() {
   const i = frame.i
   return (
     <>
-      {f ? <ModeLine mode="simulation">{s.source}, {modelTime(f.index[i])}. {s.synthetic && 'The system is synthetic and represents no real network. '}</ModeLine> : <ModeLine mode="simulation">Nothing has been calculated for this model yet.</ModeLine>}
+      <div className="mode-row">{f ? <ModeLine mode="simulation">{s.source}, {modelTime(f.index[i])}. {s.synthetic && 'The system is synthetic and represents no real network. '}</ModeLine> : <ModeLine mode="simulation">Nothing has been calculated for this model yet.</ModeLine>}{others.length > 1 && <label className="inline-field">Result<select value={pick} onChange={(e) => setPick(e.target.value)}><option value="">Newest dispatch</option>{others.map((r) => <option key={r.id} value={r.id}>{r.title}: {short(r.summary)}, {ago(r.created_at)}</option>)}</select></label>}</div>
       {s.stale && <Note tone="warning" action={may && <Button busy={start.isPending} onClick={() => run(SETUP.slice(0, 2))}>Calculate again</Button>}>The dispatch belongs to version {s.run?.version} of the model, which is now at version {opened!.version.number}.</Note>}
       {need.length > 0 && <Note action={may && <Button kind={f ? 'plain' : 'primary'} icon={<Play size={15} />} busy={start.isPending} disabled={!Object.keys(all).length} onClick={() => run(need)}>{need.length === 1 ? `Run the ${need[0].title.toLowerCase()}` : `Run ${need.length} studies`}</Button>}>{f ? 'Not calculated yet: ' : 'The Control Centre shows results of studies. To fill it, run: '}{need.map((n) => `${n.title.toLowerCase()} (${n.gives})`).join('; ')}.</Note>}
       <Gauges s={s} f={f} i={i} />
-      <div className="control">
+      <div className="control-room">
         <div className="control-map"><SystemMap overlay={reading ?? undefined} height={500} />{f && <Clock index={f.index} frame={frame} />}</div>
         {chosen ? <Inspector key={chosen} readings={about(chosen, reading)} /> : <Side s={s} f={f} i={i} />}
       </div>

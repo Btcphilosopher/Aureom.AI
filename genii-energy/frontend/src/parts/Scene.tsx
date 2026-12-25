@@ -119,11 +119,12 @@ export default function Scene({ reading, height = 620 }: { reading: Reading | nu
     scene.background = new THREE.Color('#0c1727')
     scene.fog = new THREE.Fog('#0c1727', 160, 420)
     const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 900)
-    camera.position.set(0, 74, 104)
+    camera.position.set(0, 80, 112)
     const renderer = new THREE.WebGLRenderer({ antialias: true })
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio))
     host.appendChild(renderer.domElement)
     const orbit = new OrbitControls(camera, renderer.domElement)
+    orbit.target.set(0, 0, 8)
     orbit.maxPolarAngle = 1.45
     orbit.minDistance = 14
     orbit.maxDistance = 260
@@ -223,7 +224,7 @@ export default function Scene({ reading, height = 620 }: { reading: Reading | nu
     let phase = 0
     const v = new THREE.Vector3()
     renderer.setAnimationLoop((t) => {
-      const dt = still ? 0 : Math.min(0.1, (t - last) / 1000)
+      const dt = still ? 0 : Math.min(0.1, Math.max(0, (t - last) / 1000))
       last = t
       phase += dt
       const r = now.current

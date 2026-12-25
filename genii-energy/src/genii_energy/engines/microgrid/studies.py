@@ -251,7 +251,7 @@ def simulate(ctx: Context, p: SimulateInput) -> StudyResult:
     used_res = float((f["solar"] + f["wind"]).sum())
     own = 100 * (1 - min(float(f["import"].sum()) / max(total - unserved, 1e-9), 1)) if total else 0
     names = {"import": "Grid import", "solar": "Solar", "wind": "Wind", **{u.key: u.label for u in plant.units}, "discharge": "Battery discharge"}
-    iso = [str(np.datetime64(f"{YEAR}-01-01T00") + np.timedelta64(first + k, "h")) for k in range(p.hours)]
+    iso = [f"{np.datetime64(f'{YEAR}-01-01T00:00') + np.timedelta64(first + k, 'h')}Z" for k in range(p.hours)]
     kpis = [Kpi(key="unserved_mwh", label="Demand not served", value=unserved, unit="MWh", tone="critical" if dark > 1e-6 else "warning" if unserved > 1e-6 else "good"), Kpi(key="own_percent", label="Supplied by the site", value=own, unit="%"), Kpi(key="cost_gbp", label="Operating cost", value=cost_energy, unit="GBP"), Kpi(key="saving_gbp", label="Saving against grid only", value=only - cost_energy, unit="GBP"), Kpi(key="survival_percent", label="Hours of the year from which critical load survives", value=share_ok, unit="%", note=f"for {length if not off_grid else 24} hours"), Kpi(key="emissions_t", label="Emissions", value=grid_t + sum(emissions.values()), unit="tCO2e"), Kpi(key="curtailed_mwh", label="Curtailed", value=float(f["available"].sum()) - used_res, unit="MWh")]
     sources = [{"source": names[k], "energy": float(f[k].sum()), "peak": float(f[k].max()), "share": 100 * float(f[k].sum()) / max(sum(float(f[j].sum()) for j in names), 1e-9)} for k in names if f[k].max() > 1e-6]
     charts = [

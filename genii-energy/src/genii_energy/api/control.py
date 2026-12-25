@@ -83,9 +83,9 @@ def frames(system: EnergySystem, r: StudyResult) -> dict[str, Any]:
 
 @router.get("/simulation")
 def simulation(repo: Reader, model_id: str, run_id: str | None = None) -> dict[str, Any]:
-    """The newest dispatch of the model, or a chosen one. Empty until one has run."""
+    """The newest plain dispatch of the model, or a chosen result. Empty until one has run."""
     model = repo.get(t.EnergyModel, model_id)
-    run = repo.get(t.StudyRun, run_id) if run_id else latest(repo, model_id, *DISPATCHES)
+    run = repo.get(t.StudyRun, run_id) if run_id else latest(repo, model_id, "generation.dispatch") or latest(repo, model_id, *DISPATCHES)
     events = [shapes.row(x) for x in repo.find(t.OperationalEvent, t.OperationalEvent.model_id == model_id, order=t.OperationalEvent.at.desc(), limit=12)]
     out: dict[str, Any] = {"mode": "simulation", "model": shapes.model(model), "synthetic": model.synthetic, "events": events, "run": None, "frames": None, "network": None, "frequency": None, "forecast": None}
     if flow := latest(repo, model_id, "grid.power_flow"):

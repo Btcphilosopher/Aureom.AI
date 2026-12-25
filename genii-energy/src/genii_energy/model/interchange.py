@@ -21,6 +21,9 @@ def from_json(text: str) -> EnergySystem:
         raise ModelError(f"This is not a GENII ENERGY model file: {e}") from None
 
 
+COLUMNS = {"bus": 13, "gen": 8, "branch": 11}  # The fewest a row of each table must have.
+
+
 def _matrix(text: str, name: str) -> list[list[float]]:
     m = re.search(rf"mpc\.{name}\s*=\s*\[(.*?)\]\s*;", text, re.S)
     if not m:
@@ -33,6 +36,8 @@ def _matrix(text: str, name: str) -> list[list[float]]:
                 rows.append([float(v) for v in values])
             except ValueError:
                 raise ModelError(f"mpc.{name} holds something that is not a number: '{raw.strip()[:60]}'") from None
+            if len(values) < COLUMNS[name]:
+                raise ModelError(f"Row {len(rows)} of mpc.{name} is incomplete: it has {len(values)} of at least {COLUMNS[name]} columns")
     return rows
 
 
@@ -50,15 +55,20 @@ def from_matpower(text: str, name: str = "Imported network", frequency_hz: float
     for b in buses:
         n = int(b[0])
         kv[n] = b[9] if b[9] > 0 else 132.0
+        high, low = b[11] if b[11] > 0 else 1.1, b[12] if b[12] > 0 else 0.9
+        assumed = {} if b[9] > 0 else dict(note)
+        if low >= high:  # Some files fix the voltage of a generator through its limits.
+            high, low = 1.1, 0.9
+            assumed |= dict.fromkeys(("v_max_pu", "v_min_pu"), "The file gives no range between the limits, so 0.9 to 1.1 was taken")
         c.append(
             Bus(
                 id=f"bus-{n}",
                 name=f"Bus {n}",
                 v_nom_kv=kv[n],
-                v_max_pu=b[11] if b[11] > 0 else 1.1,
-                v_min_pu=b[12] if b[12] > 0 else 0.9,
+                v_max_pu=high,
+                v_min_pu=low,
                 provenance=prov,
-                assumed={} if b[9] > 0 else note,
+                assumed=assumed,
             )
         )
         if b[2] or b[3]:
@@ -114,7 +124,7 @@ def from_matpower(text: str, name: str = "Imported network", frequency_hz: float
             raise ModelError(f"Branch {k} is a phase shifter, which this model cannot represent")
         limit = rate if rate > 0 else 9999.0
         why = {} if rate > 0 else {"max_i_ka": "The file gives no rating, so loading has no meaning"}
-        if ratio == 0 and kv[f] == kv[t]:
+        if ratio in (0, 1) and kv[f] == kv[t]:  # Some programs write a ratio of 1 for a line.
             zb = kv[f] ** 2 / base
             c.append(
                 Line(
@@ -132,14 +142,18 @@ def from_matpower(text: str, name: str = "Imported network", frequency_hz: float
                 )
             )
         else:
-            if b:
-                raise ModelError(f"Branch {k} is a transformer with line charging, which this model cannot represent")
             a = ratio or 1.0
+            for n, q in ((f, b * base / 2 / a**2), (t, b * base / 2)) if b else ():  # The charging of the branch stands beside it, half at each end.
+                c.append(Shunt(id=f"charging-{k}-{n}", name=f"Charging of branch {k} at {n}", bus=f"bus-{n}", q_mvar=q, provenance=prov))
             hv_first = kv[f] >= kv[t]
             step = 100 * abs((a if hv_first else 1 / a) - 1)
             z = math.hypot(r, x) * (1.0 if hv_first else a**2)
             rr = r * (1.0 if hv_first else a**2)
             sn = limit if rate > 0 else base
+            size = {} if rate > 0 else {"sn_mva": "The file gives no rating; the base power was taken"}
+            if 100 * z * sn / base > 40:  # Ratings such as 9900 MVA stand for "no limit".
+                sn = 0.12 * base / z
+                size = {"sn_mva": f"The file's rating of {limit:g} MVA does not fit the impedance. The size that gives 12 % was taken"}
             c.append(
                 Transformer(
                     id=f"trafo-{k}",
@@ -154,6 +168,7 @@ def from_matpower(text: str, name: str = "Imported network", frequency_hz: float
                     regulates_lv=False,
                     vector_group="YNyn0",
                     provenance=prov,
+                    assumed=size,
                 )
             )
     return EnergySystem(name=name, frequency_hz=frequency_hz, base_mva=base, components={x.id: x for x in c})

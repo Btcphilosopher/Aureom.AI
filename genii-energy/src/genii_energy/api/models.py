@@ -128,13 +128,17 @@ def import_model(repo: Editor, file: Annotated[UploadFile, File()], name: Annota
     except UnicodeDecodeError:
         raise refuse(422, "file", "The file is not text in UTF-8") from None
     title = name or (file.filename or "Imported network").rsplit(".", 1)[0]
-    if "mpc." in text:
-        system = interchange.from_matpower(text, title)
-    elif text.lstrip().startswith("{"):
-        system = interchange.from_json(text)
-        system = system.model_copy(update={"name": name or system.name})
-    else:
-        raise refuse(422, "file", "Known formats are GENII JSON and MATPOWER cases (.m)")
+    try:
+        if "mpc." in text:
+            system = interchange.from_matpower(text, title)
+        elif text.lstrip().startswith("{"):
+            system = interchange.from_json(text)
+            system = system.model_copy(update={"name": name or system.name})
+        else:
+            raise refuse(422, "file", "Known formats are GENII JSON and MATPOWER cases (.m)")
+    except ValidationError as e:
+        first = e.errors()[0]
+        raise refuse(422, "file", f"The file describes something this model cannot hold: {'.'.join(map(str, first['loc'])) or 'network'}: {first['msg']}") from None
     model = repo.create_model(system, title if name else "", None, f"Imported from {file.filename}")
     return opened(repo, model)
 

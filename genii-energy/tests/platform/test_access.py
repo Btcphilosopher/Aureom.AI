@@ -163,7 +163,7 @@ def test_organisations_cannot_see_each_other(admin, app, join, model_id):
     ids = {"model_id": model_id, "run_id": run, "report_id": report, "conversation_id": talk, "scenario_id": scenario, "document_id": document, "series_id": made, "user_id": "0" * 32, "record_id": "0" * 32, "demo_id": "0" * 32}
     bodies = {
         "operations": {"base_version": 1, "operations": [{"op": "remove", "id": "x"}]}, "restore": {"version": 1}, "reviews": {"version": 1, "level": "validated", "decision": "approved", "comment": "x"},
-        "maintenance": {"component_id": "x", "kind": "service", "description": "x"}, "{record_id}": {"state": "done"}, "messages": {"text": "hello"}, "{user_id}": {"role": "viewer"},
+        "maintenance": {"component_id": "x", "kind": "service", "description": "x"}, "{record_id}": {"state": "done"}, "messages": {"text": "hello"}, "draft": {"kind": "bus", "values": {}}, "{user_id}": {"role": "viewer"},
     }  # fmt: skip
     checked = 0
     for path, methods in app.openapi()["paths"].items():

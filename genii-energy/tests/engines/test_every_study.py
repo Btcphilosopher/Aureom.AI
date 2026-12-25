@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 
 import pytest
 
@@ -15,6 +16,10 @@ from genii_energy.studies.core import StudyResult, load_engines, run_study
 from genii_energy.templates import template
 
 STUDIES = load_engines()
+
+
+DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+WHEN = re.compile(r"\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|\+00:00)?)?$")
 
 
 def numbers(x):
@@ -45,6 +50,7 @@ def test_defaults(key, region):
     assert all(math.isfinite(x) for x in numbers(json.loads(body))), "no number is infinite or undefined"
     for chart in r.charts:
         assert chart.y_label and all(len(t.values) == len(chart.x) for t in chart.traces), chart.title
+        assert all(WHEN.match(x) for x in chart.x if isinstance(x, str) and DAY.match(x)), f"{chart.title}: {chart.x[0]} is no complete time"
     for table in r.tables:
         assert {c.key for c in table.columns} <= {k for row in table.rows for k in row} | ({c.key for c in table.columns} if not table.rows else set()), table.title
     assert examine(r, system).usable

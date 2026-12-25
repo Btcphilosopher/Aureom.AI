@@ -101,7 +101,7 @@ function Plot({ data, traces, paint, width, height, kind, cursor, onPick }: Draw
   const [low, high] = useMemo(() => extent(data, traces), [data, traces])
   const steps = ticks(low, high, Math.max(2, Math.floor(height / 52)))
   const left = Math.max(34, Math.max(...steps.map((t) => num(t).length)) * 6.6 + 12)
-  const [right, top, bottom] = [12, 10, 26]
+  const [right, top, bottom] = [12, 10, kind === 'number' ? 42 : 26]
   const [w, h] = [width - left - right, height - top - bottom]
   const y = (v: number) => top + h - ((v - low) / (high - low)) * h
   const xs = useMemo(() => (kind === 'time' ? data.x.map((v) => new Date(v).getTime()) : kind === 'number' ? (data.x as number[]) : data.x.map((_, i) => i)), [data.x, kind])
@@ -146,13 +146,14 @@ function Plot({ data, traces, paint, width, height, kind, cursor, onPick }: Draw
         onPointerMove={(e) => setOver(nearest(e.clientX - e.currentTarget.getBoundingClientRect().left))} onPointerLeave={() => setOver(null)} onClick={() => active !== null && onPick?.(active)} style={onPick ? { cursor: 'pointer' } : undefined}>
         <defs><clipPath id={clip}><rect x={left} y={top - 2} width={w} height={h + 4} /></clipPath></defs>
         {steps.map((t) => <g key={t}><line x1={left} x2={left + w} y1={y(t)} y2={y(t)} className={t === 0 ? 'zero' : 'rule'} /><text x={left - 8} y={y(t) + 4} textAnchor="end">{num(t)}</text></g>)}
-        {marks.map((v) => { const px = x(v); return <text key={v} x={px} y={height - 8} textAnchor={px < left + 20 ? 'start' : px > left + w - 20 ? 'end' : 'middle'}>{label(v)}</text> })}
+        {marks.map((v) => { const px = x(v); return <text key={v} x={px} y={top + h + 18} textAnchor={px < left + 20 ? 'start' : px > left + w - 20 ? 'end' : 'middle'}>{label(v)}</text> })}
+        {kind === 'number' && <text x={left + w / 2} y={height - 4} textAnchor="middle" className="axis">{data.x_unit ? `${data.x_label}, ${unit(data.x_unit)}` : data.x_label}</text>}
         <g clipPath={`url(#${clip})`}>
           {lowBand && highBand && <path d={band(lowBand.values, highBand.values, at, y)} fill={paint.get(lowBand.key)} opacity={0.22} />}
-          {piled.map((t) => { const p = pile.get(t.key)!; return <path key={t.key} d={band(p.map((v) => v[0]), p.map((v) => v[1]), at, y)} fill={paint.get(t.key)} stroke={SURFACE} strokeWidth={1.5} strokeLinejoin="round" /> })}
+          {piled.flatMap((t) => { const p = pile.get(t.key)!; return [p.up, p.down].map((s, k) => (s.some((v) => v[0] !== v[1]) ? <g key={t.key + k}><path d={band(s.map((v) => v[0]), s.map((v) => v[1]), at, y)} fill={paint.get(t.key)} /><path d={path(s.map((v) => v[1]), at, y, w, false)} fill="none" stroke={SURFACE} strokeWidth={1.5} strokeLinejoin="round" /></g> : null)) })}
           {bars.map((t, s) => t.values.map((v, i) => {
             if (v === null || !Number.isFinite(v)) return null
-            const [from, to] = t.stack ? barPile.get(t.key)![i] : [0, v]
+            const [from, to] = t.stack ? barPile.get(t.key)![v < 0 ? 'down' : 'up'][i] : [0, v]
             const px = at(i) - (slots * each + (slots - 1) * 2) / 2 + (t.stack ? 0 : s * (each + 2))
             return <path key={`${t.key}${i}`} d={bar(px, y(from), each, y(to), each > 5 && (!t.stack || s === bars.length - 1))} fill={paint.get(t.key)} opacity={active === null || active === i ? 1 : 0.55} stroke={t.stack ? SURFACE : undefined} strokeWidth={t.stack ? 1 : undefined} />
           }))}

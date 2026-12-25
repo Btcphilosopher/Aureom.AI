@@ -39,10 +39,8 @@ function System({ run }: { run: string | null }) {
   return (
     <>
       <Note>{s.note}</Note>
-      <div className="split">
         <Panel title="Installation"><dl className="pairs"><div><dt>Version</dt><dd>{s.version}</dd></div><div><dt>Environment</dt><dd>{words(s.environment)}</dd></div><div><dt>Database</dt><dd>{s.database}</dd></div><div><dt>Announcements</dt><dd>{s.redis ? 'Redis' : 'Database'}</dd></div><div><dt>Language layer</dt><dd>{s.language_model ? `Claude (${s.language_model}), rules as fallback` : 'Rules, without a language model'}</dd></div><div><dt>Work in the last day</dt><dd>{Object.entries(s.jobs_today).map(([k, v]) => `${v} ${k}`).join(', ') || 'none'}</dd></div>{s.oldest_waiting_seconds !== null && s.oldest_waiting_seconds > 30 && <div><dt>Longest wait</dt><dd>{s.oldest_waiting_seconds} s. Start another worker</dd></div>}</dl><p><a href="/api/docs" target="_blank" rel="noreferrer">API documentation</a></p></Panel>
-        <Panel title="Agents">{agents.data?.map((a) => <details key={a.key} className="fold"><summary>{a.title}<span className="count">{a.studies.length}</span></summary><div><p>{a.mission}.</p>{a.studies.map((x) => <button key={x} type="button" className="link" onClick={() => void go(`${pathOf(x)}?study=${x}`)}>{words(x.split('.')[1])}</button>)}</div></details>)}</Panel>
-      </div>
+        <Panel title="Agents" className="agents">{agents.data?.map((a) => <details key={a.key} className="fold"><summary>{a.title}<span className="count">{a.studies.length}</span></summary><div><p>{a.mission}.</p>{a.studies.map((x) => <button key={x} type="button" className="link" onClick={() => void go(`${pathOf(x)}?study=${x}`)}>{words(x.split('.')[1])}</button>)}</div></details>)}</Panel>
       <Panel title="Engine validation" side={may && <Button icon={<ShieldCheck size={15} />} busy={start.isPending} onClick={() => start.mutate({ study: 'system.benchmarks' })}>Run the benchmarks</Button>}><p className="muted">Compares the engines of this installation with published cases, closed-form solutions and a second solver.</p></Panel>
       {bench && <ResultOf id={bench} />}
     </>

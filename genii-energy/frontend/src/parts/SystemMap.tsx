@@ -25,6 +25,7 @@ const STYLE: StyleSpecification = {
     land: { type: 'geojson', data: '/basemap.json', attribution: 'Coasts and borders: Natural Earth' },
     lines: { type: 'geojson', data: EMPTY, promoteId: 'id' },
     points: { type: 'geojson', data: EMPTY, promoteId: 'id' },
+    leaders: { type: 'geojson', data: EMPTY },
   },
   layers: [
     { id: 'sea', type: 'background', paint: { 'background-color': '#0c1727' } },
@@ -36,8 +37,10 @@ const STYLE: StyleSpecification = {
     { id: 'line-hit', type: 'line', source: 'lines', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 16 } },
     { id: 'flow', type: 'symbol', source: 'lines', filter: ['get', 'flowing'], layout: { 'symbol-placement': 'line', 'symbol-spacing': 90, 'icon-image': 'arrow', 'icon-size': 0.5, 'icon-allow-overlap': true } },
     { id: 'line-text', type: 'symbol', source: 'lines', minzoom: 6, filter: ['!=', ['get', 'text'], ''], layout: { 'symbol-placement': 'line-center', 'text-field': ['get', 'text'], 'text-font': FONT, 'text-size': 12, 'text-offset': [0, -0.9] }, paint: { 'text-color': '#e9eff7', 'text-halo-color': '#0c1727', 'text-halo-width': 1.6 } },
+    { id: 'leader', type: 'line', source: 'leaders', paint: { 'line-color': '#8b9db4', 'line-width': 1 } },
+    { id: 'leader-end', type: 'circle', source: 'leaders', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 2.2, 'circle-color': '#8b9db4' } },
     { id: 'point-on', type: 'circle', source: 'points', filter: ['==', ['get', 'id'], ''], paint: { 'circle-radius': 22, 'circle-color': '#63c7d9', 'circle-opacity': 0.3, 'circle-translate': [0, 0] } },
-    { id: 'point', type: 'symbol', source: 'points', layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 4, 0.32, 7, 0.5, 10, 0.62], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-offset': ['get', 'offset'], 'symbol-sort-key': ['get', 'rank'] }, paint: { 'icon-opacity': ['get', 'opacity'] } },
+    { id: 'point', type: 'symbol', source: 'points', layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 4, 0.32, 7, 0.5, 10, 0.62], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['get', 'rank'] }, paint: { 'icon-opacity': ['get', 'opacity'] } },
     { id: 'point-text', type: 'symbol', source: 'points', minzoom: 6.4, layout: { 'text-field': ['get', 'text'], 'text-font': FONT, 'text-size': 12, 'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 1.6, 'text-justify': 'auto', 'text-optional': true, 'symbol-sort-key': ['get', 'rank'] }, paint: { 'text-color': '#e9eff7', 'text-halo-color': '#0c1727', 'text-halo-width': 1.6 } },
   ],
 }
@@ -75,6 +78,36 @@ function arrow(): ImageData {
   return g.getImageData(0, 0, 32, 32)
 }
 
+/** Symbols that would cover each other step aside at this zoom, with a thin line back to where they stand. */
+function settle(m: MapLibre, data: FeatureCollection) {
+  const z = m.getZoom()
+  const gap = 66 * (z < 7 ? 0.32 + ((Math.max(z, 4) - 4) / 3) * 0.18 : 0.5 + ((Math.min(z, 10) - 7) / 3) * 0.12)
+  const true_ = data.features.map((f) => m.project((f.geometry as Point).coordinates as [number, number]))
+  const at = true_.map((p, i) => ({ x: p.x + Math.cos(i * 2.4) * 0.5, y: p.y + Math.sin(i * 2.4) * 0.5 }))
+  if (at.length <= 600) for (let k = 0; k < 90; k++) {
+    let still = true
+    for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) {
+      const [dx, dy] = [at[j].x - at[i].x, at[j].y - at[i].y]
+      const d = Math.hypot(dx, dy) || 0.01
+      if (d >= gap) continue
+      still = false
+      const push = (gap - d) / 2 / d
+      at[i].x -= dx * push; at[i].y -= dy * push; at[j].x += dx * push; at[j].y += dy * push
+    }
+    if (still) break
+  }
+  const leaders: Feature[] = []
+  const features = data.features.map((f, i) => {
+    if (Math.hypot(at[i].x - true_[i].x, at[i].y - true_[i].y) < 4) return f
+    const to = m.unproject([at[i].x, at[i].y])
+    const from = (f.geometry as Point).coordinates
+    leaders.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [from, [to.lng, to.lat]] } }, { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: from } })
+    return { ...f, geometry: { type: 'Point' as const, coordinates: [to.lng, to.lat] } }
+  })
+  void m.getSource<GeoJSONSource>('points')!.setData({ type: 'FeatureCollection', features })
+  void m.getSource<GeoJSONSource>('leaders')!.setData({ type: 'FeatureCollection', features: leaders })
+}
+
 interface Props { overlay?: Overlay; height?: number | string; onPlace?: (at: { lon: number; lat: number }) => void; onMove?: (id: string, at: { lon: number; lat: number }) => void; start?: Layer[] }
 
 export function SystemMap({ overlay, height = '100%', onPlace, onMove, start }: Props) {
@@ -84,6 +117,7 @@ export function SystemMap({ overlay, height = '100%', onPlace, onMove, start }: 
   const [ready, setReady] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<MapLibre | null>(null)
+  const points = useRef<FeatureCollection | null>(null)
   const calls = useRef({ onPlace, onMove, choose })
   calls.current = { onPlace, onMove, choose }
   const version = opened?.version.number
@@ -96,7 +130,7 @@ export function SystemMap({ overlay, height = '100%', onPlace, onMove, start }: 
     if (!box.current) return
     const m = new MapLibre({ container: box.current, style: STYLE, center: [-2.5, 54.5], zoom: 4.6, minZoom: 2, maxZoom: 13, dragRotate: false, pitchWithRotate: false, attributionControl: { compact: true } })
     m.touchZoomRotate.disableRotation()
-    m.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+    m.addControl(new NavigationControl({ showCompass: false }), 'bottom-right')
     m.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-right')
     m.on('load', () => {
       for (const k of Object.keys(RING)) m.addImage(k, badge(k), { pixelRatio: 1 })
@@ -110,6 +144,7 @@ export function SystemMap({ overlay, height = '100%', onPlace, onMove, start }: 
       else calls.current.choose(best ? String(best.properties.id) : null)
     }
     m.on('click', pick)
+    m.on('zoomend', () => { if (points.current) settle(m, points.current) })
     for (const l of ['point', 'line-hit']) {
       m.on('mouseenter', l, () => (m.getCanvas().style.cursor = 'pointer'))
       m.on('mouseleave', l, () => (m.getCanvas().style.cursor = ''))
@@ -147,7 +182,8 @@ export function SystemMap({ overlay, height = '100%', onPlace, onMove, start }: 
   useEffect(() => {
     if (!ready || !drawn || !map.current) return
     void map.current.getSource<GeoJSONSource>('lines')!.setData(drawn.lines)
-    void map.current.getSource<GeoJSONSource>('points')!.setData(drawn.points)
+    points.current = drawn.points
+    settle(map.current, drawn.points)
     if (fitted.current !== modelId && drawn.points.features.length) {
       fitted.current = modelId
       fit()
@@ -184,7 +220,6 @@ const RANK: Partial<Record<Layer, number>> = { substation: 0, demand: 3, industr
 function dress(shape: FeatureCollection, parts: Record<string, Component>, off: Set<Layer>, o: Overlay | undefined): { lines: FeatureCollection; points: FeatureCollection } {
   const lines: Feature[] = []
   const points: Feature[] = []
-  const at = new Map<string, number>()
   for (const f of shape.features) {
     const c = parts[String(f.id)]
     if (!c) continue
@@ -202,14 +237,10 @@ function dress(shape: FeatureCollection, parts: Record<string, Component>, off: 
       lines.push({ type: 'Feature', id: c.id, geometry: g, properties: { id: c.id, colour, width: gas ? 3 : kv >= 380 ? 4 : kv >= 200 ? 3.2 : kv >= 100 ? 2.4 : 1.8, dashed: gas || c.kind === 'hvdc_link' || !live, opacity: live ? 1 : 0.4, flowing: live && flow !== undefined && Math.abs(flow) > 0.5, text } })
     } else if (f.geometry.type === 'Point') {
       if ((c.kind === 'bus' && c.substation) || ['transformer', 'switch', 'shunt'].includes(c.kind)) continue
-      const key = f.geometry.coordinates.map((x) => x.toFixed(3)).join()
-      const n = at.get(key) ?? 0
-      at.set(key, n + 1)
       const p = o?.power?.[c.id]
       const soc = o?.soc?.[c.id]
       const state = [p !== undefined ? `${num(p, 3)} MW` : '', soc !== undefined ? `${Math.round(100 * soc)} % full` : ''].filter(Boolean).join(', ')
-      const turn = (2 * Math.PI * (n - 1)) / 7 - Math.PI / 2
-      points.push({ type: 'Feature', id: c.id, geometry: f.geometry, properties: { id: c.id, icon: glyphOf(c, parts), text: state ? `${c.name}\n${state}` : c.name, opacity: live ? 1 : 0.4, rank: RANK[layer] ?? 1, offset: n === 0 ? [0, 0] : [Math.cos(turn) * 66 * Math.ceil(n / 7), Math.sin(turn) * 66 * Math.ceil(n / 7)] } })
+      points.push({ type: 'Feature', id: c.id, geometry: f.geometry, properties: { id: c.id, icon: glyphOf(c, parts), text: state ? `${c.name}\n${state}` : c.name, opacity: live ? 1 : 0.4, rank: RANK[layer] ?? 1 } })
     }
   }
   return { lines: { type: 'FeatureCollection', features: lines }, points: { type: 'FeatureCollection', features: points } }

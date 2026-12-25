@@ -119,3 +119,30 @@ def test_drafts_are_complete_and_say_what_is_assumed(admin, model_id):
     assert wind["p_max_mw"] == 80 and "p_max_mw" not in wind["assumed"] and "turbines" in wind["assumed"]
     assert admin.post(f"/models/{model_id}/draft", json={"kind": "line", "values": {"bus_from": a, "bus_to": other}}).status_code == 422
     assert admin.post(f"/models/{model_id}/draft", json={"kind": "load"}).status_code == 422
+
+
+def test_imports_what_other_programs_write(admin):
+    """Files in the wild fix voltages through their limits, give lines a ratio of one, and call 9900 MVA no limit."""
+    case = """function mpc = small
+mpc.baseMVA = 100;
+mpc.bus = [
+1 3 0 0 0 0 1 1 0 132 1 1.02 1.02;
+2 1 50 10 0 0 1 1 0 132 1 1.1 0.9;
+3 1 30 5 0 0 1 1 0 33 1 1.1 0.9;
+];
+mpc.gen = [
+1 80 0 100 -100 1.02 100 1 200 0;
+];
+mpc.branch = [
+1 2 0.01 0.05 0.02 100 0 0 1 0 1 -360 360;
+2 3 0.005 0.1 -0.01 9900 0 0 1 0 1 -360 360;
+];
+"""
+    made = admin.post("/models/import", files={"file": ("small.m", case.encode())})
+    assert made.status_code == 201, made.text
+    parts = made.json()["version"]["document"]["components"]
+    assert parts["bus-1"]["v_min_pu"] == 0.9 and "v_min_pu" in parts["bus-1"]["assumed"]
+    assert parts["line-1"]["kind"] == "line" and parts["trafo-2"]["vk_percent"] == pytest.approx(12, rel=0.01) and "sn_mva" in parts["trafo-2"]["assumed"]
+    assert sum(c["q_mvar"] for c in parts.values() if c["kind"] == "shunt") == pytest.approx(-1)
+    broken = admin.post("/models/import", files={"file": ("broken.m", case.replace("1 2 0.01 0.05 0.02 100", "1 2 0.01").encode())})
+    assert broken.status_code == 422 and "Row 1 of mpc.branch is incomplete" in broken.text

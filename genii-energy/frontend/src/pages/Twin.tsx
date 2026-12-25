@@ -25,7 +25,7 @@ export function TwinPage() {
   const [mode, setMode] = useState<Mode>('simulation')
   const runs = useRuns({ model_id: modelId, limit: 100 })
   const usable = (runs.data ?? []).filter((r) => SHOWS.includes(r.study) && r.state === 'done' && r.status === 'ok' && !r.scenario_id)
-  const id = params.get('run') ?? (usable.find((r) => r.study !== 'grid.power_flow') ?? usable[0])?.id ?? null
+  const id = params.get('run') ?? (usable.find((r) => r.study === 'generation.dispatch') ?? usable.find((r) => r.study !== 'grid.power_flow') ?? usable[0])?.id ?? null
   const run = useRun(mode === 'simulation' ? id : null)
   const all = opened?.version.document.components
   const data = run.data?.result?.data

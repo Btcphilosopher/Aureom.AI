@@ -8,6 +8,8 @@ const SOURCES: Record<string, string> = {
   Nuclear: SERIES[6], Gas: SERIES[1], 'Offshore wind': SERIES[0], 'Onshore wind': SERIES[2], Solar: SERIES[3], Storage: SERIES[4], Import: SERIES[5],
 }
 
+const INK = '#e9eff7'
+
 export function colours(traces: Trace[]): Map<string, string> {
   const known = traces.filter((t) => t.label in SOURCES).length >= 3
   const out = new Map<string, string>()
@@ -16,6 +18,8 @@ export function colours(traces: Trace[]): Map<string, string> {
   let next = 0
   for (const t of traces) {
     if (t.style === 'limit') continue
+    // A line over filled areas is drawn in ink, so that it is never taken for one of them.
+    if (t.style === 'line' && !t.stack && traces.some((o) => o.stack)) { out.set(t.key, INK); continue }
     out.set(t.key, (known && SOURCES[t.label]) || free[next++] || '#7d90a8')
   }
   return out
@@ -47,22 +51,14 @@ export function kindOf(x: (string | number)[]): Kind {
   return 'category'
 }
 
-/** Positive and negative values pile up on their own sides of zero. */
-export function stacks(traces: Trace[]): Map<string, [number, number][]> {
-  const out = new Map<string, [number, number][]>()
+/** From where to where a part of a stack reaches, above and below zero. Both sides exist at every moment, so an area that changes sign closes neatly. */
+export interface Pile { up: [number, number][]; down: [number, number][] }
+export function stacks(traces: Trace[]): Map<string, Pile> {
   const n = traces[0]?.values.length ?? 0
-  const up = new Array<number>(n).fill(0)
-  const down = new Array<number>(n).fill(0)
-  for (const t of traces) {
-    out.set(t.key, t.values.map((v, i) => {
-      const x = v ?? 0
-      const side = x >= 0 ? up : down
-      const from = side[i]
-      side[i] += x
-      return [from, side[i]]
-    }))
-  }
-  return out
+  const top = new Array<number>(n).fill(0)
+  const bottom = new Array<number>(n).fill(0)
+  const side = (t: Trace, edge: number[], keep: (v: number) => number) => t.values.map((v, i): [number, number] => { const from = edge[i]; edge[i] += keep(v ?? 0); return [from, edge[i]] })
+  return new Map(traces.map((t) => [t.key, { up: side(t, top, (v) => Math.max(v, 0)), down: side(t, bottom, (v) => Math.min(v, 0)) }]))
 }
 
 /** Folds what is beyond eight series: stacked parts into "Other", lines into the table only. */
@@ -83,7 +79,7 @@ export function shown(data: ChartData): { traces: Trace[]; hidden: number } {
 export function extent(data: ChartData, traces: Trace[]): [number, number] {
   const piled = traces.filter((t) => t.stack)
   const values: number[] = []
-  for (const pairs of stacks(piled).values()) for (const [a, b] of pairs) values.push(a, b)
+  for (const p of stacks(piled).values()) for (const [a, b] of [...p.up, ...p.down]) values.push(a, b)
   for (const t of traces) if (!t.stack) for (const v of t.values) if (typeof v === 'number' && Number.isFinite(v)) values.push(v)
   if (!values.length) return [0, 1]
   let low = Infinity

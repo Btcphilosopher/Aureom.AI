@@ -147,7 +147,7 @@ def intensity(ctx: Context, p: IntensityInput) -> StudyResult:
         average = 1000 * ea[w] / load
         marginal = 1000 * (eb - ea)[w] / (m1.demand - m0.demand)[w]
         lifecycle = average + 1000 * (m0.wind[w] * cat.LIFECYCLE["wind_offshore"].value + m0.solar[w] * cat.LIFECYCLE["solar_pv"].value + 5000 * cat.LIFECYCLE["nuclear"].value) / load
-        iso = [str(np.datetime64("2030-01-01T00") + np.timedelta64(int(first + k), "h")) for k in range(p.hours)]
+        iso = [f"{np.datetime64('2030-01-01T00:00') + np.timedelta64(int(first + k), 'h')}Z" for k in range(p.hours)]
         eng = engine("genii-energy markets", "Merit order at two levels of demand")
         notes = ["Synthetic national fleet of British size: not measured data", "Gas plant at 50 % mean efficiency, imports at 150 g/kWh"]
     marginal = np.clip(marginal, 0, 2000)
@@ -158,8 +158,8 @@ def intensity(ctx: Context, p: IntensityInput) -> StudyResult:
     checks.add("life", "Lifecycle at least the direct figure", bool((lifecycle >= average - 1e-6).all()), "Lifecycle factors add construction and fuel supply")
     return StudyResult(
         engine=eng, summary=f"Electricity carries {fmt(mean)} g of CO2e for each kWh on average, between {fmt(float(average.min()))} and {fmt(float(average.max()))}. One more kWh of demand adds {fmt(float(marginal.mean()))} g on average, because {'fossil plant or imports serve' if marginal.mean() > mean else 'clean plant with spare output often serves'} it.",
-        kpis=[Kpi(key="average", label="Average intensity", value=mean, unit="gCO2e/kWh"), Kpi(key="marginal", label="Marginal intensity", value=float(marginal.mean()), unit="gCO2e/kWh"), Kpi(key="lifecycle", label="Lifecycle intensity", value=float((lifecycle * load).sum() / load.sum()), unit="gCO2e/kWh"), Kpi(key="cleanest", label="Cleanest hour", value=iso[int(order[0])].replace("T", " ")), Kpi(key="emissions_t", label="Direct emissions in the period", value=float((average * load).sum()) / 1000, unit="tCO2e")],
-        tables=[Table(key="clean", title="Cleanest hours", columns=cols(("time", "Hour"), ("average", "Average", "gCO2e/kWh"), ("marginal", "Marginal", "gCO2e/kWh")), rows=[{"time": iso[k].replace("T", " "), "average": average[k], "marginal": marginal[k]} for k in best])],
+        kpis=[Kpi(key="average", label="Average intensity", value=mean, unit="gCO2e/kWh"), Kpi(key="marginal", label="Marginal intensity", value=float(marginal.mean()), unit="gCO2e/kWh"), Kpi(key="lifecycle", label="Lifecycle intensity", value=float((lifecycle * load).sum() / load.sum()), unit="gCO2e/kWh"), Kpi(key="cleanest", label="Cleanest hour", value=iso[int(order[0])][:16].replace("T", " ")), Kpi(key="emissions_t", label="Direct emissions in the period", value=float((average * load).sum()) / 1000, unit="tCO2e")],
+        tables=[Table(key="clean", title="Cleanest hours", columns=cols(("time", "Hour"), ("average", "Average", "gCO2e/kWh"), ("marginal", "Marginal", "gCO2e/kWh")), rows=[{"time": iso[k][:16].replace("T", " "), "average": average[k], "marginal": marginal[k]} for k in best])],
         charts=[Chart(key="intensity", title="Carbon intensity", x_label="Time", x=iso, y_label="Intensity", y_unit="gCO2e/kWh", traces=[Trace(key="average", label="Average", values=average), Trace(key="marginal", label="Marginal", values=marginal), Trace(key="lifecycle", label="Lifecycle", values=lifecycle)])],
         checks=checks.items, assumptions=[*notes, "Combustion: IPCC 2006 factors, CO2 only. Lifecycle: IPCC AR5 medians"], limitations=["Average intensity is for reporting; the marginal figure is for decisions about demand"],
     )  # fmt: skip

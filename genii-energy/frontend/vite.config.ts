@@ -5,5 +5,5 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   build: { outDir: '../src/genii_energy/web', emptyOutDir: true, assetsInlineLimit: 0, chunkSizeWarningLimit: 1200 },
-  server: { proxy: { '/api': { target: 'http://127.0.0.1:8430', ws: true } } },
+  server: { proxy: { '/api': { target: 'http://127.0.0.1:8440', ws: true } } },
 })
