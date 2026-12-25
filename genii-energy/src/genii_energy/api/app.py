@@ -72,6 +72,8 @@ def create_app(config: Settings | None = None) -> FastAPI:
             s.execute(text("SELECT 1"))
         return {"ok": True, "version": __version__}
 
+    app.add_api_route("/api/health", health, methods=["HEAD"], include_in_schema=False)  # Monitors often ask this way.
+
     _errors(app)
     _middleware(app, config)
     _pages(app)
@@ -131,7 +133,7 @@ def _middleware(app: FastAPI, config: Settings) -> None:
 def _pages(app: FastAPI) -> None:
     """The built frontend. Unknown paths give its first page, which knows the routes."""
 
-    @app.get("/{path:path}", include_in_schema=False)
+    @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def page(path: str) -> Response:
         if path.startswith("api/"):
             return JSONResponse({"detail": {"code": "not_found", "message": "There is no such address"}}, 404)
