@@ -30,8 +30,8 @@ def allowed(role: str, permission: str) -> bool:
 
 MATURITY = ("conceptual", "preliminary", "simulated", "validated", "independently_reviewed", "operationally_approved", "certified")
 MEANING = {
-    "conceptual": "An idea with assumed values. Nothing has been calculated.",
-    "preliminary": "Main sizes are given by somebody. Nothing has been calculated for this version.",
+    "conceptual": "An idea with assumed values. No study of it has passed its checks yet.",
+    "preliminary": "Main sizes are given by somebody. No study of this version has passed its checks yet.",
     "simulated": "A study of this version ran and passed its checks.",
     "validated": "A named engineer has compared the results with independent calculations or measurements.",
     "independently_reviewed": "A reviewer who did not write this version has reviewed it.",

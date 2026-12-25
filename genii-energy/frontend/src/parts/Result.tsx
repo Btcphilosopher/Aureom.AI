@@ -76,7 +76,7 @@ export function Result({ run, compact = false }: { run: FullRun; compact?: boole
       <div className="split">
         {r.checks.length > 0 && <Panel title="Checks"><Checks list={r.checks} />{run.verdict_by_validation && run.verdict_by_validation.reasons.length > 0 && <p className="muted">{run.verdict_by_validation.reasons.join(' ')}</p>}</Panel>}
         {!compact && <Panel title="Basis of this result">
-          <Fold title="Assumptions" count={r.assumptions.length} open={r.assumptions.length < 6}><ul>{r.assumptions.map((a) => <li key={a}>{a}</li>)}</ul></Fold>
+          {r.assumptions.length > 0 && <Fold title="Assumptions" count={r.assumptions.length} open={r.assumptions.length < 6}><ul>{r.assumptions.map((a) => <li key={a}>{a}</li>)}</ul></Fold>}
           <Fold title="Limitations" count={r.limitations.length} open={r.limitations.length < 4}><ul>{r.limitations.map((a) => <li key={a}>{a}</li>)}</ul></Fold>
           <Inputs run={run} />
         </Panel>}

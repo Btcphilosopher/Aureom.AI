@@ -35,25 +35,27 @@ export function ModulePage({ section }: { section: Section }) {
   return (
     <>
       <header className="page-head"><div><h1>{section.title}</h1><p>{section.about}</p></div><Tabs label="Views" value={tab} onChange={(t) => go({ tab: t === 'studies' ? null : t })} options={options} /></header>
-      {studies.isLoading ? <Loading what="Reading the studies" /> : tab === 'studies' ? <Bench list={list} study={params.get('study')} run={params.get('run')} go={go} />
+      {studies.isLoading ? <Loading what="Reading the studies" /> : tab === 'studies' ? <Bench list={list} study={params.get('study')} run={params.get('run')} params={params} go={go} />
         : tab === 'history' ? <History list={list} onOpen={(r) => go({ tab: null, study: r.study, run: r.id })} />
         : tab === 'assets' ? <Assets kinds={section.kinds!} /> : <Drawing view={tab} section={section} run={params.get('run')} />}
     </>
   )
 }
 
-function Bench({ list, study, run, go }: { list: Study[]; study: string | null; run: string | null; go: (o: Record<string, string | null>) => void }) {
+function Bench({ list, study, run, params, go }: { list: Study[]; study: string | null; run: string | null; params: URLSearchParams; go: (o: Record<string, string | null>) => void }) {
   const shown = useRun(run)
   const id = study ?? shown.data?.study ?? list[0]?.id
   const s = list.find((x) => x.id === id) ?? list[0]
   if (!s) return <Empty title="No studies here" />
+  // A link may choose between the options of a field, as in ?study=demand.forecast&scope=model.
+  const asked = Object.fromEntries([...params].filter(([k, v]) => s.input_schema.properties?.[k]?.enum?.includes(v)))
   return (
     <div className="bench">
       <nav className="studies" aria-label="Studies">
         {list.map((x) => <button key={x.id} type="button" className={x.id === s.id ? 'on' : ''} aria-current={x.id === s.id || undefined} onClick={() => go({ study: x.id, run: null })}><b>{x.title}</b><span>{x.description}</span></button>)}
       </nav>
       <div className="bench-main">
-        <StudyForm key={`${s.id}${shown.data?.study === s.id ? run : ''}`} study={s} from={shown.data?.study === s.id ? shown.data.inputs : undefined} onRun={(r) => go({ study: r.study, run: r.id })} />
+        <StudyForm key={`${s.id}${shown.data?.study === s.id ? run : ''}`} study={s} from={shown.data?.study === s.id ? shown.data.inputs : asked} onRun={(r) => go({ study: r.study, run: r.id })} />
         {run ? <ResultOf id={run} /> : <Earlier study={s} onOpen={(r) => go({ study: r.study, run: r.id })} />}
       </div>
     </div>
@@ -121,7 +123,7 @@ export function Compare({ ids }: { ids: string[] }) {
   const c = useQuery({ queryKey: ['compare', ids], queryFn: () => api<Comparison>(`/runs/compare?ids=${ids.join(',')}`) })
   if (!c.data) return <Loading what="Comparing" />
   const { runs, rows, inputs } = c.data
-  const title = (r: Run) => <><b>{r.title}</b><small>{ago(r.created_at)}</small></>
+  const title = (r: Run) => <><b>{r.scenario ?? r.title}</b><small>{r.scenario && `${r.title}, `}{r.version !== null && `version ${r.version}, `}{ago(r.created_at)}</small></>
   const change = (values: Record<string, unknown>, id: string) => {
     const [a, b] = [values[runs[0].id], values[id]]
     return typeof a === 'number' && typeof b === 'number' && a !== 0 && a !== b ? <small className="delta">{b > a ? '+' : '−'}{Math.abs(((b - a) / Math.abs(a)) * 100).toPrecision(3)} %</small> : null

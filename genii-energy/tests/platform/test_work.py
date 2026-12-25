@@ -108,6 +108,19 @@ def test_conversation_edits_the_model(admin):
     assert model["version"]["number"] == 4 and last["reply"]
 
 
+def test_conversation_fills_the_empty_model_that_is_open(admin, app):
+    model = admin.post("/models", json={"name": "Fenland"}).json()["model"]["id"]
+    talk = admin.post("/conversations", json={"model_id": model}).json()["id"]
+    first = admin.post(f"/conversations/{talk}/messages", json={"text": "Create a 100 MW solar farm"}).json()
+    done = admin.get(f"/conversations/{talk}/messages").json()[-1]
+    assert (done["model_id"], done["version"]) == (model, 2)
+    assert admin.get(f"/models/{model}").json()["version"]["document"]["name"] == "Fenland"
+    assert {"questions", "problems", "operations", "stages"} <= set(done["detail"])
+    with app.state.db.session() as s:  # While a turn runs, its details are absent, never in part.
+        s.get(t.ChatMessage, first["id"]).detail = {"stages": []}
+    assert admin.get(f"/conversations/{talk}/messages").json()[-1]["detail"] is None
+
+
 def test_an_answer_is_never_invented(admin):
     """Text that asks for a result that no engine produced gets no numbers."""
     talk = admin.post("/conversations", json={}).json()["id"]
@@ -125,6 +138,10 @@ def test_control_centre(admin):
     model = admin.post("/models", json={"template": "british_region"}).json()["model"]["id"]
     before = admin.get(f"/control-centre/simulation?model_id={model}").json()
     assert before["frames"] is None and before["mode"] == "simulation"
+    run(admin, "demand.forecast", model, horizon_hours=24, method="seasonal_naive")
+    assert admin.get(f"/control-centre/simulation?model_id={model}").json()["forecast"] is None, "a national forecast says nothing about this system"
+    run(admin, "demand.forecast", model, horizon_hours=24, method="seasonal_naive", scope="model")
+    assert admin.get(f"/control-centre/simulation?model_id={model}").json()["forecast"]
     r = run(admin, "generation.dispatch", model, hours=24)
     f = admin.get(f"/control-centre/simulation?model_id={model}").json()
     frames = f["frames"]

@@ -28,8 +28,9 @@ GREEN = {"Offshore wind", "Onshore wind", "Solar", "Hydro", "Biomass"}
 
 
 def latest(repo: Any, model_id: str, *studies: str) -> t.StudyRun | None:
-    found = repo.find(t.StudyRun, t.StudyRun.model_id == model_id, t.StudyRun.study.in_(studies), t.StudyRun.state == "done", t.StudyRun.status == "ok", t.StudyRun.scenario_id.is_(None), limit=1)
-    return found[0] if found else None
+    """The newest result about the model itself. A study run on figures of its own, such as a national forecast, is none."""
+    found = repo.find(t.StudyRun, t.StudyRun.model_id == model_id, t.StudyRun.study.in_(studies), t.StudyRun.state == "done", t.StudyRun.status == "ok", t.StudyRun.scenario_id.is_(None), limit=25)
+    return next((r for r in found if (r.result or {}).get("model_digest")), None)
 
 
 def frames(system: EnergySystem, r: StudyResult) -> dict[str, Any]:

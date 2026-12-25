@@ -23,7 +23,7 @@ export function Form({ schema, values, onChange, components, study, errors = {},
   const main = fields.filter(([, s]) => !s.advanced)
   const rest = fields.filter(([, s]) => s.advanced)
   const one = ([key, raw]: [string, Schema]) => (
-    <Input key={key} name={key} s={plain(raw, schema)} raw={raw} value={values[key]} error={errors[key]} assumed={assumed[key]} options={referTo(key, study, components)} onChange={(v) => onChange({ ...values, [key]: v })} />
+    <Input key={key} name={key} s={plain(raw, schema)} raw={raw} value={values[key]} error={errors[key]} assumed={assumed[key]} options={referTo(key, study, components, plain(raw, schema))} onChange={(v) => onChange({ ...values, [key]: v })} />
   )
   return (
     <div className="form">
@@ -33,8 +33,8 @@ export function Form({ schema, values, onChange, components, study, errors = {},
   )
 }
 
-function referTo(key: string, study: string | undefined, components: Props['components']) {
-  const kinds = names(key, study)
+function referTo(key: string, study: string | undefined, components: Props['components'], s: Plain) {
+  const kinds = names(key, study, s)
   return kinds && choices(kinds, components)
 }
 

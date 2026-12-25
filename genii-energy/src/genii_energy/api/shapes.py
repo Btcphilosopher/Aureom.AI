@@ -26,7 +26,8 @@ def run(x: t.StudyRun, full: bool = False) -> dict[str, Any]:
 
 
 def message(x: t.ChatMessage) -> dict[str, Any]:
-    return row(x)
+    """A turn. Its details are complete or absent; while it runs, `stage` says how far it is."""
+    return {**row(x), "detail": x.detail if "intent" in (x.detail or {}) else None}
 
 
 def report(x: t.Report) -> dict[str, Any]:

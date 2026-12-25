@@ -89,7 +89,7 @@ function Turn({ m, last, wide }: { m: Message; last: boolean; wide: boolean }) {
       {d && !d.ok && d.problems.length > 0 && !d.problems.some((p) => m.reply.includes(p)) && <Note tone="warning">{d.problems.join(' ')}</Note>}
       {d && d.unused.length > 0 && <Note tone="warning">Not used: {d.unused.join(', ')}</Note>}
       {m.run_ids.map((id) => <ResultOf key={id} id={id} compact={!wide} />)}
-      {d && d.questions.length > 0 && <div className="questions">{d.questions.map((q) => <div key={q.text}><p>{q.text}</p>{last && q.suggestions.map((s) => <button key={s} type="button" disabled={busy} onClick={() => send(s)}>{s}</button>)}</div>)}</div>}
+      {d && d.questions.length > 0 && <div className="questions">{d.questions.map((q) => <div key={q.text}>{!m.reply.includes(q.text) && <p>{q.text}</p>}{last && q.suggestions.map((s) => <button key={s} type="button" disabled={busy} onClick={() => send(s)}>{s}</button>)}</div>)}</div>}
       {d && (d.assumptions.length > 0 || d.operations.length > 0 || d.stages.length > 0) && (
         <div className="turn-detail">
           {d.assumptions.length > 0 && <Fold title="Assumed" count={d.assumptions.length} open={last && d.assumptions.length < 5}><ul>{d.assumptions.map((a, i) => <li key={i}>{a.text}</li>)}</ul></Fold>}

@@ -53,3 +53,6 @@ export function ago(x: string | null | undefined): string {
   return localTime(x)
 }
 export const minutes = (m: number | null) => (m === null ? '–' : m < 90 ? `${Math.round(m)} min` : m < 2880 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} days`)
+
+/** A number with its noun: 1 run, 2 runs. */
+export const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`

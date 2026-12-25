@@ -112,9 +112,13 @@ function Position({ value, onChange }: { value: Component['location']; onChange:
   return <Form schema={COMMON} values={{ lon: value?.lon ?? null, lat: value?.lat ?? null }} onChange={(v) => onChange(v.lon === null && v.lat === null ? null : { lon: v.lon as number, lat: v.lat as number })} />
 }
 
-function EditDialog({ c, onClose }: { c: Component; onClose: () => void }) {
+function EditDialog(p: { c: Component; onClose: () => void }) {
+  const schema = useCatalogue().data?.components[p.c.kind]
+  return schema ? <EditForm {...p} schema={schema} /> : <Dialog title={`Edit ${p.c.name}`} onClose={p.onClose}><Loading /></Dialog>
+}
+
+function EditForm({ c, schema, onClose }: { c: Component; schema: Schema; onClose: () => void }) {
   const { opened } = useDesk()
-  const schema = useCatalogue().data!.components[c.kind]
   const change = useChange()
   const [values, setValues] = useState<Values>({ ...c })
   const errors = useMemo(() => problems(schema, values, SKIP), [schema, values])
@@ -122,7 +126,7 @@ function EditDialog({ c, onClose }: { c: Component; onClose: () => void }) {
   const place = values.location as Component['location']
   const half = place && (place.lon === null || place.lat === null)
   return (
-    <Dialog wide title={`Edit ${c.name}`} onClose={onClose} foot={<><span className="muted">{Object.keys(changed).length ? `Changes ${Object.keys(changed).map((k) => words(k).toLowerCase()).join(', ')}` : 'Nothing changed yet'}</span><span className="grow" /><Button onClick={onClose}>Cancel</Button><Button kind="primary" busy={change.isPending} disabled={!Object.keys(changed).length || Object.keys(errors).length > 0 || Boolean(half)} onClick={() => change.mutate({ operations: [{ op: 'update', id: c.id, values: changed }], summary: `${c.name} changed` }, { onSuccess: onClose })}>Save as a new version</Button></>}>
+    <Dialog wide title={`Edit ${c.name}`} onClose={onClose} foot={<><span className="muted">{Object.keys(changed).length ? `Changes ${Object.keys(changed).map((k) => (schema.properties?.[k]?.title ?? schema.properties?.[k]?.description ?? words(k)).toLowerCase()).join(', ')}` : 'Nothing changed yet'}</span><span className="grow" /><Button onClick={onClose}>Cancel</Button><Button kind="primary" busy={change.isPending} disabled={!Object.keys(changed).length || Object.keys(errors).length > 0 || Boolean(half)} onClick={() => change.mutate({ operations: [{ op: 'update', id: c.id, values: changed }], summary: `${c.name} changed` }, { onSuccess: onClose })}>Save as a new version</Button></>}>
       <Form schema={schema} values={values} onChange={setValues} components={opened!.version.document.components} skip={SKIP} errors={errors} assumed={c.assumed} />
       <h3>Position</h3>
       <Position value={place} onChange={(v) => setValues({ ...values, location: v })} />
@@ -152,13 +156,14 @@ export function AddDialog({ kind: first, start = {}, onClose }: { kind?: string;
   }
   const errors = schema && draft.data ? problems(schema, values, SKIP) : {}
   const place = (values.location ?? null) as Component['location']
+  const assumptions = Object.keys(draft.data?.assumed ?? {}).filter((k) => !(k in given)).length
   const add = () => {
     const { id: _, kind: __, ...rest } = values
     const assumed = Object.fromEntries(Object.entries(draft.data!.assumed).filter(([k]) => !(k in given)))
     change.mutate({ operations: [{ op: 'add', kind, values: { ...rest, assumed } }], summary: `${String(values.name)} added` }, { onSuccess: (m) => { const added = Object.keys(m.version.document.components).find((i) => !(i in opened!.version.document.components)); if (added) choose(added); onClose() } })
   }
   return (
-    <Dialog wide title={kind ? `Add: ${KINDS[kind] ?? words(kind)}` : 'Add a component'} onClose={onClose} foot={kind && <><span className="muted">{draft.data && `${Object.keys(draft.data.assumed).filter((k) => !(k in given)).length} values are assumed and will be marked so`}</span><span className="grow" /><Button onClick={onClose}>Cancel</Button><Button kind="primary" busy={change.isPending} disabled={!draft.data || draft.isError || draft.isPlaceholderData || asked !== given || Object.keys(errors).length > 0} onClick={add}>Add to the model</Button></>}>
+    <Dialog wide title={kind ? `Add: ${KINDS[kind] ?? words(kind)}` : 'Add a component'} onClose={onClose} foot={kind && <><span className="muted">{assumptions > 0 && `Assumed values: ${assumptions}. They will be marked`}</span><span className="grow" /><Button onClick={onClose}>Cancel</Button><Button kind="primary" busy={change.isPending} disabled={!draft.data || draft.isError || draft.isPlaceholderData || asked !== given || Object.keys(errors).length > 0} onClick={add}>Add to the model</Button></>}>
       {!kind ? <div className="kinds">{Object.entries(KINDS).map(([k, t]) => <button key={k} type="button" onClick={() => setKind(k)}><Glyph name={KIND_GLYPH[k] ?? 'substation'} size={22} />{t}</button>)}</div> : !schema ? <Loading /> : <>
         {draft.isError && <Failed error={draft.error} />}
         <Form schema={schema} values={values} onChange={edit} components={opened?.version.document.components} skip={SKIP} errors={errors} assumed={Object.fromEntries(Object.entries(draft.data?.assumed ?? {}).filter(([k]) => !(k in given)))} only={draft.data ? undefined : Object.keys(schema.properties ?? {}).filter((k) => /^(bus|node|line|substation)/.test(k) && k !== 'line_type')} />

@@ -55,14 +55,14 @@ export interface ChartData { key: string; title: string; x_label: string; x_unit
 export interface Check { key: string; label: string; status: 'pass' | 'warning' | 'fail' | 'info'; detail: string; value: number | null; limit: number | null }
 export interface Result { study: string; title: string; status: string; engine: { name: string; version: string; method: string }; summary: string; kpis: Kpi[]; tables: Table[]; charts: ChartData[]; checks: Check[]; assumptions: string[]; limitations: string[]; warnings: string[]; data: Values; inputs: Values; mode: string; synthetic: boolean; model_digest: string; started_at: string; seconds: number }
 
-export interface Run { id: string; model_id: string | null; version: number | null; scenario_id: string | null; message_id: string | null; demonstration_id: string | null; study: string; title: string; agent: string; inputs: Values; state: 'queued' | 'running' | 'done' | 'failed' | 'cancelled'; status: string; verdict: string; summary: string; engine: string; kpis: Kpi[]; error: string; seconds: number | null; created_at: string; finished_at: string | null }
+export interface Run { id: string; model_id: string | null; version: number | null; scenario_id: string | null; scenario?: string | null; message_id: string | null; demonstration_id: string | null; study: string; title: string; agent: string; inputs: Values; state: 'queued' | 'running' | 'done' | 'failed' | 'cancelled'; status: string; verdict: string; summary: string; engine: string; kpis: Kpi[]; error: string; seconds: number | null; created_at: string; finished_at: string | null }
 export interface FullRun extends Run { result: Result | null; verdict_by_validation?: { status: string; reasons: string[]; usable: boolean; maturity: string }; next_steps?: NextStep[] }
 export interface NextStep { sender: string; receiver: string; reason: string; study: string; instruction: string }
 
 export interface Study { id: string; module: string; agent: string; title: string; description: string; needs_model: boolean; long: boolean; examples: string[]; input_schema: Schema }
 export interface Agent { key: string; title: string; mission: string; studies: string[] }
 
-export interface Me { user: { id: string; name: string; email: string; mfa: boolean }; organisation: { id: string; name: string; require_mfa: boolean; require_second_person: boolean }; organisations: { id: string; name: string; role: string }[]; role: string; permissions: string[]; next: string | null }
+export interface Me { user: { id: string; name: string; email: string; mfa: boolean }; organisation: { id: string; name: string; require_mfa: boolean; require_second_person: boolean }; organisations: { id: string; name: string; role: string }[]; role: string; permissions: string[]; next: 'mfa' | 'mfa_setup' | 'change_password' | null }
 
 export interface Stage { number: number; name: string; status: string; summary: string; seconds: number }
 export interface Message {

@@ -190,7 +190,12 @@ class Runner:
                 m.detail = {**m.detail, "stages": [*m.detail.get("stages", []), vars(stage)]}
                 repo.changed("message", message_id, stage=stage.name, number=stage.number)
 
+        blank = session.system is not None and not session.system.components
+        kept = session.system.name if session.system else ""
+
         def on_change(plan: c.Plan, system: EnergySystem) -> None:
+            if blank and plan.new_model:  # An open model without components is there to be filled, and keeps its name.
+                plan.new_model, system = False, system.model_copy(update={"name": kept})
             with self.db.session() as s:
                 repo = Repository(s, org, user_id, actor)
                 if plan.new_model or not state["model"]:

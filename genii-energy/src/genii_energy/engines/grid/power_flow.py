@@ -7,7 +7,7 @@ from typing import Literal
 from genii_energy.engines.grid.network import Flow, Grid, build, cross_check, solve
 from genii_energy.engines.grid.operating_point import operating_point
 from genii_energy.fields import P, Q
-from genii_energy.model.components import Bus, ExternalGrid, Line
+from genii_energy.model.components import Bus, DistributionNetwork, Electrolyser, ExternalGrid, Line, Load
 from genii_energy.studies.core import (
     Chart,
     Checks,
@@ -76,7 +76,7 @@ def network_checks(system, flow: Flow, checks: Checks, *, prefix: str = "") -> t
         "Voltages within limits",
         not low_high,
         ", ".join(f"{name(b)} {flow.buses[b]['vm_pu']:.3f} pu" for b in low_high)
-        or f"{len(flow.buses)} busbars checked",
+        or f"Busbars checked: {len(flow.buses)}",
     )
     if over:
         checks.add(
@@ -91,7 +91,7 @@ def network_checks(system, flow: Flow, checks: Checks, *, prefix: str = "") -> t
             "Thermal loading within ratings",
             not near,
             ", ".join(f"{name(i)} {flow.branches[i]['loading_percent']:.0f} %" for i in near)
-            or f"{len(flow.branches)} branches checked",
+            or f"Branches checked: {len(flow.branches)}",
             bad="warning",
         )
     return low_high, over
@@ -275,6 +275,11 @@ def power_flow(ctx: Context, p: PowerFlowInput) -> StudyResult:
         text = f"{fmt(load)} MW of demand is supplied by {fmt(flow.generation_mw)} MW of local generation and {fmt(flow.external_mw)} MW of import. "
     else:
         text = f"Local generation of {fmt(flow.generation_mw)} MW supplies {fmt(load)} MW of demand and exports {fmt(-flow.external_mw)} MW. "
+    if flow.unsupplied:
+        dark = set(flow.unsupplied)
+        lost = sum(op.p_mw.get(c.id, 0.0) for c in system.of(Load, DistributionNetwork, Electrolyser) if c.bus in dark)
+        kpis.insert(1, Kpi(key="lost_mw", label="Demand without supply", value=abs(lost), unit="MW", tone="critical" if lost else "warning"))
+        text += f"{', '.join(system.get(b).name for b in flow.unsupplied)} {'has' if len(dark) == 1 else 'have'} no supply, so {fmt(abs(lost))} MW of demand there is not served. "
     if not dc:
         kpis += [
             Kpi(

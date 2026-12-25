@@ -1,4 +1,4 @@
-import { Background, BackgroundVariant, BaseEdge, ConnectionMode, Controls, EdgeLabelRenderer, Handle, MiniMap, Position, ReactFlow, ReactFlowProvider, useNodesState, useReactFlow, type Connection, type Edge, type EdgeProps, type Node, type NodeProps } from '@xyflow/react'
+import { Background, BackgroundVariant, BaseEdge, ConnectionMode, Controls, EdgeLabelRenderer, Handle, MiniMap, Position, ReactFlow, ReactFlowProvider, useNodesState, useOnViewportChange, useReactFlow, type Connection, type Edge, type EdgeProps, type Node, type NodeProps } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { RotateCcw } from 'lucide-react'
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
@@ -79,6 +79,12 @@ function Board({ readings, onConnect, height = '100%' }: Props) {
   const flow = useReactFlow()
   const [frame, width] = useWidth<HTMLDivElement>()
   const view = Math.round(width / 60)
+  // From afar only names of substations and loadings are large enough to read, so they grow and the rest steps back.
+  const afar = useCallback(({ zoom }: { zoom: number }) => {
+    frame.current?.classList.toggle('afar', zoom < 0.62)
+    frame.current?.style.setProperty('--grow', String(Math.min(3, Math.max(1, 0.95 / zoom))))
+  }, [frame])
+  useOnViewportChange({ onChange: afar })
   const [tidied, setTidied] = useState(0)
   const [nodes, setNodes, onNodes] = useNodesState<Node>([])
   const built = useMemo(() => (doc ? build(doc) : null), [doc])
@@ -91,7 +97,8 @@ function Board({ readings, onConnect, height = '100%' }: Props) {
     const [x, y] = [Math.min(...all.map((p) => p[0])), Math.min(...all.map((p) => p[1]))]
     const [w, h] = [Math.max(...all.map((p) => p[0])) - x, Math.max(...all.map((p) => p[1])) - y]
     const grow = Math.max(0, 640 - w) / 2
-    void flow.fitBounds({ x: x - grow, y, width: w + 2 * grow, height: h }, { padding: 0.04 })
+    const edge = 0.025 * Math.max(w, h)
+    void flow.fitBounds({ x: x - grow - edge, y: y - edge, width: w + 2 * (grow + edge), height: h + 2 * edge }, { padding: 0 })
   }
   // Circuits are laid again whenever a substation stands somewhere else.
   const stand = JSON.stringify(Object.fromEntries(nodes.filter((n) => n.type === 'site').map((n) => [n.id, { x: Math.round(n.position.x), y: Math.round(n.position.y) }])))
@@ -100,7 +107,11 @@ function Board({ readings, onConnect, height = '100%' }: Props) {
   useEffect(() => {
     if (!built || !doc) return
     const moved = saved(modelId)
-    setNodes(built.nodes.map((n) => dressed(moved[n.id] ? { ...n, position: moved[n.id] } : n, doc, readings, chosen)))
+    // Measured sizes stay with their node, so that a new value on it does not make the drawing measure everything again.
+    setNodes((old) => {
+      const sizes = new Map(old.map((n) => [n.id, n.measured]))
+      return built.nodes.map((n) => ({ ...dressed(moved[n.id] ? { ...n, position: moved[n.id] } : n, doc, readings, chosen), measured: sizes.get(n.id) }))
+    })
   }, [built, doc, readings, chosen, modelId, setNodes])
   useEffect(() => {
     const t = window.setTimeout(fit, 80)
@@ -114,7 +125,7 @@ function Board({ readings, onConnect, height = '100%' }: Props) {
   if (!doc) return null
   return (
     <div ref={frame} className="sld" style={{ height }}>
-      <ReactFlow nodes={nodes} edges={edges} nodeTypes={TYPES} edgeTypes={EDGES} onNodesChange={onNodes} onConnect={onConnect ? connect : undefined} connectionMode={ConnectionMode.Loose} nodesConnectable={Boolean(onConnect)} minZoom={0.1} maxZoom={2.5} deleteKeyCode={null}
+      <ReactFlow nodes={nodes} edges={edges} nodeTypes={TYPES} edgeTypes={EDGES} onNodesChange={onNodes} onConnect={onConnect ? connect : undefined} connectionMode={ConnectionMode.Loose} connectionRadius={60} nodesConnectable={Boolean(onConnect)} minZoom={0.1} maxZoom={2.5} deleteKeyCode={null}
         onNodeClick={(_, n) => choose(n.type === 'site' && !doc.components[n.id.slice(5)] ? null : n.type === 'site' ? n.id.slice(5) : n.id)} onEdgeClick={(_, e) => choose(e.id.split('|')[0])} onPaneClick={() => choose(null)} elementsSelectable
         onNodeDragStop={(_, n) => { if (n.type === 'site') localStorage.setItem(keyOf(modelId), JSON.stringify({ ...saved(modelId), [n.id]: n.position })) }} proOptions={{ hideAttribution: true }} aria-label="Single-line diagram">
         <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="#22344d" />
@@ -161,7 +172,7 @@ const WireEdge = memo(({ id, data, style }: EdgeProps<Edge<WireData>>) => {
     <>
       <BaseEdge id={id} path={drawn(path.points)} style={style} interactionWidth={14} />
       {way !== 0 && <path d="M-6 -5.5L7 0L-6 5.5Z" transform={`translate(${path.arrow.at.join(' ')}) rotate(${path.arrow.angle + (way < 0 ? 180 : 0)})`} fill="#e9eff7" stroke="#0c1727" strokeWidth="1.5" pointerEvents="none" />}
-      {text && <EdgeLabelRenderer><div className={`sld-label ${data!.bad ? 'bad' : ''}`} style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px)` }}>{text}</div></EdgeLabelRenderer>}
+      {text && <EdgeLabelRenderer><div className={`sld-label ${data!.bad ? 'bad' : ''}`} style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px)` }}>{text.split(' · ').map((t, k) => <span key={t}>{k > 0 && ' · '}{t}</span>)}</div></EdgeLabelRenderer>}
     </>
   )
 })

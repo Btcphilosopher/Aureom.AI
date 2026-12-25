@@ -40,8 +40,9 @@ const STYLE: StyleSpecification = {
     { id: 'leader', type: 'line', source: 'leaders', paint: { 'line-color': '#8b9db4', 'line-width': 1 } },
     { id: 'leader-end', type: 'circle', source: 'leaders', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 2.2, 'circle-color': '#8b9db4' } },
     { id: 'point-on', type: 'circle', source: 'points', filter: ['==', ['get', 'id'], ''], paint: { 'circle-radius': 22, 'circle-color': '#63c7d9', 'circle-opacity': 0.3, 'circle-translate': [0, 0] } },
-    { id: 'point', type: 'symbol', source: 'points', layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 4, 0.32, 7, 0.5, 10, 0.62], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['get', 'rank'] }, paint: { 'icon-opacity': ['get', 'opacity'] } },
+    // Symbols come last, so they are placed first and names keep clear of them.
     { id: 'point-text', type: 'symbol', source: 'points', minzoom: 6.4, layout: { 'text-field': ['get', 'text'], 'text-font': FONT, 'text-size': 12, 'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 1.6, 'text-justify': 'auto', 'text-optional': true, 'symbol-sort-key': ['get', 'rank'] }, paint: { 'text-color': '#e9eff7', 'text-halo-color': '#0c1727', 'text-halo-width': 1.6 } },
+    { id: 'point', type: 'symbol', source: 'points', layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 4, 0.32, 7, 0.5, 10, 0.62], 'icon-allow-overlap': true, 'icon-padding': 0, 'symbol-sort-key': ['get', 'rank'] }, paint: { 'icon-opacity': ['get', 'opacity'] } },
   ],
 }
 

@@ -55,10 +55,10 @@ export function SignIn() {
 export function Hurdle({ me }: { me: Me }) {
   const out = useMutation({ mutationFn: () => api('/auth/logout', { method: 'POST' }), onSuccess: refresh })
   return (
-    <Frame title={{ mfa: 'Confirm it is you', mfa_setup: 'Set up two-step sign-in', password: 'Choose a new password' }[me.next ?? ''] ?? 'One more step'}>
+    <Frame title={{ mfa: 'Confirm it is you', mfa_setup: 'Set up two-step sign-in', change_password: 'Choose a password of your own' }[me.next!]}>
       {me.next === 'mfa' && <SecondFactor />}
       {me.next === 'mfa_setup' && <><p>{me.organisation.name} asks everybody for a second factor.</p><MfaSetup onDone={refresh} /></>}
-      {me.next === 'password' && <PasswordForm onDone={refresh} />}
+      {me.next === 'change_password' && <><p>The password you signed in with works only once.</p><PasswordForm onDone={refresh} /></>}
       <Button kind="quiet" onClick={() => out.mutate()}>Sign out</Button>
     </Frame>
   )

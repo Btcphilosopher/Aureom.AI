@@ -3,7 +3,7 @@ import { Download, KeyRound, ShieldCheck, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, client, useRuns } from '../lib/api'
-import { ago, localTime, words } from '../lib/format'
+import { count, ago, localTime, words } from '../lib/format'
 import type { Agent } from '../lib/types'
 import { ResultOf } from '../parts/Result'
 import { Badge, Button, Dialog, Empty, Failed, Field, Loading, Note, Panel, Tabs, useComplain, useSay } from '../parts/ui'
@@ -15,8 +15,9 @@ type Tab = 'system' | 'account' | 'people' | 'audit'
 export function AdminPage() {
   const people = useMay('manage_users')
   const audit = useMay('read_audit')
-  const [params] = useSearchParams()
-  const [tab, setTab] = useState<Tab>('system')
+  const [params, setParams] = useSearchParams()
+  const tab = (params.get('tab') as Tab | null) ?? 'system'
+  const setTab = (t: Tab) => setParams(t === 'system' ? {} : { tab: t }, { replace: true })
   return (
     <>
       <header className="page-head"><div><h1>Administration</h1><p>Installation, people and the record of what happened</p></div><Tabs label="Administration" value={tab} onChange={setTab} options={[{ value: 'system', label: 'System and engines' }, { value: 'account', label: 'My sign-in' }, ...(people ? [{ value: 'people' as const, label: 'People' }] : []), ...(audit ? [{ value: 'audit' as const, label: 'Audit record' }] : [])]} /></header>
@@ -82,7 +83,7 @@ function People() {
         <div className="field toggle"><label><input type="checkbox" checked={me.organisation.require_mfa} onChange={(e) => org.mutate({ require_mfa: e.target.checked })} />Everybody needs two-step sign-in</label></div>
         <div className="field toggle"><label><input type="checkbox" checked={me.organisation.require_second_person} onChange={(e) => org.mutate({ require_second_person: e.target.checked })} />A review needs somebody other than the author of the version</label></div>
       </Panel>
-      <Panel title={`${q.data.length} people`} side={<Button kind="primary" icon={<UserPlus size={15} />} onClick={() => setAdding(true)}>Add a person</Button>} flush>
+      <Panel title={count(q.data.length, 'person', 'people')} side={<Button kind="primary" icon={<UserPlus size={15} />} onClick={() => setAdding(true)}>Add a person</Button>} flush>
         <div className="scroll"><table className="grid"><thead><tr><th>Name</th><th>E-mail</th><th>Role</th><th>Two-step</th><th>Since</th><th /></tr></thead><tbody>{q.data.map((m) => <tr key={m.id}><td>{m.name}{m.must_change_password && <small> has a one-time password</small>}</td><td>{m.email}</td><td><select aria-label={`Role of ${m.name}`} value={m.role} onChange={(e) => change.mutate({ id: m.id, role: e.target.value })}>{roles.map((r) => <option key={r} value={r}>{words(r)}</option>)}</select></td><td>{m.mfa ? <Badge tone="good">On</Badge> : <Badge>Off</Badge>}</td><td>{localTime(m.since)}</td><td className="row-actions">{m.id !== me.user.id && <><Button kind="quiet" icon={<KeyRound size={13} />} onClick={() => change.mutate({ id: m.id, reset_password: true })}>New password</Button>{m.mfa && <Button kind="quiet" onClick={() => change.mutate({ id: m.id, reset_mfa: true })}>Reset two-step</Button>}<Button kind="quiet" onClick={() => setRemoving(m)}>Remove</Button></>}</td></tr>)}</tbody></table></div>
       </Panel>
       {adding && <AddPerson roles={roles} onClose={() => setAdding(false)} onDone={(m) => { setAdding(false); done.onSuccess(m) }} />}

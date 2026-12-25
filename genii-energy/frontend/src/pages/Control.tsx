@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { api, query, useRuns } from '../lib/api'
 import { ago, localTime, minutes, modelTime, num, unit, words } from '../lib/format'
 import { about, atFrame, fromResult, useSimulation } from '../lib/readings'
-import type { ChartData, Component, Frames, Measured, Simulation } from '../lib/types'
+import type { ChartData, Component, Frames, Measured, Simulation, Values } from '../lib/types'
 import { Chart, Spark } from '../parts/Chart'
 import { Clock, ModeLine, MODES, useFrame, type Mode } from '../parts/Clock'
 import { Inspector } from '../parts/Inspector'
@@ -30,9 +30,9 @@ function Gauge({ label, value, unit: u, values, i, note, tone, to }: { label: st
 }
 
 const short = (t: string) => { const s = t.split('. ')[0]; return s.length > 90 ? `${s.slice(0, 88)}…` : s }
-const SETUP = [
+const SETUP: { study: string; title: string; gives: string; inputs?: Values }[] = [
   { study: 'generation.dispatch', title: 'Dispatch of a day', gives: 'generation, storage, prices, carbon, flows' }, { study: 'grid.power_flow', title: 'Power flow', gives: 'voltages and loading' },
-  { study: 'balance.frequency_response', title: 'Frequency response', gives: 'frequency after the largest loss' }, { study: 'demand.forecast', title: 'Demand forecast', gives: 'the next 48 hours' },
+  { study: 'balance.frequency_response', title: 'Frequency response', gives: 'frequency after the largest loss' }, { study: 'demand.forecast', title: 'Demand forecast', gives: 'the next 48 hours', inputs: { scope: 'model' } },
 ]
 
 function Simulated() {
@@ -50,7 +50,7 @@ function Simulated() {
   const reading = useMemo(() => (f ? atFrame(f, frame.i, all) : s?.network ? fromResult({ buses: s.network.buses, branches: s.network.branches }, all) : null), [f, frame.i, s?.network, all])
   if (!s) return <Loading what="Reading the last results" />
   const missing = [!f, !s.network, !s.frequency, !s.forecast]
-  const run = (which: typeof SETUP) => which.forEach((x) => start.mutate({ study: x.study }))
+  const run = (which: typeof SETUP) => which.forEach((x) => start.mutate({ study: x.study, inputs: x.inputs }))
   const need = SETUP.filter((_, k) => missing[k])
   const i = frame.i
   return (
@@ -97,7 +97,7 @@ function Gauges({ s, f, i }: { s: Simulation; f: Frames | null; i: number }) {
       <Gauge label="Lowest frequency" value={nadir} unit="Hz" note={nadir !== undefined ? 'after the largest loss' : 'Not calculated'} tone={nadir !== undefined && nadir < 49.2 ? 'critical' : nadir !== undefined && nadir < 49.5 ? 'warning' : undefined} to={s.frequency ? `/balance?run=${s.frequency.run.id}` : '/balance?study=balance.frequency_response'} />
       <Gauge label="Voltage" value={low !== undefined ? `${low.toFixed(3)} to ${high?.toFixed(3)}` : undefined} unit="pu" note={low !== undefined ? 'power flow at one moment' : 'Not calculated'} to={s.network ? `/grid?run=${s.network.run.id}` : '/grid?study=grid.power_flow'} />
       <Gauge label="Busiest circuit" value={busy} unit="%" tone={busy !== undefined && busy > 100 ? 'critical' : busy !== undefined && busy >= 90 ? 'warning' : undefined} note={f ? (f.congested[i] ? `${f.congested[i]} at the limit` : 'No constraint active') : undefined} />
-      <Gauge label="Forecast peak" value={peak} unit="MW" note={peak !== undefined ? 'next 48 hours, see its scale' : 'Not calculated'} to={s.forecast ? `/demand?run=${s.forecast.run.id}` : '/demand?study=demand.forecast'} />
+      <Gauge label="Forecast peak" value={peak} unit="MW" note={peak !== undefined ? 'of the forecast hours' : 'Not calculated'} to={s.forecast ? `/demand?run=${s.forecast.run.id}` : '/demand?study=demand.forecast&scope=model'} />
     </div>
   )
 }

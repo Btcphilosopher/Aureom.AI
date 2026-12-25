@@ -6,6 +6,7 @@ import math
 
 import pytest
 
+from genii_energy.model.system import ModelOperation
 from genii_energy.studies.core import run_study
 from genii_energy.templates import template
 
@@ -172,3 +173,12 @@ def test_a_result_says_what_it_rests_on():
     assert swing.synthetic and swing.model_digest == region.digest()
     assert run_study("renewables.wind_farm", {"p_max_mw": 100}, region).model_digest is None
     assert run_study("renewables.wind_farm", {"farm": "osw-skerry"}, region).model_digest == region.digest()
+
+
+def test_demand_that_loses_its_supply_is_named(region):
+    """Without its transformers the lower busbar of a substation is dark. The result says how much demand is lost."""
+    dark = region.apply([ModelOperation(op="update", id="tr-eastharbour", values={"status": "out_of_service"})])
+    before, after = (run_study("grid.power_flow", {}, s) for s in (region, dark))
+    assert after.kpi("demand_mw") + after.kpi("lost_mw") == pytest.approx(before.kpi("demand_mw"))
+    assert "Eastharbour 132 kV has no supply" in after.summary
+    assert next(c for c in after.checks if c.key == "supplied").status == "fail"

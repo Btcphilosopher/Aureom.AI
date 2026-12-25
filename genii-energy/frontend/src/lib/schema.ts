@@ -22,7 +22,8 @@ const BUS = ['bus', 'bus_from', 'bus_to', 'bus_hv', 'bus_lv', 'fault_bus']
 const NODE = ['node', 'node_from', 'node_to']
 const PLACE = ['source', 'sink']
 /** Fields that name a component of the model, with the kinds they may name. */
-export function names(field: string, study?: string): string[] | null {
+export function names(field: string, study?: string, s?: Schema): string[] | null {
+  if (s && s.type !== 'string') return null
   if (BUS.includes(field)) return ['bus']
   if (NODE.includes(field)) return ['hydrogen_node']
   if (field === 'substation') return ['substation']
@@ -68,7 +69,7 @@ export function problems(schema: Schema, values: Values, skip: string[] = []): R
   const out: Record<string, string> = {}
   for (const [k, raw] of Object.entries(schema.properties ?? {})) {
     if (skip.includes(k)) continue
-    const said = problem(plain(raw, schema), values[k], (schema.required ?? []).includes(k) || (raw.default !== undefined && raw.default !== null))
+    const said = problem(plain(raw, schema), values[k], (schema.required ?? []).includes(k) || ![undefined, null, ''].includes(raw.default as string))
     if (said) out[k] = said
   }
   return out

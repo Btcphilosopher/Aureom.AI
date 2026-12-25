@@ -3,7 +3,7 @@ import { Check, CircleDashed, FileText, History as Past, LoaderCircle, Play, X }
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, client, useRuns, useStudies } from '../lib/api'
-import { ago, localTime, num, words } from '../lib/format'
+import { count, ago, localTime, num, words } from '../lib/format'
 import { chosen as picked, defaults, problems } from '../lib/schema'
 import type { Operation, Run, Values, Version } from '../lib/types'
 import { pathOf } from '../nav'
@@ -49,7 +49,7 @@ function WriteReport({ onClose }: { onClose: () => void }) {
   const usable = (runs.data ?? []).filter((r) => r.state === 'done' && r.status === 'ok').sort((a, b) => Number(b.model_id === modelId) - Number(a.model_id === modelId))
   const go = useMutation({ mutationFn: () => api('/reports', { body: { ...f, run_ids: ids } }), onSuccess: () => { void client.invalidateQueries({ queryKey: ['reports'] }); onClose() } })
   return (
-    <Dialog wide title="Write a report" onClose={onClose} foot={<><span className="muted">{ids.length} results, in the order you tick them</span><span className="grow" /><Button onClick={onClose}>Cancel</Button><Button kind="primary" disabled={!f.title.trim() || !ids.length} busy={go.isPending} onClick={() => go.mutate()}>Write it</Button></>}>
+    <Dialog wide title="Write a report" onClose={onClose} foot={<><span className="muted">{count(ids.length, 'result')}, in the order you tick them</span><span className="grow" /><Button onClick={onClose}>Cancel</Button><Button kind="primary" disabled={!f.title.trim() || !ids.length} busy={go.isPending} onClick={() => go.mutate()}>Write it</Button></>}>
       <Field label="Title"><input value={f.title} maxLength={200} onChange={(e) => set({ ...f, title: e.target.value })} /></Field>
       <Field label="Introduction" hint="Your own words. Everything else comes from the records."><textarea rows={3} value={f.introduction} onChange={(e) => set({ ...f, introduction: e.target.value })} /></Field>
       <Failed error={go.error} />
@@ -74,7 +74,7 @@ function Demonstration() {
   const view = (id: string, path?: string) => { open(d!.model_id); void go(path ?? `${pathOf(runs.data?.find((r) => r.id === id)?.study ?? '')}?run=${id}`) }
   return (
     <>
-      <Note>A small synthetic energy system of British character is built and studied in fourteen steps: power flow, dispatch, storage, hydrogen, a lost circuit, reinforcement, costs and carbon. It represents no real network, plant or company.</Note>
+      <Note>A small synthetic energy system of British character is built and studied in fourteen steps: from the network and its demand through power flow, dispatch, storage and forecast to lost plant, constraints, a report and the drawings. It represents no real network, plant or company.</Note>
       <Panel title={d ? `Demonstration of ${localTime(d.created_at)}` : 'Demonstration'} side={<>{d?.report_id && <a className="btn plain" href={`/api/reports/${d.report_id}/pdf`} target="_blank" rel="noreferrer"><FileText size={15} />Report</a>}{d?.model_id && !active && <><Button onClick={() => view('', '/')}>Control Centre</Button><Button onClick={() => view('', '/twin')}>Digital twin</Button></>}{may && <Button kind={d ? 'plain' : 'primary'} icon={<Play size={15} />} busy={start.isPending || active} onClick={() => start.mutate()}>{d ? 'Run it again' : 'Run the demonstration'}</Button>}</>} flush>
         {!d ? <Empty title="Not run yet">It takes about a minute and a half, and leaves a model, every result and a report behind.</Empty> : <>
           {d.error && <Note tone="critical">{d.error}</Note>}
@@ -107,7 +107,7 @@ function Scenarios() {
     <>
       {marks.length > 1 && <Compare ids={marks} />}
       <Panel title={`Scenarios of ${opened.model.name}`} side={<>{latest.length > 1 && <Button onClick={() => setMarks(marks.length ? [] : latest.slice(0, 4).map((r) => r.id))}>{marks.length ? 'Close the comparison' : 'Compare the latest results'}</Button>}{may && <Button kind="primary" onClick={() => setAdding(true)}>New scenario</Button>}</>} flush>
-        {q.data.length === 0 ? <Empty title="No scenarios yet">A scenario is a named study with its own inputs and, if wanted, changes to the network that apply only to it.</Empty> : <ul className="runs">{q.data.map((s) => <li key={s.id}><div><span className="run-title"><b>{s.name}</b><Badge>{studies?.find((x) => x.id === s.study)?.title ?? s.study}</Badge></span><span className="run-text">{s.runs[0]?.summary || s.description || 'Not run yet'}</span><small>{s.operations.length > 0 && `${s.operations.length} changes to the network, `}{s.runs.length} runs, created {ago(s.created_at)}</small></div>{s.runs[0]?.state === 'done' && <Button onClick={() => void go(`${pathOf(s.study)}?run=${s.runs[0].id}`)}>Open</Button>}{may && <Button icon={<Play size={14} />} busy={s.runs[0]?.state === 'queued' || s.runs[0]?.state === 'running'} onClick={() => run.mutate(s.id)}>Run</Button>}</li>)}</ul>}
+        {q.data.length === 0 ? <Empty title="No scenarios yet">A scenario is a named study with its own inputs and, if wanted, changes to the network that apply only to it.</Empty> : <ul className="runs">{q.data.map((s) => <li key={s.id}><div><span className="run-title"><b>{s.name}</b><Badge>{studies?.find((x) => x.id === s.study)?.title ?? s.study}</Badge></span><span className="run-text">{s.runs[0]?.summary || s.description || 'Not run yet'}</span><small>{s.operations.length > 0 && `${count(s.operations.length, 'change')} to the network, `}{count(s.runs.length, 'run')}, created {ago(s.created_at)}</small></div>{s.runs[0]?.state === 'done' && <Button onClick={() => void go(`${pathOf(s.study)}?run=${s.runs[0].id}`)}>Open</Button>}{may && <Button icon={<Play size={14} />} busy={s.runs[0]?.state === 'queued' || s.runs[0]?.state === 'running'} onClick={() => run.mutate(s.id)}>Run</Button>}</li>)}</ul>}
       </Panel>
       {adding && <NewScenario onClose={() => setAdding(false)} />}
     </>
@@ -144,7 +144,7 @@ function Runs() {
   const [marks, setMarks] = useState<string[]>([])
   const q = useRuns({ limit: 300, model_id: only ? modelId : undefined })
   if (!q.data) return <Loading />
-  return <>{marks.length > 1 && <Compare ids={marks} />}<Panel title={`${q.data.length} runs`} side={<><label className="check"><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} />Only of the open model</label><span className="muted">{marks.length < 2 ? 'Tick two to four to compare' : ''}</span></>} flush>{q.data.length ? <RunList runs={q.data} onOpen={(r) => void go(`${pathOf(r.study)}?run=${r.id}`)} marks={marks} onMark={(id) => setMarks(marks.includes(id) ? marks.filter((x) => x !== id) : [...marks, id])} /> : <Empty title="Nothing calculated yet" />}</Panel></>
+  return <>{marks.length > 1 && <Compare ids={marks} />}<Panel title={count(q.data.length, 'run')} side={<><label className="check"><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} />Only of the open model</label><span className="muted">{marks.length < 2 ? 'Tick two to four to compare' : ''}</span></>} flush>{q.data.length ? <RunList runs={q.data} onOpen={(r) => void go(`${pathOf(r.study)}?run=${r.id}`)} marks={marks} onMark={(id) => setMarks(marks.includes(id) ? marks.filter((x) => x !== id) : [...marks, id])} /> : <Empty title="Nothing calculated yet" />}</Panel></>
 }
 
 interface Review { id: string; version: number; level: string; decision: string; comment: string; certificate: string; reviewer: string; created_at: string }
@@ -170,7 +170,7 @@ function Versions() {
           {v.number > 1 && <Button onClick={() => setLook(look === v.number ? null : v.number)}>What changed</Button>}{review && <Button onClick={() => setJudge(v.number)}>Review</Button>}{edit && v.number !== opened.version.number && <Button icon={<Past size={14} />} busy={back.isPending} onClick={() => back.mutate(v.number)}>Restore</Button>}</li>)}</ul>
       </Panel>
       {look !== null && <Changes from={look - 1} to={look} onClose={() => setLook(null)} />}
-      {judge !== null && <ReviewDialog version={judge} onClose={() => setJudge(null)} />}
+      {judge !== null && <ReviewDialog version={judge} now={q.data.find((v) => v.number === judge)!.maturity} onClose={() => setJudge(null)} />}
     </>
   )
 }
@@ -183,21 +183,23 @@ function Changes({ from, to, onClose }: { from: number; to: number; onClose: () 
   return <Dialog wide title={`From version ${from} to version ${to}`} onClose={onClose}>{!q.data ? <Loading /> : q.data.length === 0 ? <p>No difference.</p> : <ul className="plain-list">{q.data.map((c) => <li key={c.id}><b>{c.name}</b> {c.change}{c.fields && <ul>{Object.entries(c.fields).map(([k, f]) => <li key={k}>{words(k)}: {say(f.from)} → {say(f.to)}</li>)}</ul>}</li>)}</ul>}</Dialog>
 }
 
-function ReviewDialog({ version, onClose }: { version: number; onClose: () => void }) {
+const SIGNED = ['validated', 'independently_reviewed', 'operationally_approved', 'certified']
+function ReviewDialog({ version, now, onClose }: { version: number; now: string; onClose: () => void }) {
   const { modelId } = useDesk()
-  const [f, set] = useState({ level: 'validated', decision: 'approved', comment: '', certificate: '' })
+  const next = now === 'simulated' ? SIGNED[0] : SIGNED[SIGNED.indexOf(now) + 1]
+  const [f, set] = useState({ level: next ?? '', decision: 'approved', comment: '', certificate: '' })
   const go = useMutation({ mutationFn: () => api(`/models/${modelId}/reviews`, { body: { ...f, version } }), onSuccess: () => { for (const k of ['model', 'models', 'versions', 'reviews']) void client.invalidateQueries({ queryKey: [k] }); onClose() } })
   return (
     <Dialog title={`Review version ${version}`} onClose={onClose}>
-      <form className="form" onSubmit={(e) => { e.preventDefault(); go.mutate() }}>
+      {['conceptual', 'preliminary'].includes(now) ? <Note tone="warning">This version is {words(now).toLowerCase()}. A study of it has to run and pass its checks before anybody can sign for it.</Note> : !next ? <Note>This version is certified. There is no further step.</Note> : <form className="form" onSubmit={(e) => { e.preventDefault(); go.mutate() }}>
         <Note>You sign with your name. Read the results, checks and assumptions of this version first.</Note>
-        <Field label="Level"><select value={f.level} onChange={(e) => set({ ...f, level: e.target.value })}>{['validated', 'independently_reviewed', 'operationally_approved', 'certified'].map((l) => <option key={l} value={l}>{words(l)}</option>)}</select></Field>
+        <p>From {words(now).toLowerCase()} to <b>{words(next).toLowerCase()}</b></p>
         <Field label="Decision"><select value={f.decision} onChange={(e) => set({ ...f, decision: e.target.value })}><option value="approved">Approved</option><option value="rejected">Rejected</option></select></Field>
         {f.level === 'certified' && <Field label="Certificate reference"><input required value={f.certificate} onChange={(e) => set({ ...f, certificate: e.target.value })} /></Field>}
         <Field label="Basis of the decision"><textarea rows={4} required value={f.comment} onChange={(e) => set({ ...f, comment: e.target.value })} /></Field>
         <Failed error={go.error} />
         <Button kind="primary" type="submit" busy={go.isPending}>Record the decision</Button>
-      </form>
+      </form>}
     </Dialog>
   )
 }

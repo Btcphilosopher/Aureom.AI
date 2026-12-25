@@ -98,7 +98,8 @@ def compare(repo: Reader, ids: str = Query(max_length=400)) -> dict[str, Any]:
             row = rows.setdefault(f"{k['key']}|{k['unit']}", {"label": k["label"], "unit": k["unit"], "values": {}})
             row["values"][r.id] = k["value"]
     changed = sorted({k for r in found for k in r.inputs if len({json.dumps(x.inputs.get(k), sort_keys=True) for x in found}) > 1})
-    return {"runs": [shapes.run(r) for r in found], "rows": list(rows.values()), "inputs": [{"input": k, "values": {r.id: r.inputs.get(k) for r in found}} for k in changed]}
+    names = {s.id: s.name for s in repo.find(t.Scenario, t.Scenario.id.in_([r.scenario_id for r in found if r.scenario_id]))}
+    return {"runs": [{**shapes.run(r), "scenario": names.get(r.scenario_id)} for r in found], "rows": list(rows.values()), "inputs": [{"input": k, "values": {r.id: r.inputs.get(k) for r in found}} for k in changed]}
 
 
 @router.get("/runs/{run_id}")
