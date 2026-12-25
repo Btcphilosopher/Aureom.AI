@@ -101,6 +101,7 @@ def named(system: EnergySystem, operations: list[ModelOperation]) -> list[ModelO
 
 @router.get("")
 def models(repo: Reader, archived: bool = False) -> list[dict[str, Any]]:
+    """Models of the organisation with their newest version."""
     out = []
     for m in repo.find(t.EnergyModel, t.EnergyModel.archived == archived, order=t.EnergyModel.updated_at.desc()):
         v = repo.version(m.id)
@@ -110,6 +111,7 @@ def models(repo: Reader, archived: bool = False) -> list[dict[str, Any]]:
 
 @router.post("", status_code=201)
 def create(given: NewModel, repo: Editor) -> dict[str, Any]:
+    """Create a model: empty, from a reference system or from components."""
     if given.template and given.template not in TEMPLATES:
         raise refuse(404, "template", "There is no such reference system")
     system = given.system or (template(given.template) if given.template else EnergySystem(name=given.name or "New model"))
@@ -145,11 +147,13 @@ def import_model(repo: Editor, file: Annotated[UploadFile, File()], name: Annota
 
 @router.get("/{model_id}")
 def get_model(model_id: str, repo: Reader, version: int | None = None) -> dict[str, Any]:
+    """A model with one version of its network and what the validation says about it."""
     return opened(repo, repo.get(t.EnergyModel, model_id), version)
 
 
 @router.patch("/{model_id}")
 def rename(model_id: str, given: Rename, repo: Editor) -> dict[str, Any]:
+    """Rename or archive a model."""
     m = repo.get(t.EnergyModel, model_id)
     if given.name is not None:
         m.name = given.name
@@ -162,6 +166,7 @@ def rename(model_id: str, given: Rename, repo: Editor) -> dict[str, Any]:
 
 @router.get("/{model_id}/versions")
 def versions(model_id: str, repo: Reader) -> list[dict[str, Any]]:
+    """Versions with author, summary, digest and maturity."""
     repo.get(t.EnergyModel, model_id)
     return [shapes.version(v) for v in repo.find(t.ModelVersion, t.ModelVersion.model_id == model_id, order=t.ModelVersion.number.desc())]
 
@@ -192,12 +197,14 @@ def propose(model_id: str, given: Draft, repo: Reader) -> dict[str, Any]:
 
 @router.post("/{model_id}/restore")
 def restore(model_id: str, given: Version, repo: Editor) -> dict[str, Any]:
+    """Make an old version the newest one. Nothing is lost: it becomes a new version."""
     repo.restore(model_id, given.version)
     return opened(repo, repo.get(t.EnergyModel, model_id))
 
 
 @router.post("/{model_id}/undo")
 def undo(model_id: str, repo: Editor) -> dict[str, Any]:
+    """Go back to the version before the last change, as a new version."""
     if repo.undo(model_id) is None:
         raise refuse(409, "first_version", "This is the first version, so there is nothing to undo")
     return opened(repo, repo.get(t.EnergyModel, model_id))
@@ -205,16 +212,19 @@ def undo(model_id: str, repo: Editor) -> dict[str, Any]:
 
 @router.get("/{model_id}/compare")
 def compare(model_id: str, old: int, new: int, repo: Reader) -> list[dict[str, Any]]:
+    """Components added, removed and changed between two versions."""
     return repo.compare(model_id, old, new)
 
 
 @router.get("/{model_id}/geojson")
 def geojson(model_id: str, repo: Reader, version: int | None = None) -> dict[str, Any]:
+    """Components with a position, for maps and geographic tools."""
     return interchange.to_geojson(repo.system(model_id, version))
 
 
 @router.get("/{model_id}/export")
 def export(model_id: str, repo: Reader, format: Literal["json", "matpower", "csv", "pandapower", "geojson"] = "json", version: int | None = None) -> Response:
+    """The model as GENII JSON, MATPOWER case, pandapower network, CSV or GeoJSON."""
     import json
 
     system = repo.system(model_id, version)
@@ -255,6 +265,7 @@ def assets(model_id: str, repo: Reader, kind: str | None = None, search: str = Q
 
 @router.get("/{model_id}/reviews")
 def reviews(model_id: str, repo: Reader) -> list[dict[str, Any]]:
+    """Decisions of named people about versions of the model."""
     repo.get(t.EnergyModel, model_id)
     numbers = {v.id: v.number for v in repo.find(t.ModelVersion, t.ModelVersion.model_id == model_id, limit=5000)}
     return [{**shapes.row(a), "version": numbers[a.version_id]} for a in repo.find(t.Approval, t.Approval.version_id.in_(list(numbers)))] if numbers else []
@@ -273,6 +284,7 @@ def add_review(model_id: str, given: Review, repo: Reviewer, p: Who) -> dict[str
 
 @router.get("/{model_id}/maintenance")
 def maintenance(model_id: str, repo: Reader, component_id: str | None = None) -> list[dict[str, Any]]:
+    """Planned and finished maintenance of the assets."""
     repo.get(t.EnergyModel, model_id)
     where = [t.MaintenanceRecord.model_id == model_id] + ([t.MaintenanceRecord.component_id == component_id] if component_id else [])
     return [shapes.row(x) for x in repo.find(t.MaintenanceRecord, *where)]
@@ -280,6 +292,7 @@ def maintenance(model_id: str, repo: Reader, component_id: str | None = None) ->
 
 @router.post("/{model_id}/maintenance", status_code=201)
 def add_maintenance(model_id: str, given: Maintenance, repo: Records) -> dict[str, Any]:
+    """Plan maintenance of an asset."""
     if given.component_id not in repo.version(model_id).document["components"]:
         raise refuse(404, "component", "There is no such component in the model")
     if given.planned_start and given.planned_end and given.planned_end < given.planned_start:
@@ -291,6 +304,7 @@ def add_maintenance(model_id: str, given: Maintenance, repo: Records) -> dict[st
 
 @router.patch("/{model_id}/maintenance/{record_id}")
 def set_maintenance(model_id: str, record_id: str, given: MaintenanceState, repo: Records) -> dict[str, Any]:
+    """Move a maintenance record on: planned, in progress, done or cancelled."""
     row = repo.get(t.MaintenanceRecord, record_id)
     if row.model_id != model_id:
         raise refuse(404, "record", "There is no such record")
@@ -301,5 +315,6 @@ def set_maintenance(model_id: str, record_id: str, given: MaintenanceState, repo
 
 @router.get("/{model_id}/events")
 def events(model_id: str, repo: Reader, s: Db, limit: int = Query(50, ge=1, le=500)) -> list[dict[str, Any]]:
+    """Events of a model, newest first. Each states its mode, such as simulation."""
     repo.get(t.EnergyModel, model_id)
     return [shapes.row(x) for x in repo.find(t.OperationalEvent, t.OperationalEvent.model_id == model_id, order=t.OperationalEvent.at.desc(), limit=limit)]

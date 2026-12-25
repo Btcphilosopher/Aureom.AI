@@ -182,10 +182,11 @@ def _slacks(g: Grid, op: OperatingPoint) -> None:
             level = 1.1 * h.p_max_mw
             g.ext[link + "#to"] = pp.create_ext_grid(g.net, g.bus[h.bus_to], 1.0, name=link, s_sc_max_mva=level, s_sc_min_mva=level, rx_max=0.1, rx_min=0.1, r0x0_max=0.1, x0x_max=1.0)  # type: ignore[index]
             continue
+        # A condenser holds the voltage too, and is asked only when no unit of the island runs.
         machines: list[tuple[float, Component, float]] = [
-            (m.p_max_mw, m, m.vm_pu)
+            (m.sn_mva * 1e-6 if m.condenser else m.p_max_mw, m, m.vm_pu)
             for m in g.system.of(Generator)
-            if m.bus in group and cat.GENERATION[m.technology].synchronous and op.p_mw.get(m.id, 1.0) > 0
+            if m.bus in group and cat.GENERATION[m.technology].synchronous and (m.condenser or op.p_mw.get(m.id, 1.0) > 0)
         ]
         machines += [
             (s.p_discharge_mw * 0.999, s, 1.0) for s in g.system.of(Storage) if s.bus in group and s.grid_forming
@@ -243,6 +244,8 @@ def solve(
     tolerance_mva: float = 1e-8,
 ) -> Flow:
     net = g.net
+    if not g.ext or not net.bus.in_service.any():
+        return Flow(False, method, 0, unsupplied=g.unsupplied, message="Nothing holds the voltage: no external grid, running synchronous machine or grid-forming storage is connected")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         try:

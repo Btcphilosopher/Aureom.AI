@@ -1,0 +1,20 @@
+{
+ "title": "Loss of the nuclear station without the external grid",
+ "description": "Frequency in the first minute when the region stands alone.",
+ "model": "british_region",
+ "operations": [],
+ "study": "balance.frequency_response",
+ "inputs": {
+  "unit": "nuclear",
+  "islanded": true
+ },
+ "expected": {
+  "nadir_hz": 48.79961,
+  "nadir_s": 0.76,
+  "rocof": 2.038416,
+  "settled_hz": 49.62301,
+  "inertia_gws": 1.111111,
+  "shed_mw": 52.0
+ },
+ "tolerance": 0.001
+}

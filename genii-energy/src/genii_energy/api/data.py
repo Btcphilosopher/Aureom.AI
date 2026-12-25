@@ -59,6 +59,7 @@ class Factor(BaseModel):
 
 @router.get("/series")
 def series(repo: Reader, mode: str | None = None, quantity: str | None = None, model_id: str | None = None) -> list[dict[str, Any]]:
+    """Time series with their unit, mode and source."""
     where = [getattr(t.Series, k) == v for k, v in (("mode", mode), ("quantity", quantity), ("model_id", model_id)) if v]
     rows = repo.find(t.Series, *where, order=t.Series.name, limit=2000)
     ids = [r.id for r in rows]
@@ -68,6 +69,7 @@ def series(repo: Reader, mode: str | None = None, quantity: str | None = None, m
 
 @router.get("/series/{series_id}/values")
 def values(series_id: str, repo: Reader, start: datetime | None = None, end: datetime | None = None, limit: int = Query(5000, ge=1, le=50000)) -> dict[str, Any]:
+    """Values of a series in a period."""
     row = repo.get(t.Series, series_id)
     found = repo.values(series_id, aware(start), aware(end), limit)
     return {"series": shapes.row(row), "at": [m.at for m in found], "values": [m.value for m in found], "quality": [m.quality for m in found]}
@@ -119,12 +121,14 @@ def one(repo: Repository, key: str) -> t.ConnectorConfig | None:
 
 @router.get("/connectors")
 def connectors(repo: Reader, config: Config) -> list[dict[str, Any]]:
+    """Data sources, their state and when they were last tested."""
     rows = {r.key: r for r in repo.find(t.ConnectorConfig)}
     return [show(k, rows.get(k), bool(connector_secrets(repo, k, config)[1].get("base")) if c.options else True) for k, c in CONNECTORS.items()]
 
 
 @router.patch("/connectors/{key}")
 def configure(key: str, given: ConnectorChange, repo: Manager, config: Config) -> dict[str, Any]:
+    """Switch a source on or off and store its options and key. The key is encrypted and never returned."""
     row = one(repo, key)
     c = CONNECTORS[key]
     if c.access == "files":
@@ -168,6 +172,7 @@ def test(key: str, repo: Manager, config: Config) -> dict[str, Any]:
 
 @router.post("/connectors/{key}/ingest", status_code=202)
 def ingest(key: str, given: Ingest, repo: Importer, work: Work, later: BackgroundTasks) -> dict[str, Any]:
+    """Import a feed of a source."""
     row = one(repo, key)
     if row is None or not row.enabled:
         raise refuse(409, "disabled", "An administrator has to switch this connector on first")
@@ -187,6 +192,7 @@ def ingest(key: str, given: Ingest, repo: Importer, work: Work, later: Backgroun
 
 @router.get("/ingestions")
 def ingestions(repo: Reader, connector: str | None = None) -> list[dict[str, Any]]:
+    """Imports with rows, quality and address of origin."""
     return [shapes.row(x) for x in repo.find(t.Ingestion, *([t.Ingestion.connector == connector] if connector else []), limit=100)]
 
 
@@ -217,6 +223,7 @@ def factors(repo: Reader) -> list[dict[str, Any]]:
 
 @router.post("/emission-factors", status_code=201)
 def add_factor(given: Factor, repo: Records) -> dict[str, Any]:
+    """Add an emission factor with its unit and source."""
     row = repo.add(t.EmissionFactor(**given.model_dump()))
     repo.audit("factor.create", "emission_factor", row.id, key=given.key, value=given.value, unit=given.unit, source=given.source)
     return {**shapes.row(row), "own": True}
@@ -227,11 +234,13 @@ def add_factor(given: Factor, repo: Records) -> dict[str, Any]:
 
 @router.get("/documents")
 def documents(repo: Reader, model_id: str | None = None) -> list[dict[str, Any]]:
+    """Files kept with models, reports and imports."""
     return [shapes.document(x) for x in repo.find(t.Document, *([t.Document.model_id == model_id] if model_id else []))]
 
 
 @router.post("/documents", status_code=201)
 def upload(repo: Records, file: Annotated[UploadFile, File()], model_id: Annotated[str | None, Form()] = None, component_id: Annotated[str | None, Form()] = None) -> dict[str, Any]:
+    """Store a file."""
     if model_id:
         repo.get(t.EnergyModel, model_id)
     row = store_document(repo, file.filename or "document", (file.content_type or "application/octet-stream")[:100], file.file.read(), repo.actor, model_id, component_id)
@@ -241,6 +250,7 @@ def upload(repo: Records, file: Annotated[UploadFile, File()], model_id: Annotat
 
 @router.get("/documents/{document_id}/content")
 def content(document_id: str, repo: Reader) -> Response:
+    """The file itself."""
     x = repo.get(t.Document, document_id)
     name = "".join(c if c.isascii() and (c.isalnum() or c in "-_. ") else "-" for c in x.name)
     # Uploaded files are only ever downloaded: shown in place, one could run scripts with the reader's session.

@@ -268,9 +268,8 @@ def transfer_capability(ctx: Context, p: TransferInput) -> StudyResult:
     ids = list(base.buses)
     index = {b: i for i, b in enumerate(ids)}
     v_kv = np.array([system.get(b, Bus).v_nom_kv for b in ids])
-    ref = np.array([0])
     outages: list[str | None] = [None, *(list(base.branches) if p.n_minus_1 else [])]
-    limits = []
+    limits, left_out = [], []
     fixed = build(system, op)
     for id_, tap in base.taps.items():
         fixed.net.trafo.loc[fixed.trafo[id_], "tap_pos"] = tap
@@ -278,10 +277,17 @@ def transfer_capability(ctx: Context, p: TransferInput) -> StudyResult:
         c = system.get(out) if out else None
         n = getattr(c, "circuits", getattr(c, "units", 1)) - 1 if c else None
         flow = base if out is None else _outage(fixed, out, "circuit")
-        if not flow.converged or len(flow.buses) < len(ids):
-            continue
         br = reference.branch_admittances(system, index, v_kv, base.taps, system.base_mva, {out: n} if out else None)  # type: ignore[dict-item]
-        ptdf = reference.flow_matrices(br, len(ids), ref)
+        part = reference.separate_parts(br, len(ids))
+        if part[index[src]] != part[index[dst]]:
+            if c is None:
+                raise StudyError(f"No line or transformer joins {system.get(src).name} and {system.get(dst).name}")
+            limits.append({"branch": out, "name": c.name, "outage": c.name, "room_mw": 0.0, "sensitivity": 1.0})
+            continue
+        if not flow.converged or len(flow.buses) < len(ids):
+            left_out.append(c.name if c else "")
+            continue
+        ptdf = reference.flow_matrices(br, len(ids))
         sens = ptdf[:, index[src]] - ptdf[:, index[dst]]
         for k, i in enumerate(br.ids):
             if abs(sens[k]) < 1e-3:
@@ -330,7 +336,8 @@ def transfer_capability(ctx: Context, p: TransferInput) -> StudyResult:
         engine=eng, summary=f"{fmt(max(room, 0))} MW more can flow from {a} to {b}. The limit is {first['name']}" + (" in the intact network." if first["outage"] == "Intact network" else " when one of its circuits is out." if first["outage"] == first["name"] else f" when {first['outage']} is out."),
         kpis=[Kpi(key="room_mw", label="Additional transfer", value=max(room, 0.0), unit="MW", note=f"{a} to {b}"), Kpi(key="binding", label="First limit", value=first["name"])],
         tables=[Table(key="limits", title="What limits the transfer", columns=cols(("name", "Branch"), ("outage", "Outage"), ("room_mw", "Room", "MW"), ("sensitivity", "Share of transfer on it")), rows=limits[:25])],
-        checks=checks.items, assumptions=op.notes, limitations=["Thermal limits. Voltage and stability limits need their own studies"], data={"source": src, "sink": dst, "critical": [first["branch"]]},
+        checks=checks.items, assumptions=op.notes, limitations=["Thermal limits. Voltage and stability limits need their own studies"],
+        warnings=[f"Outages that leave part of the network without a solution are not counted: {', '.join(left_out)}"] if left_out else [], data={"source": src, "sink": dst, "critical": [first["branch"]]},
     )  # fmt: skip
 
 

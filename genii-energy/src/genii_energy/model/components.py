@@ -57,11 +57,15 @@ class Component(Strict):
 
 
 class Substation(Component):
+    """A site that holds busbars, transformers and connections."""
+
     kind: Literal["substation"] = "substation"
     region: str = ""
 
 
 class Bus(Component):
+    """A busbar or an electrical node."""
+
     kind: Literal["bus"] = "bus"
     substation: str | None = None
     v_nom_kv: float = Q(..., "kV", "Nominal voltage", gt=0, le=1500, primary=True)
@@ -79,6 +83,8 @@ class Bus(Component):
 
 
 class Line(Component):
+    """An overhead line or cable between two busbars, with one or more circuits."""
+
     kind: Literal["line"] = "line"
     bus_from: str
     bus_to: str
@@ -97,6 +103,8 @@ class Line(Component):
 
 
 class Transformer(Component):
+    """A transformer between two voltages, with tap changer when it has one."""
+
     kind: Literal["transformer"] = "transformer"
     bus_hv: str
     bus_lv: str
@@ -124,6 +132,8 @@ class Transformer(Component):
 
 
 class HvdcLink(Component):
+    """A direct-current link between two busbars, or from a busbar to a market abroad."""
+
     kind: Literal["hvdc_link"] = "hvdc_link"
     bus_from: str
     bus_to: str | None = Field(None, description="Empty when the far end is another market")
@@ -139,6 +149,8 @@ class HvdcLink(Component):
 
 
 class Switch(Component):
+    """A circuit breaker or disconnector."""
+
     kind: Literal["switch"] = "switch"
     bus: str
     line: str = Field(description="Line or transformer it disconnects")
@@ -149,6 +161,8 @@ class Switch(Component):
 
 
 class Shunt(Component):
+    """A capacitor bank or reactor."""
+
     kind: Literal["shunt"] = "shunt"
     bus: str
     q_mvar: float = Q(..., "Mvar", "Reactive power at nominal voltage (positive supplies the network)", primary=True)
@@ -156,6 +170,8 @@ class Shunt(Component):
 
 
 class ExternalGrid(Component):
+    """The network beyond the model. It holds voltage and frequency and has a limit in each direction."""
+
     kind: Literal["external_grid"] = "external_grid"
     bus: str
     vm_pu: float = Q(1.0, "pu", "Voltage", gt=0.8, lt=1.2)
@@ -168,6 +184,8 @@ class ExternalGrid(Component):
 
 
 class Generator(Component):
+    """A dispatchable or nuclear unit."""
+
     kind: Literal["generator"] = "generator"
     bus: str
     technology: GenTech
@@ -211,6 +229,8 @@ class Generator(Component):
 
 
 class WindFarm(Component):
+    """Turbines of one type that share a connection."""
+
     kind: Literal["wind_farm"] = "wind_farm"
     bus: str
     offshore: bool = False
@@ -228,6 +248,8 @@ class WindFarm(Component):
 
 
 class SolarFarm(Component):
+    """Panels and inverters that share a connection."""
+
     kind: Literal["solar_farm"] = "solar_farm"
     bus: str
     p_ac_mw: float = Q(..., "MW", "Inverter capacity", gt=0, primary=True)
@@ -245,6 +267,8 @@ class SolarFarm(Component):
 
 
 class Storage(Component):
+    """A battery, pumped storage or other electrical store. Power and energy are separate quantities."""
+
     kind: Literal["storage"] = "storage"
     bus: str
     technology: StorageTechKey = "lithium_ion"
@@ -276,6 +300,8 @@ class Storage(Component):
 
 
 class HydrogenNode(Component):
+    """A point of a hydrogen network, with its demand."""
+
     kind: Literal["hydrogen_node"] = "hydrogen_node"
     demand_kg_per_h: float = Q(0.0, "kg/h", "Hydrogen demand", ge=0, primary=True)
     p_min_bar: float = Q(20.0, "bar", "Lowest pressure", gt=0)
@@ -284,6 +310,8 @@ class HydrogenNode(Component):
 
 
 class Electrolyser(Component):
+    """Turns electricity into hydrogen."""
+
     kind: Literal["electrolyser"] = "electrolyser"
     bus: str
     node: str | None = None
@@ -298,6 +326,8 @@ class Electrolyser(Component):
 
 
 class HydrogenStore(Component):
+    """Tanks, a cavern or another store of hydrogen."""
+
     kind: Literal["hydrogen_store"] = "hydrogen_store"
     node: str
     technology: Literal["tank", "salt_cavern", "linepack", "liquid"] = "tank"
@@ -309,6 +339,8 @@ class HydrogenStore(Component):
 
 
 class HydrogenPipeline(Component):
+    """A pipeline between two hydrogen nodes."""
+
     kind: Literal["hydrogen_pipeline"] = "hydrogen_pipeline"
     node_from: str
     node_to: str
@@ -319,6 +351,8 @@ class HydrogenPipeline(Component):
 
 
 class Load(Component):
+    """Demand at a busbar."""
+
     kind: Literal["load"] = "load"
     bus: str
     p_mw: float = Q(..., "MW", "Peak demand", ge=0, primary=True)
@@ -338,6 +372,8 @@ class Load(Component):
 
 
 class DistributionNetwork(Component):
+    """The feeders and customers below a busbar, as one component with its own three-phase model."""
+
     kind: Literal["distribution_network"] = "distribution_network"
     bus: str
     p_peak_mw: float = Q(..., "MW", "Peak demand", gt=0, primary=True)

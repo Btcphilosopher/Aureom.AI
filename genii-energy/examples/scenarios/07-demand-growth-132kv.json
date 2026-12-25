@@ -1,0 +1,19 @@
+{
+ "title": "Growth of 2 % a year in the 132 kV network",
+ "description": "Which circuits have to grow first, and what it costs.",
+ "model": "network_132kv",
+ "operations": [],
+ "study": "planning.reinforcement",
+ "inputs": {
+  "growth_percent": 2
+ },
+ "expected": {
+  "count": 10.0,
+  "capex_m": 113.05,
+  "present_m": 66.22292,
+  "opex_m": 7.743349,
+  "loss_m": 32.8705,
+  "final_loading": 60.99257
+ },
+ "tolerance": 0.001
+}

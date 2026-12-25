@@ -54,5 +54,11 @@ STEPS: tuple[Step, ...] = (
 )  # fmt: skip
 
 
+def independent() -> list[tuple[int, int, str, dict[str, Any]]]:
+    """Runs that need nothing but the model, as (step, position, study, inputs). Those another step waits for come first."""
+    first = {7}
+    return [(n, i, study, inputs) for n in sorted(range(1, len(STEPS) + 1), key=lambda n: (n not in first, n)) if not callable(STEPS[n - 1].runs) for i, (study, inputs) in enumerate(STEPS[n - 1].studies({}))]
+
+
 def blank() -> list[dict[str, Any]]:
     return [{"number": n, "title": s.title, "purpose": s.purpose, "state": "queued", "run_ids": [], "summary": "", "show": list(s.show), "seconds": None} for n, s in enumerate(STEPS, 1)]

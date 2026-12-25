@@ -9,7 +9,17 @@ import numpy as np
 from genii_energy.engines.grid.network import Flow, build, cross_check, solve
 from genii_energy.engines.grid.power_flow import OperatingInput, point_for
 from genii_energy.fields import P, Q
-from genii_energy.model.components import Bus, ExternalGrid, Generator, HvdcLink, Line, Storage, Transformer, WindFarm
+from genii_energy.model.components import (
+    Bus,
+    ExternalGrid,
+    Generator,
+    HvdcLink,
+    Line,
+    SolarFarm,
+    Storage,
+    Transformer,
+    WindFarm,
+)
 from genii_energy.studies.core import (
     Chart,
     Checks,
@@ -332,7 +342,7 @@ def hosting_capacity(ctx: Context, p: HostingInput) -> StudyResult:
     eng = engine("pandapower", "AC power flow with bisection at each busbar", "pandapower")
     if not base.converged:
         return StudyResult(
-            status="not_converged", engine=eng, summary="The network has no solution at this operating point"
+            status="not_converged", engine=eng, summary=base.message or "The network has no solution at this operating point"
         )
     _, base_issues = severity(system, base, 100)
     known = {x["id"] for x in base_issues}
@@ -341,11 +351,24 @@ def hosting_capacity(ctx: Context, p: HostingInput) -> StudyResult:
     rows = []
     limits_ext = sum(x.export_max_mw if sign > 0 else x.import_max_mw for x in system.of(ExternalGrid)) or p.ceiling_mw
     probe = pp.create_sgen(grid.net, 0, 0.0)
+    alone = not system.of(ExternalGrid)
+    plant = {c.id: op.p_mw.get(c.id, 0.0) for c in (*system.of(Generator), *system.of(WindFarm), *system.of(SolarFarm))}
+    total = sum(plant.values())
+    spare = sum(g.p_max_mw - op.p_mw.get(g.id, 0.0) for g in system.of(Generator) if not g.condenser)
     for b in targets:
         grid.net.sgen.loc[probe, "bus"] = grid.bus[b]
 
         def limiting(mw: float) -> str | None:
             grid.net.sgen.loc[probe, "p_mw"] = sign * mw
+            if alone:  # Without a grid outside, the other plant gives way or makes the difference.
+                if sign > 0 and mw > total:
+                    return "Demand of the whole system"
+                if sign < 0 and mw > spare:
+                    return "Generation that is left"
+                for name, table in (("gen", grid.gen), ("sgen", grid.sgen)):
+                    for i, n in table.items():
+                        if i in plant:
+                            grid.net[name].loc[n, "p_mw"] = plant[i] * (1 - sign * mw / total)
             f = solve(grid)
             if not f.converged:
                 return "No power-flow solution"
@@ -369,7 +392,7 @@ def hosting_capacity(ctx: Context, p: HostingInput) -> StudyResult:
                 "name": system.get(b).name,
                 "v_nom_kv": system.get(b, Bus).v_nom_kv,
                 "capacity_mw": lo,
-                "limit": why or f"None up to {p.ceiling_mw:g} MW",
+                "limit": why or f"None up to {p.ceiling_mw:,.0f} MW",
             }
         )
     rows.sort(key=lambda r: -r["capacity_mw"])
@@ -382,11 +405,21 @@ def hosting_capacity(ctx: Context, p: HostingInput) -> StudyResult:
         bad="warning",
     )
     best = rows[0]
+    free = best["capacity_mw"] == p.ceiling_mw
+    why = best["limit"][0].lower() + best["limit"][1:]
+    if best["capacity_mw"] == 0:
+        text = f"No more {p.kind} fits at {'any busbar' if len(rows) > 1 else best['name']} at this operating point. The limit that is reached already: {why}."
+    elif rows[-1]["capacity_mw"] == p.ceiling_mw:
+        text = f"{'Every busbar' if len(rows) > 1 else best['name']} takes {fmt(p.ceiling_mw)} MW of new {p.kind}, the most this study tries, without reaching a limit."
+    elif len(rows) > 1:
+        text = f"{best['name']} takes the most new {p.kind}: {fmt(best['capacity_mw'])} MW, {'the most this study tries' if free else f'limited by {why}'}. The least is {fmt(rows[-1]['capacity_mw'])} MW at {rows[-1]['name']}."
+    else:
+        text = f"{best['name']} takes {fmt(best['capacity_mw'])} MW of new {p.kind}. The limit is: {best['limit']}."
     return StudyResult(
-        engine=eng, summary=f"{best['name']} takes the most new {p.kind}: {fmt(best['capacity_mw'])} MW, limited by {best['limit'][0].lower() + best['limit'][1:]}. The least is {fmt(rows[-1]['capacity_mw'])} MW at {rows[-1]['name']}." if len(rows) > 1 else f"{best['name']} takes {fmt(best['capacity_mw'])} MW of new {p.kind}. The limit is: {best['limit']}.",
+        engine=eng, summary=text,
         kpis=[Kpi(key="best_mw", label="Highest connection capacity", value=best["capacity_mw"], unit="MW", note=best["name"])],
         tables=[Table(key="capacity", title="Connection capacity", columns=cols(("name", "Busbar"), ("v_nom_kv", "Voltage", "kV"), ("capacity_mw", "Capacity", "MW"), ("limit", "What limits it")), rows=rows)],
         charts=[Chart(key="capacity", title=f"New {p.kind} each busbar can take", x_label="Busbar", x=[r["name"] for r in rows], y_label="Capacity", y_unit="MW", traces=[Trace(key="capacity", label="Capacity", values=[r["capacity_mw"] for r in rows], style="bar")])],
-        checks=checks.items, assumptions=["New plant runs at unity power factor", "One connection at a time"], limitations=["Intact network only. N-1, fault level, stability and protection can lower these figures"],
+        checks=checks.items, assumptions=["New plant runs at unity power factor", "One connection at a time", *(["Without a grid outside the model, the plant that runs changes its output in proportion to make room"] if alone else []), *op.notes], limitations=["Intact network only. N-1, fault level, stability and protection can lower these figures"],
         data={"capacity": {r["id"]: r["capacity_mw"] for r in rows}},
     )  # fmt: skip

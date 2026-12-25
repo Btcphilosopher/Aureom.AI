@@ -73,6 +73,7 @@ def who(db: Database, token: str | None) -> str | None:
 
 @router.websocket("/ws")
 async def live(ws: WebSocket) -> None:
+    """Announces changes of models, runs, messages, reports and data of the organisation."""
     app = ws.app
     origin = ws.headers.get("origin")
     if origin and urlsplit(origin).netloc != ws.headers.get("host") and origin not in app.state.settings.cors_origins:

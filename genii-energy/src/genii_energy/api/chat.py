@@ -42,6 +42,7 @@ def mine(repo: Any, id_: str) -> t.Conversation:
 
 @router.get("")
 def conversations(repo: Reader) -> list[dict[str, Any]]:
+    """Conversations of the person, newest first."""
     return [shapes.row(x, "last_study") for x in repo.find(t.Conversation, t.Conversation.user_id == repo.user_id, order=t.Conversation.updated_at.desc())]
 
 
@@ -53,6 +54,7 @@ def examples(repo: Reader) -> list[dict[str, Any]]:
 
 @router.post("", status_code=201)
 def create(given: NewConversation, repo: Talker) -> dict[str, Any]:
+    """Start a conversation, with or without a model."""
     if given.model_id:
         repo.get(t.EnergyModel, given.model_id)
     return shapes.row(repo.add(t.Conversation(user_id=repo.user_id, model_id=given.model_id, title=given.title, updated_at=now())))
@@ -60,6 +62,7 @@ def create(given: NewConversation, repo: Talker) -> dict[str, Any]:
 
 @router.patch("/{conversation_id}")
 def update(conversation_id: str, given: Update, repo: Talker) -> dict[str, Any]:
+    """Rename a conversation, or open or close a model in it."""
     x = mine(repo, conversation_id)
     if given.title:
         x.title = given.title
@@ -74,6 +77,7 @@ def update(conversation_id: str, given: Update, repo: Talker) -> dict[str, Any]:
 
 @router.delete("/{conversation_id}")
 def remove(conversation_id: str, repo: Talker) -> dict[str, Any]:
+    """Delete a conversation. Models and runs that came from it stay."""
     mine(repo, conversation_id)
     repo.s.execute(delete(t.Conversation).where(t.Conversation.id == conversation_id))
     return {"ok": True}
@@ -81,6 +85,7 @@ def remove(conversation_id: str, repo: Talker) -> dict[str, Any]:
 
 @router.get("/{conversation_id}/messages")
 def messages(conversation_id: str, repo: Reader, limit: int = Query(100, ge=1, le=500)) -> list[dict[str, Any]]:
+    """Instructions with their replies, plans and the stages they went through."""
     mine(repo, conversation_id)
     rows = repo.find(t.ChatMessage, t.ChatMessage.conversation_id == conversation_id, limit=limit)[::-1]
     found = [i for m in rows for i in m.run_ids]
@@ -90,6 +95,7 @@ def messages(conversation_id: str, repo: Reader, limit: int = Query(100, ge=1, l
 
 @router.post("/{conversation_id}/messages", status_code=202)
 def say(conversation_id: str, given: Instruction, repo: Talker, work: Work, later: BackgroundTasks) -> dict[str, Any]:
+    """Give an instruction in words. The reply arrives under the same identifier."""
     x = mine(repo, conversation_id)
     if repo.s.scalar(select(t.ChatMessage.id).where(t.ChatMessage.conversation_id == x.id, t.ChatMessage.state.in_(("queued", "running"))).limit(1)):
         raise refuse(409, "busy", "The last instruction is still being worked on")

@@ -12,7 +12,7 @@ from genii_energy.agents import AGENTS
 from genii_energy.agents.core import examine, handovers
 from genii_energy.nlp.matching import fill, rank
 from genii_energy.nlp.quantities import quantities
-from genii_energy.studies.core import StudyResult, load_engines, run_study
+from genii_energy.studies.core import StudyError, StudyResult, load_engines, run_study
 from genii_energy.templates import template
 
 STUDIES = load_engines()
@@ -92,3 +92,24 @@ def test_every_reference_system_is_sound():
         assert not [f for f in validate(s) if f.level == "error"], key
         if key != "empty":
             assert s.synthetic
+
+
+OTHERS = ("network_132kv", "scotland", "great_britain")
+NOT_THERE = {("network_132kv", "generation.economic_dispatch"), ("network_132kv", "hydrogen.network"), ("great_britain", "hydrogen.network"), ("network_132kv", "grid.transient_stability")}
+"""Studies of something the system does not have. They say so instead of calculating."""
+
+
+@pytest.mark.parametrize("name", OTHERS)
+@pytest.mark.parametrize("key", [k for k, s in load_engines().items() if s.needs_model])
+def test_other_reference_systems(name, key):
+    """What works on one network must work on a small one, on one in separate parts and on one without neighbours."""
+    if (name, key) in NOT_THERE:
+        with pytest.raises(StudyError):
+            run_study(key, {}, template(name))
+        return
+    r = run_study(key, {}, template(name))
+    assert r.status == "ok" and r.summary, r.summary
+    keys = {c.key for c in r.checks}
+    assert {"validation.finite", "validation.physical"} <= keys
+    trusted = {"validation.finite", "validation.physical", "balance", "independent"}  # The rest judge the network, not the calculation.
+    assert not [c for c in r.checks if c.status == "fail" and c.key in trusted], r.checks

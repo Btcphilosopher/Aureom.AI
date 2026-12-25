@@ -123,7 +123,7 @@ def branch_cost_m(system: EnergySystem, c: Line | Transformer) -> float:
         per_km = known.capex_gbp_per_km / 1e6 if known else (0.0045 if c.construction == "overhead" else 0.02) * v
         return per_km * c.length_km
     for t in cat.TRANSFORMER_TYPES.values():
-        if abs(t.sn_mva - c.sn_mva) < 1e-6 and abs(t.v_hv_kv - system.get(c.bus_hv, Bus).v_nom_kv) < 1:
+        if abs(t.sn_mva - c.sn_mva) < 1e-6 and abs(t.hv_kv - system.get(c.bus_hv, Bus).v_nom_kv) < 1:
             return t.capex_gbp / 1e6
     return 0.012 * c.sn_mva + 0.4
 

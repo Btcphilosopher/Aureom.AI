@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable
 from typing import Any, Literal, TypeVar
 
 from pydantic import Field, ValidationError, model_validator
@@ -42,10 +42,8 @@ class EnergySystem(Strict):
 
     # --- Reading ---
 
-    def of(self, *kinds: type[C], active: bool = True) -> Iterator[C]:
-        for component in self.components.values():
-            if isinstance(component, kinds) and (component.active or not active):
-                yield component
+    def of(self, *kinds: type[C], active: bool = True) -> list[C]:
+        return [c for c in self.components.values() if isinstance(c, kinds) and (c.active or not active)]
 
     def get(self, id_: str, kind: type[C] = Component) -> C:  # type: ignore[assignment]
         component = self.components.get(id_)

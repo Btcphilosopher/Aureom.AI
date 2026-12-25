@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from scipy.sparse import coo_matrix, csc_matrix, csr_matrix, diags, hstack, vstack
+from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import splu, spsolve
 
 from genii_energy.model.components import Line, Transformer
@@ -206,8 +207,17 @@ def dc_flow(b: Branches, p: np.ndarray, ref: np.ndarray) -> tuple[np.ndarray, np
     return theta, (theta[b.f] - theta[b.t]) * bb
 
 
-def flow_matrices(b: Branches, n: int, ref: np.ndarray) -> np.ndarray:
-    """Power transfer distribution factors: change of each branch flow for an injection at each bus."""
+def separate_parts(b: Branches, n: int) -> np.ndarray:
+    """A number for each bus. Buses with the same number are joined by lines and transformers."""
+    return connected_components(coo_matrix((np.ones(len(b.f)), (b.f, b.t)), shape=(n, n)), directed=False)[1]
+
+
+def flow_matrices(b: Branches, n: int) -> np.ndarray:
+    """Power transfer distribution factors: change of each branch flow for an injection at each bus.
+
+    The first bus of every separate part of the network is its reference.
+    """
+    ref = np.unique(separate_parts(b, n), return_index=True)[1]
     bb = 1 / b.x
     m = np.zeros((n, n))
     np.add.at(m, (b.f, b.f), bb)

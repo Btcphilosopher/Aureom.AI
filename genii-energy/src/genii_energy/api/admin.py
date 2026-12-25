@@ -64,6 +64,7 @@ def member(repo: Repository, user_id: str) -> tuple[t.User, t.Membership]:
 
 @router.get("/members")
 def members(repo: People) -> list[dict[str, Any]]:
+    """People of the organisation, their roles and whether they use a second factor."""
     rows = repo.s.execute(select(t.User, t.Membership).join(t.Membership, t.Membership.user_id == t.User.id).where(t.Membership.organisation_id == repo.org).order_by(t.User.name))
     return [person(u, m) for u, m in rows]
 
@@ -87,6 +88,7 @@ def add_member(given: NewMember, repo: People) -> dict[str, Any]:
 
 @router.patch("/members/{user_id}")
 def change_member(user_id: str, given: MemberChange, repo: People) -> dict[str, Any]:
+    """Change a role, or reset the password or second factor. The last administrator stays an administrator."""
     user, m = member(repo, user_id)
     if given.role and given.role != m.role:
         _keep_an_admin(repo, m)
@@ -107,6 +109,7 @@ def change_member(user_id: str, given: MemberChange, repo: People) -> dict[str, 
 
 @router.delete("/members/{user_id}")
 def remove_member(user_id: str, repo: People) -> dict[str, Any]:
+    """Take a person out of the organisation. What they wrote keeps their name."""
     user, m = member(repo, user_id)
     _keep_an_admin(repo, m)
     repo.s.delete(m)
@@ -122,6 +125,7 @@ def _keep_an_admin(repo: Repository, m: t.Membership) -> None:
 
 @router.patch("/organisation")
 def change_organisation(given: OrganisationChange, repo: Owner) -> dict[str, Any]:
+    """Rename the organisation, or require a second factor for everybody or a second person for approvals."""
     o = repo.s.get_one(t.Organisation, repo.org)
     for k, v in given.model_dump(exclude_none=True).items():
         setattr(o, k, v)
@@ -142,6 +146,7 @@ def new_organisation(given: NewOrganisation, repo: Owner) -> dict[str, Any]:
 
 @router.get("/audit")
 def audit(repo: Auditor, action: str | None = None, before: int | None = None, limit: int = Query(100, ge=1, le=1000)) -> list[dict[str, Any]]:
+    """The record of what happened, newest first."""
     where = [t.AuditRecord.number < before] if before else []
     if action:
         where.append(t.AuditRecord.action.startswith(action))
@@ -157,6 +162,7 @@ def verify(repo: Auditor) -> dict[str, Any]:
 
 @router.get("/audit/export")
 def export(repo: Auditor) -> Response:
+    """The audit record as CSV."""
     from genii_energy.api.runs import _safe
 
     out = io.StringIO()

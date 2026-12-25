@@ -1,0 +1,37 @@
+{
+ "title": "A larger battery at Eastharbour",
+ "description": "The dispatch of a day after the battery grows to 100 MW and 400 MWh.",
+ "model": "british_region",
+ "operations": [
+  {
+   "op": "update",
+   "id": "bess-harbour",
+   "kind": null,
+   "values": {
+    "p_charge_mw": 100,
+    "p_discharge_mw": 100,
+    "e_mwh": 400
+   },
+   "cascade": false
+  }
+ ],
+ "study": "generation.dispatch",
+ "inputs": {
+  "hours": 24
+ },
+ "expected": {
+  "cost_gbp": 452480.4,
+  "cost_per_mwh": 24.86615,
+  "price_mean": 83.73841,
+  "demand_mwh": 18196.64,
+  "peak_mw": 932.1619,
+  "renewable_percent": 59.89043,
+  "curtailed_mwh": 0.0,
+  "unserved_mwh": 0.0,
+  "net_import_mwh": 2838.719,
+  "emissions_t": 988.9076,
+  "intensity_g_per_kwh": 61.59108,
+  "losses_mw": 2.709948
+ },
+ "tolerance": 0.001
+}

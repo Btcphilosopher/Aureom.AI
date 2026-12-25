@@ -42,7 +42,7 @@ def serve(host: str | None = None, port: int | None = None, workers: Annotated[i
     started = [subprocess.Popen([sys.executable, "-m", "genii_energy.cli", "worker"], env=env) for _ in range(n)]
     typer.echo(f"GENII Energy on http://{host or config.host}:{port or config.port} with {n} worker{'' if n == 1 else 's'}")
     try:
-        uvicorn.run(web, host=host or config.host, port=port or config.port, log_level="warning", proxy_headers=False, ws_max_size=65536)
+        uvicorn.run(web, host=host or config.host, port=port or config.port, log_level="warning", proxy_headers=bool(config.proxy), forwarded_allow_ips=config.proxy, ws_max_size=65536)
     finally:
         for p in started:
             p.terminate()
@@ -127,11 +127,15 @@ def migrate(check: Annotated[bool, typer.Option(help="Only compare the database 
 
 
 @app.command()
-def benchmark(case: str = "all", as_json: Annotated[bool, typer.Option("--json")] = False) -> None:
+def benchmark(case: str = "all", as_json: Annotated[bool, typer.Option("--json")] = False, out: Annotated[Path | None, typer.Option(help="Also write a page with the values and the time of the main studies")] = None) -> None:
     """Run the engines against published and hand-calculated values."""
     from genii_energy.studies.core import run_study
 
     r = run_study("system.benchmarks", {"case": case})
+    if out:
+        from genii_energy.reference import benchmark_page
+
+        out.write_text(benchmark_page(r), encoding="utf-8")
     if as_json:
         typer.echo(r.model_dump_json(indent=1))
     else:
@@ -196,14 +200,54 @@ def demo(folder: Annotated[Path, typer.Argument(help="Where the report, the mode
 
 
 @app.command()
-def ask(text: Annotated[list[str], typer.Argument(help="One instruction, or several one after another")], model: Annotated[Path | None, typer.Option(help="A model in GENII JSON to start from")] = None, save: Annotated[Path | None, typer.Option(help="Where to write the model afterwards")] = None) -> None:
+def scenario(files: Annotated[list[Path], typer.Argument(help="Scenario files: a reference system, changes to it, a study and the values it gave")], record: Annotated[bool, typer.Option(help="Write the values of this run into the file")] = False) -> None:
+    """Repeat stored scenarios and compare with the values they gave before."""
+    from genii_energy.scenarios import load, play
+    from genii_energy.studies.core import StudyError
+
+    good = True
+    for path in files:
+        try:
+            given = load(path)
+            result, rows = play(given)
+        except (OSError, ValueError, StudyError) as e:
+            typer.echo(f"{path}\n  {e}", err=True)
+            good = False
+            continue
+        typer.echo(f"{given.title}\n  {result.summary}")
+        if record:
+            given.expected = {k.key: k.value for k in result.kpis if isinstance(k.value, int | float)}
+            path.write_text(json.dumps(given.model_dump(mode="json"), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+            continue
+        for r in rows:
+            typer.echo(f"  {'ok  ' if r.ok else 'FAIL'} {r.label[:44]:44} {r.value:>14.6g} {r.expected:>14.6g} {r.unit}")
+        good = good and result.verdict != "fail" and all(r.ok for r in rows)
+    raise typer.Exit(0 if good else 1)
+
+
+@app.command()
+def reference(folder: Annotated[Path, typer.Argument(help="Where the pages go")] = Path("docs/reference")) -> None:
+    """Write the lists of studies, components, settings and endpoints, as they are in the code."""
+    from genii_energy.reference import pages
+
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, text in pages().items():
+        (folder / name).write_text(text, encoding="utf-8")
+        typer.echo(str(folder / name))
+
+
+@app.command()
+def ask(text: Annotated[list[str] | None, typer.Argument(help="One instruction, or several one after another")] = None, file: Annotated[Path | None, typer.Option(help="A file with one instruction on each line. Lines that start with # are remarks")] = None, model: Annotated[Path | None, typer.Option(help="A model in GENII JSON to start from")] = None, save: Annotated[Path | None, typer.Option(help="Where to write the model afterwards")] = None) -> None:
     """Give instructions in words. They are carried out here, without a server or a database."""
     from genii_energy.model.interchange import from_json
     from genii_energy.nlp.compiler import Session
     from genii_energy.nlp.pipeline import Pipeline, follow
 
+    lines = [*(text or []), *([x.strip() for x in file.read_text(encoding="utf-8").splitlines() if x.strip() and not x.startswith("#")] if file else [])]
+    if not lines:
+        raise typer.BadParameter("Give an instruction, or a file of them")
     session = Session(system=from_json(model.read_text(encoding="utf-8")) if model else None)
-    for line in text:
+    for line in lines:
         turn = Pipeline().run(line, session)
         session = follow(session, turn)
         typer.echo(f"> {line}\n{turn.reply}\n")
@@ -239,13 +283,9 @@ def study(name: Annotated[str, typer.Argument(help="For example grid.power_flow.
 @app.command()
 def openapi() -> None:
     """Print the description of the API."""
-    import tempfile
+    from genii_energy.reference import api_description
 
-    from genii_energy.api.app import create_app
-    from genii_energy.config import Settings
-
-    with tempfile.TemporaryDirectory() as place:
-        typer.echo(json.dumps(create_app(Settings(home=Path(place), language_model="off", database_url=None, _env_file=None)).openapi(), indent=1))  # type: ignore[call-arg]
+    typer.echo(json.dumps(api_description(), indent=1))
 
 
 if __name__ == "__main__":

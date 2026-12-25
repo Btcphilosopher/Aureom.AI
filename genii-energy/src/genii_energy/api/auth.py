@@ -124,6 +124,7 @@ def setup(given: Setup, response: Response, s: Db, config: Config) -> dict[str, 
 
 @router.post("/login")
 def login(given: Login, request: Request, response: Response, s: Db, db: Store, config: Config) -> dict[str, Any]:
+    """Sign in with e-mail and password. `next` says whether a second factor is still needed."""
     ATTEMPTS.check(request.client.host if request.client else "?")
     user = s.scalar(select(t.User).where(t.User.email == given.email.lower()))
     wrong = refuse(401, "credentials", "E-mail or password is wrong")
@@ -168,6 +169,7 @@ def _use_code(db: Database, user: t.User, code: str, config: Settings) -> bool:
 
 @router.post("/mfa")
 def second_factor(given: Code, request: Request, p: SignedIn, db: Store, config: Config) -> dict[str, Any]:
+    """Complete a sign-in with a code from the authenticator app."""
     ATTEMPTS.check(request.client.host if request.client else "?")
     if p.user.locked_until and p.user.locked_until > now():
         raise refuse(429, "locked", "Too many wrong codes. Try again in a quarter of an hour")
@@ -189,6 +191,7 @@ def mfa_setup(p: SignedIn, config: Config) -> dict[str, Any]:
 
 @router.post("/mfa/confirm")
 def mfa_confirm(given: Code, p: SignedIn, s: Db, db: Store, config: Config) -> dict[str, Any]:
+    """Switch the second factor on with a first code."""
     if not p.user.totp_secret or p.user.totp_confirmed:
         raise refuse(409, "mfa_setup", "Start the set-up first")
     _use_code(db, p.user, given.code, config)
@@ -199,6 +202,7 @@ def mfa_confirm(given: Code, p: SignedIn, s: Db, db: Store, config: Config) -> d
 
 @router.post("/password")
 def password(given: NewPassword, request: Request, p: SignedIn, s: Db) -> dict[str, Any]:
+    """Choose a new password. Other sign-ins of the person end."""
     ATTEMPTS.check(request.client.host if request.client else "?")
     if p.user.totp_confirmed and not p.sign_in.mfa_passed:
         raise refuse(401, "mfa", "Enter the code of your authenticator app")
@@ -225,6 +229,7 @@ def switch(given: Switch, p: SignedIn, s: Db) -> dict[str, Any]:
 
 @router.post("/logout")
 def logout(request: Request, response: Response, s: Db) -> dict[str, Any]:
+    """End this sign-in."""
     if token := token_of(request):
         s.execute(delete(t.SignIn).where(t.SignIn.token_hash == crypto.token_hash(token)))
     response.delete_cookie(COOKIE, path="/")

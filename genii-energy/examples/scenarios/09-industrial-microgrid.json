@@ -1,0 +1,22 @@
+{
+ "title": "A microgrid for a 20 MW plant",
+ "description": "Least-cost sizes of solar, wind and storage with a grid connection.",
+ "model": null,
+ "operations": [],
+ "study": "microgrid.design",
+ "inputs": {
+  "load_mw": 20,
+  "grid_mw": 20
+ },
+ "expected": {
+  "cost_m": 12.0663,
+  "capex_m": 53.71102,
+  "solar_mw": 40.0,
+  "wind_mw": 15.0,
+  "battery_mw": 2.546697,
+  "battery_mwh": 5.893936,
+  "engine_mw": 5.853303,
+  "saving_m": 1.874233
+ },
+ "tolerance": 0.001
+}

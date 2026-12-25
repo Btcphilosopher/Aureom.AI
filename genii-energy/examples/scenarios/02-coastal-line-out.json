@@ -1,0 +1,28 @@
+{
+ "title": "The same peak without the line Northmoor to Eastharbour",
+ "description": "What one circuit less does to loading and losses.",
+ "model": "british_region",
+ "operations": [
+  {
+   "op": "update",
+   "id": "l2",
+   "kind": null,
+   "values": {
+    "status": "out_of_service"
+   },
+   "cascade": false
+  }
+ ],
+ "study": "grid.power_flow",
+ "inputs": {},
+ "expected": {
+  "demand_mw": 1040.0,
+  "generation_mw": 620.0,
+  "external_mw": 424.8579,
+  "losses_mw": 4.857855,
+  "v_min_pu": 1.002686,
+  "v_max_pu": 1.012174,
+  "max_loading_percent": 58.64204
+ },
+ "tolerance": 0.001
+}

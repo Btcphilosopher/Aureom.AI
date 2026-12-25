@@ -1,0 +1,22 @@
+{
+ "title": "Two calm days in winter",
+ "description": "Cost, price and import when wind falls to about a third.",
+ "model": "british_region",
+ "operations": [],
+ "study": "balance.scenario",
+ "inputs": {
+  "scenario": "low_wind",
+  "days": 4,
+  "calm_days": 2,
+  "start": "2030-01-14"
+ },
+ "expected": {
+  "extra_cost_gbp": 1504333.0,
+  "price_change": 3.546155,
+  "unserved_mwh": 0.0,
+  "emissions_change_t": 396.7351,
+  "import_change_mwh": 13772.07,
+  "peak_price": 150.4808
+ },
+ "tolerance": 0.001
+}

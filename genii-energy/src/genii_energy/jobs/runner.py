@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import logging
+import multiprocessing
 import time
 from collections.abc import Callable
+from concurrent.futures import Future, ProcessPoolExecutor
 from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -89,8 +91,8 @@ class Runner:
 
     # --- Studies ---
 
-    def _calculate(self, org: str, run_id: str, system: EnergySystem | None) -> StudyResult:
-        """Run a stored run and store what came out."""
+    def _calculate(self, org: str, run_id: str, system: EnergySystem | None, ahead: Future[StudyResult] | None = None) -> StudyResult:
+        """Run a stored run and store what came out. `ahead` is the same calculation, already under way elsewhere."""
         with self.db.session() as s:
             repo = Repository(s, org)
             run = repo.get(t.StudyRun, run_id)
@@ -100,7 +102,7 @@ class Runner:
             repo.changed("run", run_id, state="running", study=run.study)
             study, inputs = run.study, dict(run.inputs)
         try:
-            result = run_study(study, inputs, system)
+            result = ahead.result() if ahead else run_study(study, inputs, system)
         except Exception as e:
             self._fail(org, "study", run_id, str(e) if isinstance(e, StudyError) else BROKEN)
             raise
@@ -329,6 +331,17 @@ class Runner:
     # --- Demonstration ---
 
     def demonstration(self, org: str, demo_id: str) -> None:
+        """The steps appear one after the other. What needs only the model is calculated side by side before its turn."""
+        n = self.settings.side_by_side
+        if n < 2:
+            return self._demonstration(org, demo_id, None)
+        pool = ProcessPoolExecutor(n, mp_context=multiprocessing.get_context("spawn"))
+        try:
+            self._demonstration(org, demo_id, pool)
+        finally:
+            pool.shutdown(cancel_futures=True)
+
+    def _demonstration(self, org: str, demo_id: str, pool: ProcessPoolExecutor | None) -> None:
         with self.db.session() as s:
             repo = Repository(s, org)
             d = repo.get(t.Demonstration, demo_id)
@@ -346,6 +359,7 @@ class Runner:
                 repo.changed("demo", demo_id, step=number, state=values.get("state"))
 
         system = template(demo.TEMPLATE)
+        ahead = {(n, i): pool.submit(run_study, study, inputs, system) for n, i, study, inputs in demo.independent()} if pool else {}
         model_id = ""
         for number, step in enumerate(demo.STEPS, 1):
             clock = time.perf_counter()
@@ -369,17 +383,18 @@ class Runner:
                     summary = f"Losses are {r.kpi('losses_mw'):.3g} MW, {100 * r.kpi('losses_mw') / r.kpi('demand_mw'):.2g} % of the demand of {r.kpi('demand_mw'):,.0f} MW."
             else:
                 done[number], ids[number] = [], []
-                for study, inputs in step.studies(done):
+                for i, (study, inputs) in enumerate(step.studies(done)):
                     with self.db.session() as s:
                         needs = get_study(study).needs_model or inputs.get("scope") == "model"
                         run = Repository(s, org, user_id, actor).queue_run(study, inputs, model_id if needs else None, 1 if needs else None, demonstration_id=demo_id)
                         ids[number].append(run.id)
-                    done[number].append(self._calculate(org, ids[number][-1], system))
+                    done[number].append(self._calculate(org, ids[number][-1], system, ahead.get((number, i))))
                 if number == 2:
                     with self.db.session() as s:
                         store_traces(Repository(s, org, user_id, actor), done[2][0], model_id, "profiles")
                 summary = " ".join(r.summary for r in done[number])
-            tell(number, state="done", summary=summary, run_ids=ids.get(number, []), seconds=round(time.perf_counter() - clock, 2), verdict=worst(done.get(number, [])))
+            spent = sum(r.seconds for r in done[number]) if number in done and not step.reads else time.perf_counter() - clock
+            tell(number, state="done", summary=summary, run_ids=ids.get(number, []), seconds=round(spent, 2), verdict=worst(done.get(number, [])))
         with self.db.session() as s:
             repo = Repository(s, org, user_id, actor)
             repo.get(t.Demonstration, demo_id).state = "done"

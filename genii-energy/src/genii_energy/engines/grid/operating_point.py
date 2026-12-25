@@ -142,5 +142,23 @@ def operating_point(
         else:
             op.p_mw[g.id] = min(top, max(room, g.p_min_mw))
         supply += op.p_mw[g.id]
+    alone = not system.of(ExternalGrid)
+    for g in sorted(free, key=lambda x: marginal_cost(x, carbon_price)) if alone else ():
+        # What is missing may be less than any unit's minimum. The cheapest then runs at its minimum all the same.
+        if demand - supply <= 1e-6 * demand:
+            break
+        if op.p_mw[g.id] == 0:
+            op.p_mw[g.id] = max(g.p_min_mw, min(g.p_max_mw, demand - supply))
+            supply += op.p_mw[g.id]
+    surplus = supply - demand * 1.01
+    weather = [c for c in (*system.of(WindFarm), *system.of(SolarFarm)) if c.id not in fixed and op.p_mw[c.id] > 0]
+    if surplus > 0 and weather and alone:
+        # Nobody outside takes what is left over, so wind and solar are turned down together.
+        most = sum(op.p_mw[c.id] for c in weather)
+        cut = min(surplus, most)
+        for c in weather:
+            op.p_mw[c.id] *= 1 - cut / most
+        supply -= cut
+        op.notes.append(f"{cut:,.0f} MW of wind and solar is turned down, because demand is lower and there is no grid outside the model")
     op.demand_mw, op.generation_mw, op.balance_mw = demand, supply, supply - demand
     return op

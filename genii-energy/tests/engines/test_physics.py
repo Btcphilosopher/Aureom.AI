@@ -175,6 +175,29 @@ def test_a_result_says_what_it_rests_on():
     assert run_study("renewables.wind_farm", {"farm": "osw-skerry"}, region).model_digest == region.digest()
 
 
+def test_a_country_without_neighbours_turns_wind_down():
+    """The simplified British system has no grid outside it. What nobody uses cannot be generated."""
+    from genii_energy.engines.grid.operating_point import operating_point
+    from genii_energy.model.components import ExternalGrid, WindFarm
+
+    system = template("great_britain")
+    assert not system.of(ExternalGrid)
+    windy, still = operating_point(system, load=0.4, wind=1.0), operating_point(system, load=1.0, wind=0.6)
+    assert windy.generation_mw == pytest.approx(1.01 * windy.demand_mw) and any("turned down" in n for n in windy.notes)
+    assert sum(windy.p_mw[w.id] for w in system.of(WindFarm)) < sum(w.p_max_mw for w in system.of(WindFarm))
+    assert still.generation_mw == pytest.approx(still.demand_mw) and not still.notes
+    r = run_study("grid.power_flow", {"load_percent": 40, "wind_percent": 100}, system)
+    assert r.status == "ok" and r.kpi("generation_mw") == pytest.approx(r.kpi("demand_mw") + r.kpi("losses_mw"), rel=1e-4)
+
+
+def test_transfer_between_parts_that_no_line_joins():
+    """The Northern Isles hang on a direct-current link, so distribution factors cannot carry power there."""
+    from genii_energy.studies.core import StudyError
+
+    with pytest.raises(StudyError, match="No line or transformer joins"):
+        run_study("transmission.transfer_capability", {"source": "shetland-400", "sink": "central-400"}, template("scotland"))
+
+
 def test_demand_that_loses_its_supply_is_named(region):
     """Without its transformers the lower busbar of a substation is dark. The result says how much demand is lost."""
     dark = region.apply([ModelOperation(op="update", id="tr-eastharbour", values={"status": "out_of_service"})])

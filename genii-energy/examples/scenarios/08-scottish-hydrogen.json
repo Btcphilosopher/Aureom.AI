@@ -1,0 +1,25 @@
+{
+ "title": "A day of electricity and hydrogen in Scotland",
+ "description": "Wind, electrolysers and storage dispatched together.",
+ "model": "scotland",
+ "operations": [],
+ "study": "generation.dispatch",
+ "inputs": {
+  "hours": 24
+ },
+ "expected": {
+  "cost_gbp": -7027202.0,
+  "cost_per_mwh": -85.61201,
+  "price_mean": 7.1335,
+  "demand_mwh": 82081.96,
+  "peak_mw": 4459.251,
+  "renewable_percent": 92.06087,
+  "curtailed_mwh": 10307.45,
+  "unserved_mwh": 0.0,
+  "net_import_mwh": -96000.0,
+  "emissions_t": 0.0,
+  "intensity_g_per_kwh": 0.0,
+  "losses_mw": 121.3978
+ },
+ "tolerance": 0.001
+}

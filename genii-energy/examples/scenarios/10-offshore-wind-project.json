@@ -1,0 +1,23 @@
+{
+ "title": "A 500 MW offshore wind farm at £75/MWh",
+ "description": "Levelised cost, present value and return.",
+ "model": null,
+ "operations": [],
+ "study": "economics.project",
+ "inputs": {
+  "technology": "wind_offshore",
+  "p_max_mw": 500,
+  "price": 75
+ },
+ "expected": {
+  "lcoe": 78.86715,
+  "npv_m": -81.19641,
+  "irr_percent": 7.050068,
+  "payback_years": 13.45625,
+  "break_even": 78.86715,
+  "capex_m": 1300.0,
+  "wacc_percent": 7.7,
+  "energy_gwh": 2102.4
+ },
+ "tolerance": 0.001
+}

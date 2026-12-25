@@ -1,0 +1,18 @@
+{
+ "title": "Winter peak of the demonstration region",
+ "description": "AC power flow at full demand and 60 % wind.",
+ "model": "british_region",
+ "operations": [],
+ "study": "grid.power_flow",
+ "inputs": {},
+ "expected": {
+  "demand_mw": 1040.0,
+  "generation_mw": 620.0,
+  "external_mw": 424.8835,
+  "losses_mw": 4.883547,
+  "v_min_pu": 1.000776,
+  "v_max_pu": 1.014706,
+  "max_loading_percent": 58.99559
+ },
+ "tolerance": 0.001
+}
