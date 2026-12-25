@@ -50,7 +50,17 @@ def from_matpower(text: str, name: str = "Imported network", frequency_hz: float
     for b in buses:
         n = int(b[0])
         kv[n] = b[9] if b[9] > 0 else 132.0
-        c.append(Bus(id=f"bus-{n}", name=f"Bus {n}", v_nom_kv=kv[n], v_max_pu=b[11] if b[11] > 0 else 1.1, v_min_pu=b[12] if b[12] > 0 else 0.9, provenance=prov, assumed={} if b[9] > 0 else note))
+        c.append(
+            Bus(
+                id=f"bus-{n}",
+                name=f"Bus {n}",
+                v_nom_kv=kv[n],
+                v_max_pu=b[11] if b[11] > 0 else 1.1,
+                v_min_pu=b[12] if b[12] > 0 else 0.9,
+                provenance=prov,
+                assumed={} if b[9] > 0 else note,
+            )
+        )
         if b[2] or b[3]:
             c.append(Load(id=f"load-{n}", name=f"Load {n}", bus=f"bus-{n}", p_mw=b[2], q_mvar=b[3], provenance=prov))
         if b[5]:
@@ -61,11 +71,39 @@ def from_matpower(text: str, name: str = "Imported network", frequency_hz: float
         if len(g) > 7 and g[7] <= 0:
             continue
         if n in slack:
-            c.append(ExternalGrid(id=f"slack-{n}", name=f"Reference {n}", bus=f"bus-{n}", vm_pu=g[5], import_max_mw=max(g[8], 1.0) if len(g) > 8 else 1e4, export_max_mw=1e4, provenance=prov))
+            c.append(
+                ExternalGrid(
+                    id=f"slack-{n}",
+                    name=f"Reference {n}",
+                    bus=f"bus-{n}",
+                    vm_pu=g[5],
+                    import_max_mw=max(g[8], 1.0) if len(g) > 8 else 1e4,
+                    export_max_mw=1e4,
+                    provenance=prov,
+                )
+            )
             slack.discard(n)
         else:
             top = max(g[8] if len(g) > 8 else 0.0, g[1], 1.0)
-            c.append(Generator(id=f"gen-{k}", name=f"Generator {k}", bus=f"bus-{n}", technology="ccgt", p_max_mw=top, p_mw=g[1], condenser=g[1] == 0, ramp_mw_per_h=top, vm_pu=g[5], q_max_mvar=g[3], q_min_mvar=g[4], fuel="natural_gas", inertia_h_s=5.0, provenance=prov, assumed={"technology": "The file does not say; combined cycle was taken"}))
+            c.append(
+                Generator(
+                    id=f"gen-{k}",
+                    name=f"Generator {k}",
+                    bus=f"bus-{n}",
+                    technology="ccgt",
+                    p_max_mw=top,
+                    p_mw=g[1],
+                    condenser=g[1] == 0,
+                    ramp_mw_per_h=top,
+                    vm_pu=g[5],
+                    q_max_mvar=g[3],
+                    q_min_mvar=g[4],
+                    fuel="natural_gas",
+                    inertia_h_s=5.0,
+                    provenance=prov,
+                    assumed={"technology": "The file does not say; combined cycle was taken"},
+                )
+            )
     w = 2 * math.pi * frequency_hz
     for k, br in enumerate(branches, 1):
         f, t, r, x, b, rate, ratio = int(br[0]), int(br[1]), br[2], br[3], br[4], br[5], br[8]
@@ -78,7 +116,21 @@ def from_matpower(text: str, name: str = "Imported network", frequency_hz: float
         why = {} if rate > 0 else {"max_i_ka": "The file gives no rating, so loading has no meaning"}
         if ratio == 0 and kv[f] == kv[t]:
             zb = kv[f] ** 2 / base
-            c.append(Line(id=f"line-{k}", name=f"Line {f}-{t}", bus_from=f"bus-{f}", bus_to=f"bus-{t}", length_km=1.0, r_ohm_per_km=r * zb, x_ohm_per_km=x * zb, c_nf_per_km=b / zb / w * 1e9, max_i_ka=limit / (math.sqrt(3) * kv[f]), provenance=prov, assumed=why))
+            c.append(
+                Line(
+                    id=f"line-{k}",
+                    name=f"Line {f}-{t}",
+                    bus_from=f"bus-{f}",
+                    bus_to=f"bus-{t}",
+                    length_km=1.0,
+                    r_ohm_per_km=r * zb,
+                    x_ohm_per_km=x * zb,
+                    c_nf_per_km=b / zb / w * 1e9,
+                    max_i_ka=limit / (math.sqrt(3) * kv[f]),
+                    provenance=prov,
+                    assumed=why,
+                )
+            )
         else:
             if b:
                 raise ModelError(f"Branch {k} is a transformer with line charging, which this model cannot represent")
@@ -88,7 +140,22 @@ def from_matpower(text: str, name: str = "Imported network", frequency_hz: float
             z = math.hypot(r, x) * (1.0 if hv_first else a**2)
             rr = r * (1.0 if hv_first else a**2)
             sn = limit if rate > 0 else base
-            c.append(Transformer(id=f"trafo-{k}", name=f"Transformer {f}-{t}", bus_hv=f"bus-{f if hv_first else t}", bus_lv=f"bus-{t if hv_first else f}", sn_mva=sn, vk_percent=100 * z * sn / base, vkr_percent=100 * rr * sn / base, tap_step_percent=step, tap_pos=(1 if (a if hv_first else 1 / a) > 1 else -1) if step else 0, regulates_lv=False, vector_group="YNyn0", provenance=prov))
+            c.append(
+                Transformer(
+                    id=f"trafo-{k}",
+                    name=f"Transformer {f}-{t}",
+                    bus_hv=f"bus-{f if hv_first else t}",
+                    bus_lv=f"bus-{t if hv_first else f}",
+                    sn_mva=sn,
+                    vk_percent=100 * z * sn / base,
+                    vkr_percent=100 * rr * sn / base,
+                    tap_step_percent=step,
+                    tap_pos=(1 if (a if hv_first else 1 / a) > 1 else -1) if step else 0,
+                    regulates_lv=False,
+                    vector_group="YNyn0",
+                    provenance=prov,
+                )
+            )
     return EnergySystem(name=name, frequency_hz=frequency_hz, base_mva=base, components={x.id: x for x in c})
 
 
@@ -119,21 +186,95 @@ def to_matpower(system: EnergySystem) -> str:
     for s in system.of(Shunt):
         bs[s.bus] += s.q_mvar * s.steps
     n = lambda *v: "\t" + "\t".join(f"{x:.9g}" if isinstance(x, float) else str(x) for x in v) + ";"  # noqa: E731
-    out = ["function mpc = genii_case", f"% {system.name}, exported by GENII ENERGY", "% Transformer no-load branches are left out; inverters are negative demand", "mpc.version = '2';", f"mpc.baseMVA = {system.base_mva:g};", "mpc.bus = ["]
-    out += [n(number[b.id], 3 if b.id in slack else 2 if b.id in pv else 1, pd[b.id].real, pd[b.id].imag, 0, bs[b.id], 1, 1.0, 0.0, b.v_nom_kv, 1, b.v_max_pu, b.v_min_pu) + f" % {b.name}" for b in buses]
+    out = [
+        "function mpc = genii_case",
+        f"% {system.name}, exported by GENII ENERGY",
+        "% Transformer no-load branches are left out; inverters are negative demand",
+        "mpc.version = '2';",
+        f"mpc.baseMVA = {system.base_mva:g};",
+        "mpc.bus = [",
+    ]
+    out += [
+        n(
+            number[b.id],
+            3 if b.id in slack else 2 if b.id in pv else 1,
+            pd[b.id].real,
+            pd[b.id].imag,
+            0,
+            bs[b.id],
+            1,
+            1.0,
+            0.0,
+            b.v_nom_kv,
+            1,
+            b.v_max_pu,
+            b.v_min_pu,
+        )
+        + f" % {b.name}"
+        for b in buses
+    ]
     out += ["];", "mpc.gen = ["]
-    out += [n(number[x.bus], 0.0, 0.0, 9999.0, -9999.0, x.vm_pu, system.base_mva, 1, x.import_max_mw, -x.export_max_mw) for x in system.of(ExternalGrid)]
-    out += [n(number[g.bus], op.p_mw[g.id], 0.0, g.q_max_mvar or 0.5 * g.p_max_mw, g.q_min_mvar or -0.3 * g.p_max_mw, g.vm_pu, g.sn_mva, 1, g.p_max_mw, g.p_min_mw) for g in machines]
+    out += [
+        n(number[x.bus], 0.0, 0.0, 9999.0, -9999.0, x.vm_pu, system.base_mva, 1, x.import_max_mw, -x.export_max_mw)
+        for x in system.of(ExternalGrid)
+    ]
+    out += [
+        n(
+            number[g.bus],
+            op.p_mw[g.id],
+            0.0,
+            g.q_max_mvar or 0.5 * g.p_max_mw,
+            g.q_min_mvar or -0.3 * g.p_max_mw,
+            g.vm_pu,
+            g.sn_mva,
+            1,
+            g.p_max_mw,
+            g.p_min_mw,
+        )
+        for g in machines
+    ]
     out += ["];", "mpc.branch = ["]
     for ln in system.of(Line):
         v = system.get(ln.bus_from, Bus).v_nom_kv
         zb = v**2 / system.base_mva
         rate = math.sqrt(3) * v * ln.max_i_ka * ln.circuits
-        out.append(n(number[ln.bus_from], number[ln.bus_to], ln.r_ohm_per_km * ln.length_km / ln.circuits / zb, ln.x_ohm_per_km * ln.length_km / ln.circuits / zb, 2 * math.pi * system.frequency_hz * ln.c_nf_per_km * 1e-9 * ln.length_km * ln.circuits * zb, rate, rate, rate, 0, 0, 1, -360, 360))
+        out.append(
+            n(
+                number[ln.bus_from],
+                number[ln.bus_to],
+                ln.r_ohm_per_km * ln.length_km / ln.circuits / zb,
+                ln.x_ohm_per_km * ln.length_km / ln.circuits / zb,
+                2 * math.pi * system.frequency_hz * ln.c_nf_per_km * 1e-9 * ln.length_km * ln.circuits * zb,
+                rate,
+                rate,
+                rate,
+                0,
+                0,
+                1,
+                -360,
+                360,
+            )
+        )
     for t in system.of(Transformer):
         zk, rk = (q / 100 * system.base_mva / t.sn_mva / t.units for q in (t.vk_percent, t.vkr_percent))
         rate = t.sn_mva * t.units
-        out.append(n(number[t.bus_hv], number[t.bus_lv], rk, math.sqrt(zk**2 - rk**2), 0, rate, rate, rate, 1 + t.tap_pos * t.tap_step_percent / 100, 0, 1, -360, 360))
+        out.append(
+            n(
+                number[t.bus_hv],
+                number[t.bus_lv],
+                rk,
+                math.sqrt(zk**2 - rk**2),
+                0,
+                rate,
+                rate,
+                rate,
+                1 + t.tap_pos * t.tap_step_percent / 100,
+                0,
+                1,
+                -360,
+                360,
+            )
+        )
     return "\n".join([*out, "];", ""])
 
 
@@ -143,8 +284,15 @@ def to_csv_zip(system: EnergySystem) -> bytes:
     for comp in system.components.values():
         row = comp.model_dump(mode="json")
         loc = row.pop("location") or {}
-        row |= {"lon": loc.get("lon"), "lat": loc.get("lat"), "source": row.pop("provenance")["source"], "assumed": "; ".join(row.pop("assumed"))}
-        groups.setdefault(comp.kind, []).append({k: json.dumps(v) if isinstance(v, dict | list) else v for k, v in row.items()})
+        row |= {
+            "lon": loc.get("lon"),
+            "lat": loc.get("lat"),
+            "source": row.pop("provenance")["source"],
+            "assumed": "; ".join(row.pop("assumed")),
+        }
+        groups.setdefault(comp.kind, []).append(
+            {k: json.dumps(v) if isinstance(v, dict | list) else v for k, v in row.items()}
+        )
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as z:
         for kind, rows in groups.items():
@@ -182,15 +330,42 @@ def to_geojson(system: EnergySystem) -> dict[str, Any]:
 
     features = []
     for comp in system.components.values():
-        ends = next(((getattr(comp, a), getattr(comp, b)) for a, b in (("bus_from", "bus_to"), ("node_from", "node_to")) if hasattr(comp, a)), None)
-        props = {"id": comp.id, "kind": comp.kind, "name": comp.name, "status": comp.status, "source": comp.provenance.source}
+        ends = next(
+            (
+                (getattr(comp, a), getattr(comp, b))
+                for a, b in (("bus_from", "bus_to"), ("node_from", "node_to"))
+                if hasattr(comp, a)
+            ),
+            None,
+        )
+        props = {
+            "id": comp.id,
+            "kind": comp.kind,
+            "name": comp.name,
+            "status": comp.status,
+            "source": comp.provenance.source,
+        }
         if ends:
             a, b = where(ends[0]), where(ends[1])
             if b is None and comp.location:
                 b = [comp.location.lon, comp.location.lat]
             if a and b and a != b:
                 v = getattr(system.components.get(ends[0]), "v_nom_kv", None)
-                features.append({"type": "Feature", "id": comp.id, "properties": {**props, "v_nom_kv": v}, "geometry": {"type": "LineString", "coordinates": [a, b]}})
+                features.append(
+                    {
+                        "type": "Feature",
+                        "id": comp.id,
+                        "properties": {**props, "v_nom_kv": v},
+                        "geometry": {"type": "LineString", "coordinates": [a, b]},
+                    }
+                )
         elif comp.kind not in ("bus", "transformer", "switch", "shunt") and (pos := where(comp.id)):
-            features.append({"type": "Feature", "id": comp.id, "properties": props, "geometry": {"type": "Point", "coordinates": pos}})
+            features.append(
+                {
+                    "type": "Feature",
+                    "id": comp.id,
+                    "properties": props,
+                    "geometry": {"type": "Point", "coordinates": pos},
+                }
+            )
     return {"type": "FeatureCollection", "features": features}

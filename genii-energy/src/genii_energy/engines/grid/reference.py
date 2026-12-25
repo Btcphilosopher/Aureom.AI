@@ -36,7 +36,14 @@ class Branches:
     limit_ka: np.ndarray = field(default_factory=lambda: np.array([]))
 
 
-def branch_admittances(system: EnergySystem, index: dict[str, int], v_kv: np.ndarray, taps: dict[str, int] | None = None, base_mva: float = 100.0, circuits: dict[str, int] | None = None) -> Branches:
+def branch_admittances(
+    system: EnergySystem,
+    index: dict[str, int],
+    v_kv: np.ndarray,
+    taps: dict[str, int] | None = None,
+    base_mva: float = 100.0,
+    circuits: dict[str, int] | None = None,
+) -> Branches:
     taps, circuits, opened = taps or {}, circuits or {}, open_branches(system)
     rows: list[tuple] = []
     w = 2 * math.pi * system.frequency_hz
@@ -49,7 +56,21 @@ def branch_admittances(system: EnergySystem, index: dict[str, int], v_kv: np.nda
         z = complex(ln.r_ohm_per_km, ln.x_ohm_per_km) * ln.length_km / n / zb
         half = 1j * w * ln.c_nf_per_km * 1e-9 * ln.length_km * n * zb / 2
         y = 1 / z
-        rows.append((ln.id, f, t, y + half, -y, -y, y + half, z.imag, math.sqrt(3) * v_kv[f] * ln.max_i_ka * n, v_kv[f], ln.max_i_ka * n))
+        rows.append(
+            (
+                ln.id,
+                f,
+                t,
+                y + half,
+                -y,
+                -y,
+                y + half,
+                z.imag,
+                math.sqrt(3) * v_kv[f] * ln.max_i_ka * n,
+                v_kv[f],
+                ln.max_i_ka * n,
+            )
+        )
     for tr in system.of(Transformer):
         n = circuits.get(tr.id, tr.units)
         if tr.id in opened or n < 1 or tr.bus_hv not in index or tr.bus_lv not in index:
@@ -64,18 +85,55 @@ def branch_admittances(system: EnergySystem, index: dict[str, int], v_kv: np.nda
         ym = complex(g, -math.sqrt(max(ym_abs**2 - g**2, 0.0)))
         a = 1 + taps.get(tr.id, tr.tap_pos) * tr.tap_step_percent / 100
         y = 1 / z
-        rows.append((tr.id, f, t, (y + ym / 2) / a**2, -y / a, -y / a, y + ym / 2, z.imag, tr.sn_mva * n, v_kv[f], tr.sn_mva * n / math.sqrt(3) / v_kv[f]))
+        rows.append(
+            (
+                tr.id,
+                f,
+                t,
+                (y + ym / 2) / a**2,
+                -y / a,
+                -y / a,
+                y + ym / 2,
+                z.imag,
+                tr.sn_mva * n,
+                v_kv[f],
+                tr.sn_mva * n / math.sqrt(3) / v_kv[f],
+            )
+        )
     if not rows:
-        return Branches([], *(np.array([], int),) * 2, *(np.array([], complex),) * 4, np.array([]), np.array([]), np.array([]), np.array([]))
+        return Branches(
+            [],
+            *(np.array([], int),) * 2,
+            *(np.array([], complex),) * 4,
+            np.array([]),
+            np.array([]),
+            np.array([]),
+            np.array([]),
+        )
     ids, f, t, yff, yft, ytf, ytt, x, lim, vf, ka = zip(*rows, strict=True)
-    return Branches(list(ids), np.array(f), np.array(t), np.array(yff), np.array(yft), np.array(ytf), np.array(ytt), np.array(x), np.array(lim), np.array(vf), np.array(ka))
+    return Branches(
+        list(ids),
+        np.array(f),
+        np.array(t),
+        np.array(yff),
+        np.array(yft),
+        np.array(ytf),
+        np.array(ytt),
+        np.array(x),
+        np.array(lim),
+        np.array(vf),
+        np.array(ka),
+    )
 
 
 def admittance_matrix(b: Branches, n: int, shunt_pu: np.ndarray | None = None) -> csr_matrix:
     shunt = np.zeros(n, complex) if shunt_pu is None else shunt_pu
     d = np.arange(n)
     return coo_matrix(
-        (np.concatenate([b.yff, b.yft, b.ytf, b.ytt, shunt]), (np.concatenate([b.f, b.f, b.t, b.t, d]), np.concatenate([b.f, b.t, b.f, b.t, d]))),
+        (
+            np.concatenate([b.yff, b.yft, b.ytf, b.ytt, shunt]),
+            (np.concatenate([b.f, b.f, b.t, b.t, d]), np.concatenate([b.f, b.t, b.f, b.t, d])),
+        ),
         shape=(n, n),
     ).tocsr()
 
@@ -88,7 +146,16 @@ class Solution:
     mismatch: float
 
 
-def newton(y: csr_matrix, s: np.ndarray, v0: np.ndarray, ref: np.ndarray, pv: np.ndarray, pq: np.ndarray, tol: float = 1e-10, max_iter: int = 30) -> Solution:
+def newton(
+    y: csr_matrix,
+    s: np.ndarray,
+    v0: np.ndarray,
+    ref: np.ndarray,
+    pv: np.ndarray,
+    pq: np.ndarray,
+    tol: float = 1e-10,
+    max_iter: int = 30,
+) -> Solution:
     """Newton-Raphson in polar form. `s` is the net injection in per unit."""
     va, vm = np.angle(v0), np.abs(v0)
     v = v0.astype(complex)
@@ -125,7 +192,13 @@ def dc_flow(b: Branches, p: np.ndarray, ref: np.ndarray) -> tuple[np.ndarray, np
     """Linear power flow. Returns angles in radians and branch flows in per unit."""
     n = len(p)
     bb = 1 / b.x
-    m = coo_matrix((np.concatenate([bb, bb, -bb, -bb]), (np.concatenate([b.f, b.t, b.f, b.t]), np.concatenate([b.f, b.t, b.t, b.f]))), shape=(n, n)).tocsc()
+    m = coo_matrix(
+        (
+            np.concatenate([bb, bb, -bb, -bb]),
+            (np.concatenate([b.f, b.t, b.f, b.t]), np.concatenate([b.f, b.t, b.t, b.f])),
+        ),
+        shape=(n, n),
+    ).tocsc()
     keep = np.setdiff1d(np.arange(n), ref)
     theta = np.zeros(n)
     if keep.size:

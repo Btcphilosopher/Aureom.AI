@@ -40,7 +40,18 @@ class OperatingPoint:
     notes: list[str] = field(default_factory=list)
 
 
-def operating_point(system: EnergySystem, *, load: float = 1.0, wind: float = 0.6, solar: float = 0.0, carbon_price: float = 60.0, storage: float = 0.0, overrides: dict[str, float] | None = None, availability: bool = False, use_set_points: bool = True) -> OperatingPoint:
+def operating_point(
+    system: EnergySystem,
+    *,
+    load: float = 1.0,
+    wind: float = 0.6,
+    solar: float = 0.0,
+    carbon_price: float = 60.0,
+    storage: float = 0.0,
+    overrides: dict[str, float] | None = None,
+    availability: bool = False,
+    use_set_points: bool = True,
+) -> OperatingPoint:
     """A plausible instant. Set points in the model are used; other dispatchable plant follows the merit order.
 
     `load`, `wind` and `solar` are shares of peak demand and of installed capacity. `storage` is discharge as a share of
@@ -69,7 +80,11 @@ def operating_point(system: EnergySystem, *, load: float = 1.0, wind: float = 0.
         op.p_mw[f.id] = fixed.get(f.id, min(p, f.export_limit_mw or p))
         supply += op.p_mw[f.id]
     for s in system.of(Storage):
-        p = s.p_mw if s.p_mw is not None and use_set_points else storage * (s.p_discharge_mw if storage >= 0 else s.p_charge_mw)
+        p = (
+            s.p_mw
+            if s.p_mw is not None and use_set_points
+            else storage * (s.p_discharge_mw if storage >= 0 else s.p_charge_mw)
+        )
         op.p_mw[s.id] = fixed.get(s.id, p)
         supply += op.p_mw[s.id]
     for h in system.of(HvdcLink):
@@ -94,7 +109,9 @@ def operating_point(system: EnergySystem, *, load: float = 1.0, wind: float = 0.
         if room <= 0 or room < g.p_min_mw or (price is not None and cost > price and g.fuel != "uranium"):
             op.p_mw[g.id] = 0.0
             if room > 0 and price is not None and cost > price:
-                op.notes.append(f"{g.name} is off: its marginal cost of £{cost:.0f}/MWh is above the import price of £{price:.0f}/MWh")
+                op.notes.append(
+                    f"{g.name} is off: its marginal cost of £{cost:.0f}/MWh is above the import price of £{price:.0f}/MWh"
+                )
         else:
             op.p_mw[g.id] = min(top, room)
         supply += op.p_mw[g.id]

@@ -10,7 +10,14 @@ from genii_energy.model.components import KINDS, slug
 from genii_energy.model.system import EnergySystem, ModelOperation
 
 
-def _finish(kind: str, given: dict[str, Any], defaults: dict[str, tuple[Any, str]], system: EnergySystem | None, id_: str | None, name: str) -> ModelOperation:
+def _finish(
+    kind: str,
+    given: dict[str, Any],
+    defaults: dict[str, tuple[Any, str]],
+    system: EnergySystem | None,
+    id_: str | None,
+    name: str,
+) -> ModelOperation:
     given = {k: v for k, v in given.items() if v is not None}
     values: dict[str, Any] = {}
     assumed: dict[str, str] = dict(given.pop("assumed", {}))
@@ -40,7 +47,18 @@ def bus(system: EnergySystem | None = None, *, v_nom_kv: float, id_: str | None 
     return _finish("bus", given, defaults, system, id_, f"{v_nom_kv:g} kV busbar")
 
 
-def line(system: EnergySystem | None = None, *, bus_from: str, bus_to: str, length_km: float, v_nom_kv: float, id_: str | None = None, line_type: str | None = None, min_ka: float = 0, **given: Any) -> ModelOperation:
+def line(
+    system: EnergySystem | None = None,
+    *,
+    bus_from: str,
+    bus_to: str,
+    length_km: float,
+    v_nom_kv: float,
+    id_: str | None = None,
+    line_type: str | None = None,
+    min_ka: float = 0,
+    **given: Any,
+) -> ModelOperation:
     construction = given.get("construction") or "overhead"
     t = cat.LINE_TYPES[line_type] if line_type else cat.line_type_for(v_nom_kv, construction, min_ka)
     reason = f"{t.label}. {t.source}"
@@ -50,10 +68,21 @@ def line(system: EnergySystem | None = None, *, bus_from: str, bus_to: str, leng
         "c_nf_per_km": (t.c_nf_per_km, reason), "r0_ohm_per_km": (t.r0_ohm_per_km, reason),
         "x0_ohm_per_km": (t.x0_ohm_per_km, reason), "c0_nf_per_km": (t.c0_nf_per_km, reason), "max_i_ka": (t.max_i_ka, reason),
     }  # fmt: skip
-    return _finish("line", given, defaults, system, id_, f"{v_nom_kv:g} kV {'cable' if t.construction == 'cable' else 'line'}")
+    return _finish(
+        "line", given, defaults, system, id_, f"{v_nom_kv:g} kV {'cable' if t.construction == 'cable' else 'line'}"
+    )
 
 
-def transformer(system: EnergySystem | None = None, *, bus_hv: str, bus_lv: str, hv_kv: float, lv_kv: float, id_: str | None = None, **given: Any) -> ModelOperation:
+def transformer(
+    system: EnergySystem | None = None,
+    *,
+    bus_hv: str,
+    bus_lv: str,
+    hv_kv: float,
+    lv_kv: float,
+    id_: str | None = None,
+    **given: Any,
+) -> ModelOperation:
     t = cat.transformer_type_for(hv_kv, lv_kv)
     reason = f"{t.label}. {t.source}"
     given |= {"bus_hv": bus_hv, "bus_lv": bus_lv}
@@ -66,7 +95,15 @@ def transformer(system: EnergySystem | None = None, *, bus_hv: str, bus_lv: str,
     return _finish("transformer", given, defaults, system, id_, f"{hv_kv:g}/{lv_kv:g} kV transformer")
 
 
-def generator(system: EnergySystem | None = None, *, bus: str, technology: str, p_max_mw: float, id_: str | None = None, **given: Any) -> ModelOperation:
+def generator(
+    system: EnergySystem | None = None,
+    *,
+    bus: str,
+    technology: str,
+    p_max_mw: float,
+    id_: str | None = None,
+    **given: Any,
+) -> ModelOperation:
     t = cat.GENERATION[technology]
     reason = f"{t.label}. {t.source}"
     given |= {"bus": bus, "technology": technology, "p_max_mw": p_max_mw}
@@ -83,9 +120,22 @@ def generator(system: EnergySystem | None = None, *, bus: str, technology: str, 
     return _finish("generator", given, defaults, system, id_, t.label)
 
 
-def wind_farm(system: EnergySystem | None = None, *, bus: str, p_max_mw: float, offshore: bool, id_: str | None = None, turbine: str | None = None, **given: Any) -> ModelOperation:
+def wind_farm(
+    system: EnergySystem | None = None,
+    *,
+    bus: str,
+    p_max_mw: float,
+    offshore: bool,
+    id_: str | None = None,
+    turbine: str | None = None,
+    **given: Any,
+) -> ModelOperation:
     if turbine is None:
-        turbine = ("offshore_15" if p_max_mw >= 60 else "offshore_10") if offshore else ("onshore_5" if p_max_mw >= 20 else "onshore_3")
+        turbine = (
+            ("offshore_15" if p_max_mw >= 60 else "offshore_10")
+            if offshore
+            else ("onshore_5" if p_max_mw >= 20 else "onshore_3")
+        )
         given.setdefault("assumed", {})["turbine"] = "Generic turbine for this size of farm"
     t = cat.TURBINES[turbine]
     count = given.get("turbines") or max(1, round(p_max_mw / t.rated_mw))
@@ -101,7 +151,9 @@ def wind_farm(system: EnergySystem | None = None, *, bus: str, p_max_mw: float, 
     return _finish("wind_farm", given, defaults, system, id_, "Offshore wind farm" if offshore else "Onshore wind farm")
 
 
-def solar_farm(system: EnergySystem | None = None, *, bus: str, p_ac_mw: float, id_: str | None = None, **given: Any) -> ModelOperation:
+def solar_farm(
+    system: EnergySystem | None = None, *, bus: str, p_ac_mw: float, id_: str | None = None, **given: Any
+) -> ModelOperation:
     given |= {"bus": bus, "p_ac_mw": p_ac_mw}
     defaults = {
         "p_dc_mw": (round(1.25 * p_ac_mw, 3), "DC to AC ratio of 1.25"),
@@ -110,7 +162,16 @@ def solar_farm(system: EnergySystem | None = None, *, bus: str, p_ac_mw: float, 
     return _finish("solar_farm", given, defaults, system, id_, "Solar farm")
 
 
-def storage(system: EnergySystem | None = None, *, bus: str, p_mw: float | None = None, e_mwh: float | None = None, technology: str = "lithium_ion", id_: str | None = None, **given: Any) -> ModelOperation:
+def storage(
+    system: EnergySystem | None = None,
+    *,
+    bus: str,
+    p_mw: float | None = None,
+    e_mwh: float | None = None,
+    technology: str = "lithium_ion",
+    id_: str | None = None,
+    **given: Any,
+) -> ModelOperation:
     """Power and energy are separate. When one is missing it is derived from the usual duration and marked as assumed."""
     t = cat.STORAGE[technology]
     assumed = given.setdefault("assumed", {})
@@ -130,11 +191,25 @@ def storage(system: EnergySystem | None = None, *, bus: str, p_mw: float | None 
         "self_discharge_per_day": (t.self_discharge_per_day, reason), "auxiliary_mw": (round(t.auxiliary_pu * p_mw, 4), reason),
         "soc_initial": (0.5, "Half full at the start"),
     }  # fmt: skip
-    label = "Pumped hydro" if technology == "pumped_hydro" else "Battery" if technology in ("lithium_ion", "sodium_ion", "flow", "solid_state", "lead_acid") else t.label
+    label = (
+        "Pumped hydro"
+        if technology == "pumped_hydro"
+        else "Battery"
+        if technology in ("lithium_ion", "sodium_ion", "flow", "solid_state", "lead_acid")
+        else t.label
+    )
     return _finish("storage", given, defaults, system, id_, label)
 
 
-def electrolyser(system: EnergySystem | None = None, *, bus: str, p_max_mw: float, technology: str = "pem", id_: str | None = None, **given: Any) -> ModelOperation:
+def electrolyser(
+    system: EnergySystem | None = None,
+    *,
+    bus: str,
+    p_max_mw: float,
+    technology: str = "pem",
+    id_: str | None = None,
+    **given: Any,
+) -> ModelOperation:
     t = cat.ELECTROLYSERS[technology]
     reason = f"{t.label}. {t.source}"
     given |= {"bus": bus, "p_max_mw": p_max_mw, "technology": technology}
@@ -145,11 +220,28 @@ def electrolyser(system: EnergySystem | None = None, *, bus: str, p_max_mw: floa
     return _finish("electrolyser", given, defaults, system, id_, f"{t.label} electrolyser")
 
 
-def load(system: EnergySystem | None = None, *, bus: str, p_mw: float, id_: str | None = None, **given: Any) -> ModelOperation:
+def load(
+    system: EnergySystem | None = None, *, bus: str, p_mw: float, id_: str | None = None, **given: Any
+) -> ModelOperation:
     given |= {"bus": bus, "p_mw": p_mw}
-    pf, lf = {"industrial": (0.95, 0.8), "data_centre": (0.98, 0.85), "residential": (0.98, 0.45), "commercial": (0.96, 0.5)}.get(given.get("sector", ""), (0.97, 0.6))
-    defaults = {"power_factor": (pf, "Usual for this kind of demand"), "load_factor": (lf, "Usual for this kind of demand")}
-    return _finish("load", given, defaults, system, id_, f"{given['sector'].replace('_', ' ').capitalize()} demand" if given.get("sector") else "Demand")
+    pf, lf = {
+        "industrial": (0.95, 0.8),
+        "data_centre": (0.98, 0.85),
+        "residential": (0.98, 0.45),
+        "commercial": (0.96, 0.5),
+    }.get(given.get("sector", ""), (0.97, 0.6))
+    defaults = {
+        "power_factor": (pf, "Usual for this kind of demand"),
+        "load_factor": (lf, "Usual for this kind of demand"),
+    }
+    return _finish(
+        "load",
+        given,
+        defaults,
+        system,
+        id_,
+        f"{given['sector'].replace('_', ' ').capitalize()} demand" if given.get("sector") else "Demand",
+    )
 
 
 def pipeline_diameter_mm(kg_per_s: float, pressure_bar: float = 60.0, velocity_ms: float = 12.0) -> float:

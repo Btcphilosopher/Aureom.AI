@@ -57,7 +57,9 @@ def short_circuit(ctx: Context, p: FaultInput) -> StudyResult:
         grid = build(system, op, short_circuit=True)
         net = grid.net
         if net.ext_grid.empty and net.gen.empty:
-            raise StudyError("Nothing in the model supplies fault current: add an external grid or a synchronous machine")
+            raise StudyError(
+                "Nothing in the model supplies fault current: add an external grid or a synchronous machine"
+            )
         if p.case == "min":
             net.line["endtemp_degree"] = 80.0
         with warnings.catch_warnings():
@@ -89,27 +91,77 @@ def short_circuit(ctx: Context, p: FaultInput) -> StudyResult:
         bus = system.get(b, Bus)
         rating = min(x for x in (bus.fault_rating_ka or math.inf, breakers.get(b, math.inf)))
         worst = max((v.get(f"ik_{f}", 0.0) for f in p.faults), default=0.0)
-        rows.append({"id": b, "name": bus.name, "v_nom_kv": bus.v_nom_kv, **v, "rating_ka": rating if math.isfinite(rating) else None, "duty_percent": 100 * worst / rating if math.isfinite(rating) else None})
+        rows.append(
+            {
+                "id": b,
+                "name": bus.name,
+                "v_nom_kv": bus.v_nom_kv,
+                **v,
+                "rating_ka": rating if math.isfinite(rating) else None,
+                "duty_percent": 100 * worst / rating if math.isfinite(rating) else None,
+            }
+        )
         if math.isfinite(rating):
             rated += 1
-            checks.limit(f"duty.{b}", f"Fault current within the switchgear rating at {bus.name}", worst, rating, "kA", warn=0.9 * rating)
+            checks.limit(
+                f"duty.{b}",
+                f"Fault current within the switchgear rating at {bus.name}",
+                worst,
+                rating,
+                "kA",
+                warn=0.9 * rating,
+            )
     if not rated:
-        checks.add("duty", "Fault current within switchgear ratings", None, "No busbar in the model has a fault rating, so duty was not checked")
+        checks.add(
+            "duty",
+            "Fault current within switchgear ratings",
+            None,
+            "No busbar in the model has a fault rating, so duty was not checked",
+        )
     for s in skipped:
         checks.add("skipped", "All fault types calculated", False, s, bad="warning")
     if not values:
-        return StudyResult(status="failed", engine=engine("pandapower", "IEC 60909", "pandapower"), summary="No fault current could be calculated. " + "; ".join(skipped))
+        return StudyResult(
+            status="failed",
+            engine=engine("pandapower", "IEC 60909", "pandapower"),
+            summary="No fault current could be calculated. " + "; ".join(skipped),
+        )
     first = p.faults[0]
     top = max(values, key=lambda b: values[b].get(f"ik_{first}", 0))
     low = min(values, key=lambda b: values[b].get("sk_mva", math.inf))
     order = sorted(values, key=lambda b: -values[b].get(f"ik_{first}", 0))
     label = {"3ph": "Three-phase", "2ph": "Phase to phase", "1ph": "Phase to earth"}
-    kpis = [Kpi(key="ik_max_ka", label=f"Highest {label[first].lower()} current", value=values[top].get(f"ik_{first}"), unit="kA", note=system.get(top).name)]
+    kpis = [
+        Kpi(
+            key="ik_max_ka",
+            label=f"Highest {label[first].lower()} current",
+            value=values[top].get(f"ik_{first}"),
+            unit="kA",
+            note=system.get(top).name,
+        )
+    ]
     text = f"The highest {label[first].lower()} fault current is {fmt(values[top].get(f'ik_{first}'))} kA at {system.get(top).name}"
     if "sk_mva" in values[low]:
-        kpis.append(Kpi(key="sk_min_mva", label="Lowest fault level", value=values[low]["sk_mva"], unit="MVA", note=system.get(low).name))
+        kpis.append(
+            Kpi(
+                key="sk_min_mva",
+                label="Lowest fault level",
+                value=values[low]["sk_mva"],
+                unit="MVA",
+                note=system.get(low).name,
+            )
+        )
         text += f". The weakest busbar is {system.get(low).name} with {fmt(values[low]['sk_mva'])} MVA"
-    columns = [("name", "Busbar"), ("v_nom_kv", "Nominal", "kV")] + [(f"ik_{f}", f"{label[f]} Ik''", "kA") for f in p.faults] + [("ip_3ph", "Peak ip", "kA"), ("sk_mva", "Fault level", "MVA"), ("rating_ka", "Rating", "kA"), ("duty_percent", "Duty", "%", 100)]
+    columns = (
+        [("name", "Busbar"), ("v_nom_kv", "Nominal", "kV")]
+        + [(f"ik_{f}", f"{label[f]} Ik''", "kA") for f in p.faults]
+        + [
+            ("ip_3ph", "Peak ip", "kA"),
+            ("sk_mva", "Fault level", "MVA"),
+            ("rating_ka", "Rating", "kA"),
+            ("duty_percent", "Duty", "%", 100),
+        ]
+    )
     return StudyResult(
         engine=engine("pandapower", f"IEC 60909, {p.case}imum short-circuit current", "pandapower"), summary=text + ".", kpis=kpis,
         tables=[Table(key="faults", title="Fault currents", columns=cols(*columns), rows=sorted(rows, key=lambda r: -(r.get(f"ik_{first}") or 0)))],

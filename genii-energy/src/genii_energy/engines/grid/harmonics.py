@@ -52,7 +52,9 @@ def thd_limit(v_kv: float) -> float:
     return 5.0 if v_kv <= 0.4 else 4.0 if v_kv <= 20 else 3.0
 
 
-def harmonic_admittance(system: EnergySystem, index: dict[str, int], h: float, loads: dict[str, complex], taps: dict[str, int]) -> np.ndarray:
+def harmonic_admittance(
+    system: EnergySystem, index: dict[str, int], h: float, loads: dict[str, complex], taps: dict[str, int]
+) -> np.ndarray:
     """Nodal admittance at harmonic `h`, per unit on the system base."""
     n, base = len(index), system.base_mva
     y = np.zeros((n, n), complex)
@@ -83,7 +85,9 @@ def harmonic_admittance(system: EnergySystem, index: dict[str, int], h: float, l
         y[index[x.bus], index[x.bus]] += 1 / complex(z * x.rx_max, h * z)
     for g in system.of(Generator):
         if g.inertia_h_s > 0 and g.bus in index:
-            y[index[g.bus], index[g.bus]] += 1 / complex(0.01 * base / g.sn_mva * math.sqrt(h), h * g.xdss_pu * base / g.sn_mva)
+            y[index[g.bus], index[g.bus]] += 1 / complex(
+                0.01 * base / g.sn_mva * math.sqrt(h), h * g.xdss_pu * base / g.sn_mva
+            )
     for sh in system.of(Shunt):
         if sh.bus in index:
             q = sh.q_mvar * sh.steps / base
@@ -110,7 +114,11 @@ def harmonics(ctx: Context, p: HarmonicInput) -> StudyResult:
     flow = solve(grid)
     eng = engine("genii-energy harmonics", "Nodal admittance at each harmonic, long-line model")
     if not flow.converged:
-        return StudyResult(status="not_converged", engine=eng, summary="The fundamental has no solution, so harmonics cannot be referred to it")
+        return StudyResult(
+            status="not_converged",
+            engine=eng,
+            summary="The fundamental has no solution, so harmonics cannot be referred to it",
+        )
     index = {b: i for i, b in enumerate(flow.buses)}
     loads: dict[str, complex] = {}
     for i in grid.load:
@@ -147,13 +155,27 @@ def harmonics(ctx: Context, p: HarmonicInput) -> StudyResult:
         e = np.zeros(len(index), complex)
         e[index[worst]] = 1
         scan.append(abs(np.linalg.solve(y, e)[index[worst]]) * system.get(worst, Bus).v_nom_kv ** 2 / system.base_mva)
-    peaks = [float(scan_h[k]) for k in range(1, len(scan) - 1) if scan[k] > scan[k - 1] and scan[k] > scan[k + 1] and scan[k] > 1.5 * scan_h[k] * scan[0]]
+    peaks = [
+        float(scan_h[k])
+        for k in range(1, len(scan) - 1)
+        if scan[k] > scan[k - 1] and scan[k] > scan[k + 1] and scan[k] > 1.5 * scan_h[k] * scan[0]
+    ]
     checks = Checks()
     for b in sorted(thd, key=lambda b: -thd[b] / thd_limit(system.get(b, Bus).v_nom_kv))[:6]:
         lim = thd_limit(system.get(b, Bus).v_nom_kv)
         checks.limit(f"thd.{b}", f"Distortion at {system.get(b).name}", thd[b], lim, "%", warn=0.8 * lim)
     lim = thd_limit(system.get(worst, Bus).v_nom_kv)
-    rows = [{"id": b, "name": system.get(b).name, "v_nom_kv": system.get(b, Bus).v_nom_kv, "thd_percent": thd[b], "limit_percent": thd_limit(system.get(b, Bus).v_nom_kv), **{f"h{h}": 100 * vh[h][i] for h in orders}} for b, i in index.items()]
+    rows = [
+        {
+            "id": b,
+            "name": system.get(b).name,
+            "v_nom_kv": system.get(b, Bus).v_nom_kv,
+            "thd_percent": thd[b],
+            "limit_percent": thd_limit(system.get(b, Bus).v_nom_kv),
+            **{f"h{h}": 100 * vh[h][i] for h in orders},
+        }
+        for b, i in index.items()
+    ]
     names = [system.get(b).name for b in index]
     return StudyResult(
         engine=eng, summary=f"The highest distortion against its limit is {fmt(thd[worst])} % at {system.get(worst).name}, where the planning level is {lim:g} %. " + (f"The impedance there has resonances near harmonic {', '.join(fmt(x) for x in peaks[:3])}." if peaks else "The impedance there shows no marked resonance below the 40th harmonic."),
@@ -166,7 +188,12 @@ def harmonics(ctx: Context, p: HarmonicInput) -> StudyResult:
     )  # fmt: skip
 
 
-CURVES = {"standard_inverse": (0.14, 0.02), "very_inverse": (13.5, 1.0), "extremely_inverse": (80.0, 2.0), "long_time_inverse": (120.0, 1.0)}
+CURVES = {
+    "standard_inverse": (0.14, 0.02),
+    "very_inverse": (13.5, 1.0),
+    "extremely_inverse": (80.0, 2.0),
+    "long_time_inverse": (120.0, 1.0),
+}
 
 
 def operating_time(curve: str, tms: float, multiple: float) -> float:
@@ -176,9 +203,18 @@ def operating_time(curve: str, tms: float, multiple: float) -> float:
 
 
 class GradingInput(StudyInput):
-    fault_currents_ka: list[float] = P([13.0, 8.0, 4.5, 2.2], "Largest fault current at each relay, from the source outwards, kA", min_length=2, max_length=12)
-    load_currents_a: list[float] = P([800.0, 500.0, 300.0, 150.0], "Largest load current at each relay, A", min_length=2, max_length=12)
-    curve: Literal["standard_inverse", "very_inverse", "extremely_inverse", "long_time_inverse"] = P("standard_inverse", "Curve")
+    fault_currents_ka: list[float] = P(
+        [13.0, 8.0, 4.5, 2.2],
+        "Largest fault current at each relay, from the source outwards, kA",
+        min_length=2,
+        max_length=12,
+    )
+    load_currents_a: list[float] = P(
+        [800.0, 500.0, 300.0, 150.0], "Largest load current at each relay, A", min_length=2, max_length=12
+    )
+    curve: Literal["standard_inverse", "very_inverse", "extremely_inverse", "long_time_inverse"] = P(
+        "standard_inverse", "Curve"
+    )
     margin_s: float = Q(0.3, "s", "Grading margin", ge=0.1, le=1.0, primary=True, hints=("margin", "grading"))
     pickup: float = P(1.3, "Setting over load current", ge=1.05, le=3)
 
@@ -205,10 +241,28 @@ def protection_grading(ctx: Context, p: GradingInput) -> StudyResult:
     for k in range(n):
         own = operating_time(p.curve, tms[k], p.fault_currents_ka[k] * 1000 / pickup[k])
         backup = operating_time(p.curve, tms[k - 1], p.fault_currents_ka[k] * 1000 / pickup[k - 1]) if k else None
-        rows.append({"relay": f"Relay {k + 1}", "load_a": p.load_currents_a[k], "pickup_a": pickup[k], "fault_ka": p.fault_currents_ka[k], "tms": tms[k], "time_s": own, "backup_s": backup, "margin_s": backup - own if backup else None})
+        rows.append(
+            {
+                "relay": f"Relay {k + 1}",
+                "load_a": p.load_currents_a[k],
+                "pickup_a": pickup[k],
+                "fault_ka": p.fault_currents_ka[k],
+                "tms": tms[k],
+                "time_s": own,
+                "backup_s": backup,
+                "margin_s": backup - own if backup else None,
+            }
+        )
         if backup:
-            checks.add(f"margin.{k}", f"Relay {k} waits for relay {k + 1}", backup - own >= p.margin_s - 1e-6, f"Margin {backup - own:.2f} s against {p.margin_s:g} s")
-    checks.add("tms", "Time multipliers are within a relay's range", max(tms) <= 1.0, f"Highest {max(tms):.2f}", bad="warning")
+            checks.add(
+                f"margin.{k}",
+                f"Relay {k} waits for relay {k + 1}",
+                backup - own >= p.margin_s - 1e-6,
+                f"Margin {backup - own:.2f} s against {p.margin_s:g} s",
+            )
+    checks.add(
+        "tms", "Time multipliers are within a relay's range", max(tms) <= 1.0, f"Highest {max(tms):.2f}", bad="warning"
+    )
     amps = np.geomspace(min(pickup) * 1.1, max(p.fault_currents_ka) * 1000, 60)
     return StudyResult(
         engine=engine("genii-energy protection", "IEC 60255-151 inverse-time curves"), summary=f"The relay next to the source clears a {fmt(p.fault_currents_ka[0])} kA fault in {fmt(rows[0]['time_s'])} s, with at least {fmt(p.margin_s)} s between relays.",
@@ -217,5 +271,3 @@ def protection_grading(ctx: Context, p: GradingInput) -> StudyResult:
         charts=[Chart(key="curves", title="Operating time", x_label="Current", x_unit="A", x=amps.tolist(), y_label="Time", y_unit="s", traces=[Trace(key=f"r{k}", label=f"Relay {k + 1}", values=[t if (t := operating_time(p.curve, tms[k], a / pickup[k])) < 10 else None for a in amps]) for k in range(n)])],
         checks=checks.items, assumptions=["The last relay uses the lowest time multiplier, 0.05"], limitations=["Settings for service need relay models, instrument-transformer data and approval by a qualified protection engineer"],
     )  # fmt: skip
-
-

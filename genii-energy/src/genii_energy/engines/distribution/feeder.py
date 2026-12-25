@@ -105,18 +105,27 @@ def script(s: FeederSpec, load_scale: float = 1.0) -> list[str]:
     share = s.peak_kw * load_scale / s.feeders
     other = share * (s.feeders - 1)
     if other > 0:
-        out.append(f"New Load.others bus1=primary phases=3 conn=wye kv={s.v_kv} kw={other} kvar={other * q} model=1 vminpu=0.7")
+        out.append(
+            f"New Load.others bus1=primary phases=3 conn=wye kv={s.v_kv} kw={other} kvar={other * q} model=1 vminpu=0.7"
+        )
         net = (s.ev_kw - s.pv_kw - s.battery_kw) * (s.feeders - 1) / s.feeders
         if net:
-            out.append(f"New Load.others_der bus1=primary phases=3 conn=wye kv={s.v_kv} kw={net} kvar=0 model=1 vminpu=0.7 vmaxpu=1.3")
+            out.append(
+                f"New Load.others_der bus1=primary phases=3 conn=wye kv={s.v_kv} kw={net} kvar=0 model=1 vminpu=0.7 vmaxpu=1.3"
+            )
     seg = s.feeder_km / s.sections
     prev = "primary"
     for k in range(1, s.sections + 1):
-        out.append(f"New Line.hv{k} bus1={prev} bus2=ss{k} linecode=hv length={seg} units=km" + (f" ! {circuits} circuits" if circuits > 1 else ""))
+        out.append(
+            f"New Line.hv{k} bus1={prev} bus2=ss{k} linecode=hv length={seg} units=km"
+            + (f" ! {circuits} circuits" if circuits > 1 else "")
+        )
         for c in range(2, circuits + 1):
             out.append(f"New Line.hv{k}_{c} bus1={prev} bus2=ss{k} linecode=hv length={seg} units=km")
         kva = s.transformer_kva * n_tx
-        out.append(f"New Transformer.tx{k} phases=3 windings=2 buses=(ss{k}, lv{k}) conns=(delta, wye) kvs=({s.v_kv}, {s.v_low_kv * s.lv_no_load_pu}) kvas=({kva}, {kva}) xhl=4.6 %loadloss=1.1 %noloadloss=0.13 %imag=0.3")
+        out.append(
+            f"New Transformer.tx{k} phases=3 windings=2 buses=(ss{k}, lv{k}) conns=(delta, wye) kvs=({s.v_kv}, {s.v_low_kv * s.lv_no_load_pu}) kvas=({kva}, {kva}) xhl=4.6 %loadloss=1.1 %noloadloss=0.13 %imag=0.3"
+        )
         out.append(f"New Line.lva{k} bus1=lv{k} bus2=mid{k} linecode=lv length={s.lv_m / 2000} units=km")
         out.append(f"New Line.lvb{k} bus1=mid{k} bus2=end{k} linecode=lv length={s.lv_m / 2000} units=km")
         kw = share / s.sections
@@ -130,9 +139,18 @@ def script(s: FeederSpec, load_scale: float = 1.0) -> list[str]:
                 if pv:
                     out.append(f"New Load.pv_{place}{k}_{ph} {base} kw={-pv * w / 2} kvar=0")
         if bat:
-            out.append(f"New Load.bat{k} bus1=lv{k} phases=3 conn=wye kv={s.v_low_kv} kw={-bat} kvar=0 model=1 vminpu=0.7 vmaxpu=1.3")
+            out.append(
+                f"New Load.bat{k} bus1=lv{k} phases=3 conn=wye kv={s.v_low_kv} kw={-bat} kvar=0 model=1 vminpu=0.7 vmaxpu=1.3"
+            )
         prev = f"ss{k}"
-    out += [f"Set VoltageBases=[33, {s.v_kv}, {s.v_low_kv}]", "CalcVoltageBases", "Set MaxControlIter=60", "Set Tolerance=1e-7", "Set MaxIterations=500", "Solve mode=snap"]
+    out += [
+        f"Set VoltageBases=[33, {s.v_kv}, {s.v_low_kv}]",
+        "CalcVoltageBases",
+        "Set MaxControlIter=60",
+        "Set Tolerance=1e-7",
+        "Set MaxIterations=500",
+        "Solve mode=snap",
+    ]
     return out
 
 
@@ -167,7 +185,20 @@ def solve(s: FeederSpec, load_scale: float = 1.0) -> FeederFlow:
                 k = int(name[len(prefix) :])
                 level = {"ss": "feeder", "lv": "transformer", "mid": "lv_middle", "end": "lv_end"}[prefix]
             km = k * seg + {"lv_middle": s.lv_m / 2000, "lv_end": s.lv_m / 1000}.get(level, 0.0)
-            flow.nodes.append({"node": name, "level": level, "section": k, "km": km, "a": mags[0], "b": mags[1], "c": mags[2], "min": min(mags[:3]), "max": max(mags[:3]), "unbalance_percent": unbalance_percent(mags[:3], angs[:3])})
+            flow.nodes.append(
+                {
+                    "node": name,
+                    "level": level,
+                    "section": k,
+                    "km": km,
+                    "a": mags[0],
+                    "b": mags[1],
+                    "c": mags[2],
+                    "min": min(mags[:3]),
+                    "max": max(mags[:3]),
+                    "unbalance_percent": unbalance_percent(mags[:3], angs[:3]),
+                }
+            )
         dss.Lines.First()
         while True:
             name = dss.Lines.Name()
@@ -176,7 +207,16 @@ def solve(s: FeederSpec, load_scale: float = 1.0) -> FeederFlow:
             dss.Circuit.SetActiveElement(f"Line.{name}")
             amps = dss.CktElement.CurrentsMagAng()[0:6:2]
             losses = dss.CktElement.Losses()[0] / 1000
-            flow.lines.append({"line": name, "ia": amps[0], "ib": amps[1], "ic": amps[2], "loading_percent": 100 * max(amps) / dss.Lines.NormAmps(), "loss_kw": losses})
+            flow.lines.append(
+                {
+                    "line": name,
+                    "ia": amps[0],
+                    "ib": amps[1],
+                    "ic": amps[2],
+                    "loading_percent": 100 * max(amps) / dss.Lines.NormAmps(),
+                    "loss_kw": losses,
+                }
+            )
             if not dss.Lines.Next():
                 break
         dss.Transformers.First()
@@ -186,7 +226,15 @@ def solve(s: FeederSpec, load_scale: float = 1.0) -> FeederFlow:
             powers = dss.CktElement.Powers()
             kva = math.hypot(sum(powers[0:6:2]), sum(powers[1:6:2]))
             rating = s.primary_mva * 1000 if name == "primary" else s.transformer_kva * transformers_per_section(s)
-            flow.transformers.append({"transformer": name, "kva": kva, "rating_kva": rating, "loading_percent": 100 * kva / rating, "loss_kw": dss.CktElement.Losses()[0] / 1000})
+            flow.transformers.append(
+                {
+                    "transformer": name,
+                    "kva": kva,
+                    "rating_kva": rating,
+                    "loading_percent": 100 * kva / rating,
+                    "loss_kw": dss.CktElement.Losses()[0] / 1000,
+                }
+            )
             if name == "primary":
                 flow.primary_loading_percent = 100 * kva / rating
             if not dss.Transformers.Next():
@@ -250,4 +298,15 @@ def problems(j: dict[str, float], lim: Limits | None = None) -> list[str]:
     return found
 
 
-__all__ = ["DistributionError", "FeederFlow", "FeederSpec", "Limits", "from_component", "judge", "problems", "replace", "script", "solve"]
+__all__ = [
+    "DistributionError",
+    "FeederFlow",
+    "FeederSpec",
+    "Limits",
+    "from_component",
+    "judge",
+    "problems",
+    "replace",
+    "script",
+    "solve",
+]

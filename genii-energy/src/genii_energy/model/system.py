@@ -84,7 +84,9 @@ class EnergySystem(Strict):
                 _apply_one(components, op)
             except ValidationError as e:
                 problems = [f"{'.'.join(str(x) for x in err['loc']) or op.id}: {err['msg']}" for err in e.errors()]
-                raise ModelError(f"Operation {number} ({op.op} {op.id or op.kind}): {'; '.join(problems)}", problems) from None
+                raise ModelError(
+                    f"Operation {number} ({op.op} {op.id or op.kind}): {'; '.join(problems)}", problems
+                ) from None
             except ModelError as e:
                 raise ModelError(f"Operation {number} ({op.op} {op.id or op.kind}): {e}", e.problems) from None
         missing = [
@@ -153,7 +155,14 @@ def diff(old: EnergySystem, new: EnergySystem) -> list[dict[str, Any]]:
         a, b = old.components.get(id_), new.components.get(id_)
         if a is None or b is None:
             component = b or a
-            changes.append({"change": "added" if a is None else "removed", "id": id_, "kind": component.kind, "name": component.name})
+            changes.append(
+                {
+                    "change": "added" if a is None else "removed",
+                    "id": id_,
+                    "kind": component.kind,
+                    "name": component.name,
+                }
+            )
         elif a != b:
             da, db = a.model_dump(mode="json"), b.model_dump(mode="json")
             fields = {k: {"from": da[k], "to": db[k]} for k in db if da.get(k) != db[k] and k != "assumed"}

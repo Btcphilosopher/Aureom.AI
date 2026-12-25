@@ -39,7 +39,9 @@ class Component(Strict):
     status: Status = "in_service"
     location: Location | None = None
     provenance: Provenance = Provenance()
-    assumed: dict[str, str] = Field(default_factory=dict, description="Fields nobody specified, with the reason for the value")
+    assumed: dict[str, str] = Field(
+        default_factory=dict, description="Fields nobody specified, with the reason for the value"
+    )
     protection: dict[str, Any] | None = Field(None, description="Relay type, settings and the study they came from")
     tags: list[str] = Field(default_factory=list)
     notes: str = ""
@@ -178,13 +180,17 @@ class Generator(Component):
     start_cost_gbp: float = Q(0.0, "GBP", "Cost of a start", ge=0)
     start_hours: float = Q(0.0, "h", "Time to start", ge=0)
     availability: float = P(0.9, "Availability", gt=0, le=1)
-    outages: list[tuple[int, int]] = Field(default_factory=list, description="Planned outages as (first hour, last hour)")
+    outages: list[tuple[int, int]] = Field(
+        default_factory=list, description="Planned outages as (first hour, last hour)"
+    )
     fuel: str = "none"
     fuel_price_gbp_per_mwh: float | None = Q(None, "GBP/MWh", "Fuel price, if not the catalogue price")
     variable_opex_gbp_per_mwh: float = Q(0.0, "GBP/MWh", "Variable operating cost", ge=0)
     vm_pu: float = Q(1.0, "pu", "Voltage set point", gt=0.8, lt=1.2)
     voltage_control: bool = True
-    condenser: bool = P(False, "Synchronous condenser: turns at zero output to supply reactive power, inertia and fault current")
+    condenser: bool = P(
+        False, "Synchronous condenser: turns at zero output to supply reactive power, inertia and fault current"
+    )
     q_min_mvar: float | None = Q(None, "Mvar", "Lowest reactive power")
     q_max_mvar: float | None = Q(None, "Mvar", "Highest reactive power")
     inertia_h_s: float = Q(0.0, "s", "Inertia constant on the machine rating", ge=0, le=20)

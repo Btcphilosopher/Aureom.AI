@@ -97,7 +97,18 @@ def build(system: EnergySystem, op: OperatingPoint, *, tap_control: bool = False
             band = max(t.tap_step_percent / 100 * 0.75, 0.0025)
             DiscreteTapControl(net, g.trafo[t.id], t.v_target_pu - band, t.v_target_pu + band, side="lv")
     for x in system.of(ExternalGrid):
-        g.ext[x.id] = pp.create_ext_grid(net, g.bus[x.bus], x.vm_pu, name=x.id, s_sc_max_mva=x.s_sc_max_mva, s_sc_min_mva=x.s_sc_min_mva, rx_max=x.rx_max, rx_min=x.rx_max, r0x0_max=x.rx_max, x0x_max=1.0)
+        g.ext[x.id] = pp.create_ext_grid(
+            net,
+            g.bus[x.bus],
+            x.vm_pu,
+            name=x.id,
+            s_sc_max_mva=x.s_sc_max_mva,
+            s_sc_min_mva=x.s_sc_min_mva,
+            rx_max=x.rx_max,
+            rx_min=x.rx_max,
+            r0x0_max=x.rx_max,
+            x0x_max=1.0,
+        )
     _slacks(g, op)
     for gen in system.of(Generator):
         if gen.id in g.slack_component:
@@ -111,7 +122,20 @@ def build(system: EnergySystem, op: OperatingPoint, *, tap_control: bool = False
         if gen.voltage_control and synchronous:
             vn = net.bus.vn_kv.at[g.bus[gen.bus]]
             zn = vn**2 / gen.sn_mva
-            g.gen[gen.id] = pp.create_gen(net, g.bus[gen.bus], p, vm_pu=gen.vm_pu, name=gen.id, sn_mva=gen.sn_mva, min_q_mvar=qmin, max_q_mvar=qmax, vn_kv=vn, xdss_pu=gen.xdss_pu, rdss_ohm=0.05 * gen.xdss_pu * zn, cos_phi=gen.power_factor)
+            g.gen[gen.id] = pp.create_gen(
+                net,
+                g.bus[gen.bus],
+                p,
+                vm_pu=gen.vm_pu,
+                name=gen.id,
+                sn_mva=gen.sn_mva,
+                min_q_mvar=qmin,
+                max_q_mvar=qmax,
+                vn_kv=vn,
+                xdss_pu=gen.xdss_pu,
+                rdss_ohm=0.05 * gen.xdss_pu * zn,
+                cos_phi=gen.power_factor,
+            )
         else:
             g.sgen[gen.id] = _sgen(g, gen, gen.bus, p, 0.0, gen.sn_mva)
     for w in system.of(WindFarm):
@@ -122,14 +146,16 @@ def build(system: EnergySystem, op: OperatingPoint, *, tap_control: bool = False
         g.sgen[f.id] = _sgen(g, f, f.bus, p, op.q_mvar.get(f.id, 0.0), f.p_ac_mw / 0.95)
     for s in system.of(Storage):
         if s.id not in g.slack_component:
-            g.sgen[s.id] = _sgen(g, s, s.bus, op.p_mw.get(s.id, 0.0), op.q_mvar.get(s.id, 0.0), s.p_discharge_mw / s.power_factor)
+            g.sgen[s.id] = _sgen(
+                g, s, s.bus, op.p_mw.get(s.id, 0.0), op.q_mvar.get(s.id, 0.0), s.p_discharge_mw / s.power_factor
+            )
     for h in system.of(HvdcLink):
         p = op.p_mw.get(h.id, h.p_mw)
         loss = hvdc_loss_mw(h, p)
         if h.bus_to is None:
             g.sgen[h.id] = _sgen(g, h, h.bus_from, p, 0.0, h.p_max_mw)
         else:  # Flow into bus_from is positive; the sending end supplies the losses.
-            g.sgen[h.id] = _sgen(g, h, h.bus_from, p if p >= 0 else p, 0.0, h.p_max_mw)
+            g.sgen[h.id] = _sgen(g, h, h.bus_from, p, 0.0, h.p_max_mw)
             g.sgen[h.id + "#to"] = _sgen(g, h, h.bus_to, -(p + loss) if p >= 0 else -p - loss, 0.0, h.p_max_mw)
     for c in system.of(Load, DistributionNetwork, Electrolyser):
         g.load[c.id] = pp.create_load(net, g.bus[c.bus], op.p_mw.get(c.id, 0.0), op.q_mvar.get(c.id, 0.0), name=c.id)
@@ -148,13 +174,30 @@ def _slacks(g: Grid, op: OperatingPoint) -> None:
     for group in islands(g.system):
         if group & held:
             continue
-        machines: list[tuple[float, Component, float]] = [(m.p_max_mw, m, m.vm_pu) for m in g.system.of(Generator) if m.bus in group and cat.GENERATION[m.technology].synchronous and op.p_mw.get(m.id, 1.0) > 0]
-        machines += [(s.p_discharge_mw * 0.999, s, 1.0) for s in g.system.of(Storage) if s.bus in group and s.grid_forming]
+        machines: list[tuple[float, Component, float]] = [
+            (m.p_max_mw, m, m.vm_pu)
+            for m in g.system.of(Generator)
+            if m.bus in group and cat.GENERATION[m.technology].synchronous and op.p_mw.get(m.id, 1.0) > 0
+        ]
+        machines += [
+            (s.p_discharge_mw * 0.999, s, 1.0) for s in g.system.of(Storage) if s.bus in group and s.grid_forming
+        ]
         if machines:
             _, unit, vm = max(machines, key=lambda x: x[0])
             sn = getattr(unit, "sn_mva", None) or unit.p_discharge_mw  # type: ignore[attr-defined]
             level = sn / getattr(unit, "xdss_pu", 0.9)
-            g.ext[unit.id] = pp.create_ext_grid(g.net, g.bus[unit.bus], vm, name=unit.id, s_sc_max_mva=level, s_sc_min_mva=level * 0.8, rx_max=0.05, rx_min=0.05, r0x0_max=0.1, x0x_max=1.0)  # type: ignore[attr-defined]
+            g.ext[unit.id] = pp.create_ext_grid(
+                g.net,
+                g.bus[unit.bus],
+                vm,
+                name=unit.id,
+                s_sc_max_mva=level,
+                s_sc_min_mva=level * 0.8,
+                rx_max=0.05,
+                rx_min=0.05,
+                r0x0_max=0.1,
+                x0x_max=1.0,
+            )  # type: ignore[attr-defined]
             g.slack_component.append(unit.id)
         else:
             for b in group:
@@ -182,7 +225,15 @@ class Flow:
     q_limited: list[str] = field(default_factory=list)
 
 
-def solve(g: Grid, method: Method = "newton", *, q_limits: bool = True, tap_control: bool = False, init: str = "auto", tolerance_mva: float = 1e-8) -> Flow:
+def solve(
+    g: Grid,
+    method: Method = "newton",
+    *,
+    q_limits: bool = True,
+    tap_control: bool = False,
+    init: str = "auto",
+    tolerance_mva: float = 1e-8,
+) -> Flow:
     net = g.net
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -190,33 +241,69 @@ def solve(g: Grid, method: Method = "newton", *, q_limits: bool = True, tap_cont
             if method == "dc":
                 pp.rundcpp(net, trafo_model="pi")
             else:
-                pp.runpp(net, algorithm="nr" if method == "newton" else "fdbx", init="dc" if init == "auto" and method == "newton" else "flat" if init == "auto" else init, calculate_voltage_angles=True, trafo_model="pi", enforce_q_lims=q_limits, tolerance_mva=tolerance_mva if method == "newton" else 1e-6, max_iteration=40 if method == "newton" else 300, run_control=tap_control)
+                pp.runpp(
+                    net,
+                    algorithm="nr" if method == "newton" else "fdbx",
+                    init="dc" if init == "auto" and method == "newton" else "flat" if init == "auto" else init,
+                    calculate_voltage_angles=True,
+                    trafo_model="pi",
+                    enforce_q_lims=q_limits,
+                    tolerance_mva=tolerance_mva if method == "newton" else 1e-6,
+                    max_iteration=40 if method == "newton" else 300,
+                    run_control=tap_control,
+                )
         except Exception as e:
             name = type(e).__name__
             if "NotConverged" not in name and "Controller" not in name:
                 raise
-            return Flow(False, method, 0, message="The power flow did not converge. The operating point may be beyond what the network can carry")
+            return Flow(
+                False,
+                method,
+                0,
+                message="The power flow did not converge. The operating point may be beyond what the network can carry",
+            )
     ppc = net._ppc
     flow = Flow(True, method, int(ppc.get("iterations") or 0), unsupplied=g.unsupplied)
     dc = method == "dc"
     for id_, i in g.bus.items():
         r = net.res_bus.loc[i]
         if np.isfinite(r.vm_pu) or dc:
-            flow.buses[id_] = {"vm_pu": 1.0 if dc else float(r.vm_pu), "va_deg": float(r.va_degree), "p_mw": -float(r.p_mw), "q_mvar": 0.0 if dc else -float(r.q_mvar)}
+            flow.buses[id_] = {
+                "vm_pu": 1.0 if dc else float(r.vm_pu),
+                "va_deg": float(r.va_degree),
+                "p_mw": -float(r.p_mw),
+                "q_mvar": 0.0 if dc else -float(r.q_mvar),
+            }
     for id_, i in g.line.items():
         if not net.line.in_service.at[i]:
             continue
         r = net.res_line.loc[i]
         if not np.isfinite(r.p_from_mw):
             continue
-        flow.branches[id_] = {"p_from_mw": float(r.p_from_mw), "q_from_mvar": 0.0 if dc else float(r.q_from_mvar), "p_to_mw": float(r.p_to_mw), "q_to_mvar": 0.0 if dc else float(r.q_to_mvar), "i_ka": float(r.i_ka), "loading_percent": float(r.loading_percent), "loss_mw": 0.0 if dc else float(r.pl_mw)}
+        flow.branches[id_] = {
+            "p_from_mw": float(r.p_from_mw),
+            "q_from_mvar": 0.0 if dc else float(r.q_from_mvar),
+            "p_to_mw": float(r.p_to_mw),
+            "q_to_mvar": 0.0 if dc else float(r.q_to_mvar),
+            "i_ka": float(r.i_ka),
+            "loading_percent": float(r.loading_percent),
+            "loss_mw": 0.0 if dc else float(r.pl_mw),
+        }
     for id_, i in g.trafo.items():
         if not net.trafo.in_service.at[i]:
             continue
         r = net.res_trafo.loc[i]
         if not np.isfinite(r.p_hv_mw):
             continue
-        flow.branches[id_] = {"p_from_mw": float(r.p_hv_mw), "q_from_mvar": 0.0 if dc else float(r.q_hv_mvar), "p_to_mw": float(r.p_lv_mw), "q_to_mvar": 0.0 if dc else float(r.q_lv_mvar), "i_ka": float(r.i_hv_ka), "loading_percent": float(r.loading_percent), "loss_mw": 0.0 if dc else float(r.pl_mw)}
+        flow.branches[id_] = {
+            "p_from_mw": float(r.p_hv_mw),
+            "q_from_mvar": 0.0 if dc else float(r.q_hv_mvar),
+            "p_to_mw": float(r.p_lv_mw),
+            "q_to_mvar": 0.0 if dc else float(r.q_lv_mvar),
+            "i_ka": float(r.i_hv_ka),
+            "loading_percent": float(r.loading_percent),
+            "loss_mw": 0.0 if dc else float(r.pl_mw),
+        }
         flow.taps[id_] = int(net.trafo.tap_pos.at[i])
     for id_, i in g.ext.items():
         r = net.res_ext_grid.loc[i]
@@ -290,4 +377,10 @@ def cross_check(g: Grid, flow: Flow) -> Agreement:
     if not sol.converged:
         return Agreement(mismatch, math.nan, math.nan, math.nan, False)
     sf, st = reference.branch_power(br, sol.v)
-    return Agreement(mismatch, float(np.abs(np.abs(sol.v) - np.abs(v)).max()), float(np.degrees(np.abs(np.angle(sol.v / v))).max()), float((sf + st).real.sum() * base), True)
+    return Agreement(
+        mismatch,
+        float(np.abs(np.abs(sol.v) - np.abs(v)).max()),
+        float(np.degrees(np.abs(np.angle(sol.v / v))).max()),
+        float((sf + st).real.sum() * base),
+        True,
+    )

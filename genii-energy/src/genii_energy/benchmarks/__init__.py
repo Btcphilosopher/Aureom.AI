@@ -50,15 +50,44 @@ def ieee14() -> list[Comparison]:
     grid = build(system, operating_point(system))
     f = solve(grid)
     out = [
-        Comparison("IEEE 14-bus", "Active losses", "MW", 13.393, f.losses_mw, 0.001, "MATPOWER runpf(case14)", "pandapower"),
-        Comparison("IEEE 14-bus", "Slack active power", "MW", 232.393, f.units["slack-1"]["p_mw"], 0.001, "MATPOWER runpf(case14)", "pandapower"),
+        Comparison(
+            "IEEE 14-bus", "Active losses", "MW", 13.393, f.losses_mw, 0.001, "MATPOWER runpf(case14)", "pandapower"
+        ),
+        Comparison(
+            "IEEE 14-bus",
+            "Slack active power",
+            "MW",
+            232.393,
+            f.units["slack-1"]["p_mw"],
+            0.001,
+            "MATPOWER runpf(case14)",
+            "pandapower",
+        ),
     ]
-    for bus, vm, va in ((4, 1.019, -10.33), (5, 1.020, -8.78), (7, 1.062, -13.37), (9, 1.056, -14.94), (10, 1.051, -15.10), (14, 1.036, -16.04)):
+    for bus, vm, va in (
+        (4, 1.019, -10.33),
+        (5, 1.020, -8.78),
+        (7, 1.062, -13.37),
+        (9, 1.056, -14.94),
+        (10, 1.051, -15.10),
+        (14, 1.036, -16.04),
+    ):
         r = f.buses[f"bus-{bus}"]
         out.append(Comparison("IEEE 14-bus", f"Voltage at bus {bus}", "pu", vm, r["vm_pu"], 0.002, src, "pandapower"))
         out.append(Comparison("IEEE 14-bus", f"Angle at bus {bus}", "deg", va, r["va_deg"], 0.03, src, "pandapower"))
     a = cross_check(grid, f)
-    out.append(Comparison("IEEE 14-bus", "Active losses", "MW", 13.393, a.losses_mw, 0.001, "MATPOWER runpf(case14)", "genii-energy reference solver"))
+    out.append(
+        Comparison(
+            "IEEE 14-bus",
+            "Active losses",
+            "MW",
+            13.393,
+            a.losses_mw,
+            0.001,
+            "MATPOWER runpf(case14)",
+            "genii-energy reference solver",
+        )
+    )
     return out
 
 
@@ -72,7 +101,9 @@ def wscc9() -> list[Comparison]:
     f = solve(build(system, operating_point(system)))
     return [
         Comparison("WSCC 9-bus", "Slack active power", "MW", 71.6, f.units["slack-1"]["p_mw"], 0.06, src, "pandapower"),
-        Comparison("WSCC 9-bus", "Slack reactive power", "Mvar", 27.0, f.units["slack-1"]["q_mvar"], 0.1, src, "pandapower"),
+        Comparison(
+            "WSCC 9-bus", "Slack reactive power", "Mvar", 27.0, f.units["slack-1"]["q_mvar"], 0.1, src, "pandapower"
+        ),
         Comparison("WSCC 9-bus", "Voltage at load A", "pu", 0.996, f.buses["bus-9"]["vm_pu"], 0.001, src, "pandapower"),
         Comparison("WSCC 9-bus", "Voltage at load B", "pu", 1.013, f.buses["bus-5"]["vm_pu"], 0.001, src, "pandapower"),
         Comparison("WSCC 9-bus", "Voltage at load C", "pu", 1.016, f.buses["bus-7"]["vm_pu"], 0.001, src, "pandapower"),
@@ -103,14 +134,49 @@ def critical_clearing() -> list[Comparison]:
     grid = build(system, operating_point(system))
     flow = solve(grid)
     # Fault at their bus 7 (bus 8 here), cleared by opening line 5-7 (line 8-9 here).
-    trip = next(i for i, c in system.components.items() if c.kind == "line" and {c.bus_from, c.bus_to} == {"bus-8", "bus-9"})
+    trip = next(
+        i for i, c in system.components.items() if c.kind == "line" and {c.bus_from, c.bus_to} == {"bus-8", "bus-9"}
+    )
     m = _with_machine_one(system, flow, grid, trip)
     cct = tr.critical_clearing_time(m) or math.nan
-    out = [Comparison("WSCC 9-bus, fault at bus 7", "Critical clearing time", "s", 0.162, cct, 0.002, "Classical-model value in the literature for this case, 0.162 to 0.163 s", "genii-energy transient")]
+    out = [
+        Comparison(
+            "WSCC 9-bus, fault at bus 7",
+            "Critical clearing time",
+            "s",
+            0.162,
+            cct,
+            0.002,
+            "Classical-model value in the literature for this case, 0.162 to 0.163 s",
+            "genii-energy transient",
+        )
+    ]
     for name, e, d in (("gen-2", 1.0502, 19.7315), ("gen-3", 1.0170, 13.1752), ("slack-1", 1.0566, 2.2717)):
         i = m.ids.index(name)
-        out.append(Comparison("WSCC 9-bus", f"Internal voltage of machine {1 if name == 'slack-1' else name[-1]}", "pu", e, float(m.e[i]), 0.001, "Anderson and Fouad, example 2.6", "genii-energy transient"))
-        out.append(Comparison("WSCC 9-bus", f"Internal angle of machine {1 if name == 'slack-1' else name[-1]}", "deg", d, math.degrees(m.delta0[i]), 0.02, "Anderson and Fouad, example 2.6", "genii-energy transient"))
+        out.append(
+            Comparison(
+                "WSCC 9-bus",
+                f"Internal voltage of machine {1 if name == 'slack-1' else name[-1]}",
+                "pu",
+                e,
+                float(m.e[i]),
+                0.001,
+                "Anderson and Fouad, example 2.6",
+                "genii-energy transient",
+            )
+        )
+        out.append(
+            Comparison(
+                "WSCC 9-bus",
+                f"Internal angle of machine {1 if name == 'slack-1' else name[-1]}",
+                "deg",
+                d,
+                math.degrees(m.delta0[i]),
+                0.02,
+                "Anderson and Fouad, example 2.6",
+                "genii-energy transient",
+            )
+        )
     return out
 
 
@@ -135,8 +201,30 @@ def equal_area() -> list[Comparison]:
     dc = math.acos((math.pi - 2 * d0) * math.sin(d0) - math.cos(d0))
     exact = math.sqrt(4 * h * (dc - d0) / (2 * math.pi * f * pm))
     y = np.array([[0, 1j * pmax], [1j * pmax, 0]])
-    m = Machines(["g", "inf"], np.array([1.0, 1.0]), np.array([d0, 0.0]), np.array([pm, -pm]), np.array([h, INFINITE_H]), np.zeros(2), y, np.zeros((2, 2), complex), y, f)
-    return [Comparison("One machine, infinite busbar", "Critical clearing time", "s", exact, critical_clearing_time(m, tolerance_s=1e-5) or math.nan, 2e-4, "Equal-area criterion, closed form", "genii-energy transient")]
+    m = Machines(
+        ["g", "inf"],
+        np.array([1.0, 1.0]),
+        np.array([d0, 0.0]),
+        np.array([pm, -pm]),
+        np.array([h, INFINITE_H]),
+        np.zeros(2),
+        y,
+        np.zeros((2, 2), complex),
+        y,
+        f,
+    )
+    return [
+        Comparison(
+            "One machine, infinite busbar",
+            "Critical clearing time",
+            "s",
+            exact,
+            critical_clearing_time(m, tolerance_s=1e-5) or math.nan,
+            2e-4,
+            "Equal-area criterion, closed form",
+            "genii-energy transient",
+        )
+    ]
 
 
 def ieee13() -> list[Comparison]:
@@ -159,8 +247,30 @@ def ieee13() -> list[Comparison]:
             dss.Circuit.SetActiveBus(bus)
             va = dss.Bus.puVmagAngle()
             for k, (v, a) in enumerate(phases):
-                out.append(Comparison("IEEE 13-node feeder", f"Voltage at {bus}, phase {'ABC'[k]}", "pu", v, va[2 * k], 0.004, "IEEE PES test feeder report", "OpenDSS"))
-                out.append(Comparison("IEEE 13-node feeder", f"Angle at {bus}, phase {'ABC'[k]}", "deg", a, va[2 * k + 1], 0.15, "IEEE PES test feeder report", "OpenDSS"))
+                out.append(
+                    Comparison(
+                        "IEEE 13-node feeder",
+                        f"Voltage at {bus}, phase {'ABC'[k]}",
+                        "pu",
+                        v,
+                        va[2 * k],
+                        0.004,
+                        "IEEE PES test feeder report",
+                        "OpenDSS",
+                    )
+                )
+                out.append(
+                    Comparison(
+                        "IEEE 13-node feeder",
+                        f"Angle at {bus}, phase {'ABC'[k]}",
+                        "deg",
+                        a,
+                        va[2 * k + 1],
+                        0.15,
+                        "IEEE PES test feeder report",
+                        "OpenDSS",
+                    )
+                )
     return out
 
 
@@ -171,8 +281,36 @@ def short_circuit() -> list[Comparison]:
     from genii_energy.studies.core import run_study
 
     s = EnergySystem(name="Radial")
-    s = s.apply([make.bus(v_nom_kv=132, id_="a"), make.bus(v_nom_kv=33, id_="b"), make.bus(v_nom_kv=33, id_="c"), ModelOperation(op="add", kind="external_grid", values={"id": "g", "name": "Grid", "bus": "a", "s_sc_max_mva": 5000, "rx_max": 0.1})])
-    s = s.apply([make.transformer(s, bus_hv="a", bus_lv="b", hv_kv=132, lv_kv=33, id_="t", sn_mva=90, vk_percent=24, vkr_percent=0.45), make.line(s, bus_from="b", bus_to="c", length_km=10, v_nom_kv=33, construction="cable", id_="l", r_ohm_per_km=0.1, x_ohm_per_km=0.11)])
+    s = s.apply(
+        [
+            make.bus(v_nom_kv=132, id_="a"),
+            make.bus(v_nom_kv=33, id_="b"),
+            make.bus(v_nom_kv=33, id_="c"),
+            ModelOperation(
+                op="add",
+                kind="external_grid",
+                values={"id": "g", "name": "Grid", "bus": "a", "s_sc_max_mva": 5000, "rx_max": 0.1},
+            ),
+        ]
+    )
+    s = s.apply(
+        [
+            make.transformer(
+                s, bus_hv="a", bus_lv="b", hv_kv=132, lv_kv=33, id_="t", sn_mva=90, vk_percent=24, vkr_percent=0.45
+            ),
+            make.line(
+                s,
+                bus_from="b",
+                bus_to="c",
+                length_km=10,
+                v_nom_kv=33,
+                construction="cable",
+                id_="l",
+                r_ohm_per_km=0.1,
+                x_ohm_per_km=0.11,
+            ),
+        ]
+    )
     r = run_study("grid.short_circuit", {"faults": ["3ph"]}, s)
     rows = {x["id"]: x["ik_3ph"] for x in r.table("faults")}
     c = 1.1
@@ -185,8 +323,26 @@ def short_circuit() -> list[Comparison]:
     z_b = z_source + kt * complex(rt, xt)
     z_c = z_b + complex(1.0, 1.1)
     return [
-        Comparison("Radial 132/33 kV", "Three-phase fault at the 33 kV busbar", "kA", c * 33 / math.sqrt(3) / abs(z_b), rows["b"], 0.01, "IEC 60909-0 by hand", "pandapower"),
-        Comparison("Radial 132/33 kV", "Three-phase fault after 10 km of cable", "kA", c * 33 / math.sqrt(3) / abs(z_c), rows["c"], 0.01, "IEC 60909-0 by hand", "pandapower"),
+        Comparison(
+            "Radial 132/33 kV",
+            "Three-phase fault at the 33 kV busbar",
+            "kA",
+            c * 33 / math.sqrt(3) / abs(z_b),
+            rows["b"],
+            0.01,
+            "IEC 60909-0 by hand",
+            "pandapower",
+        ),
+        Comparison(
+            "Radial 132/33 kV",
+            "Three-phase fault after 10 km of cable",
+            "kA",
+            c * 33 / math.sqrt(3) / abs(z_c),
+            rows["c"],
+            0.01,
+            "IEC 60909-0 by hand",
+            "pandapower",
+        ),
     ]
 
 
@@ -197,10 +353,42 @@ def voltage_collapse() -> list[Comparison]:
     from genii_energy.studies.core import run_study
 
     s = EnergySystem(name="Two-bus")
-    s = s.apply([make.bus(v_nom_kv=132, id_="a"), make.bus(v_nom_kv=132, id_="b"), ModelOperation(op="add", kind="external_grid", values={"id": "g", "name": "Grid", "bus": "a"})])
-    s = s.apply([make.line(s, bus_from="a", bus_to="b", length_km=100, v_nom_kv=132, id_="l", r_ohm_per_km=0.0, x_ohm_per_km=0.4, c_nf_per_km=0.0), make.load(s, bus="b", p_mw=50, q_mvar=0.0, id_="d")])
+    s = s.apply(
+        [
+            make.bus(v_nom_kv=132, id_="a"),
+            make.bus(v_nom_kv=132, id_="b"),
+            ModelOperation(op="add", kind="external_grid", values={"id": "g", "name": "Grid", "bus": "a"}),
+        ]
+    )
+    s = s.apply(
+        [
+            make.line(
+                s,
+                bus_from="a",
+                bus_to="b",
+                length_km=100,
+                v_nom_kv=132,
+                id_="l",
+                r_ohm_per_km=0.0,
+                x_ohm_per_km=0.4,
+                c_nf_per_km=0.0,
+            ),
+            make.load(s, bus="b", p_mw=50, q_mvar=0.0, id_="d"),
+        ]
+    )
     r = run_study("grid.voltage_stability", {}, s)
-    return [Comparison("Two-bus system", "Largest load", "MW", 132**2 / (2 * 40), r.kpi("p_max_mw"), 0.3, "V²/2X, closed form", "pandapower")]
+    return [
+        Comparison(
+            "Two-bus system",
+            "Largest load",
+            "MW",
+            132**2 / (2 * 40),
+            r.kpi("p_max_mw"),
+            0.3,
+            "V²/2X, closed form",
+            "pandapower",
+        )
+    ]
 
 
 BENCHMARKS: dict[str, Callable[[], list[Comparison]]] = {

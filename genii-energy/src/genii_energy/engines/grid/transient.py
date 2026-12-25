@@ -26,7 +26,6 @@ from genii_energy.studies.core import (
     Trace,
     cols,
     engine,
-    fmt,
     study,
 )
 
@@ -65,7 +64,9 @@ def electrical_power(y: np.ndarray, e: np.ndarray, delta: np.ndarray) -> np.ndar
     return (v * np.conj(y @ v)).real
 
 
-def simulate(m: Machines, clearing_s: float, duration_s: float, points: int = 400) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def simulate(
+    m: Machines, clearing_s: float, duration_s: float, points: int = 400
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Angles (rad) and speeds (pu deviation) through fault and clearance. The fault starts at t = 0."""
     n, ws = len(m.e), 2 * math.pi * m.f_hz
 
@@ -112,7 +113,15 @@ def critical_clearing_time(m: Machines, upper_s: float = 1.5, tolerance_s: float
     return lo
 
 
-def prepare(system: EnergySystem, flow: Flow, grid, fault_bus: str, trip: str | None, damping: float = 0.0, external_infinite: bool = True) -> Machines:
+def prepare(
+    system: EnergySystem,
+    flow: Flow,
+    grid,
+    fault_bus: str,
+    trip: str | None,
+    damping: float = 0.0,
+    external_infinite: bool = True,
+) -> Machines:
     ids = list(flow.buses)
     index = {b: i for i, b in enumerate(ids)}
     if fault_bus not in index:
@@ -137,14 +146,18 @@ def prepare(system: EnergySystem, flow: Flow, grid, fault_bus: str, trip: str | 
             continue
         i = index[bus]
         if isinstance(c, ExternalGrid):
-            units.append((id_, i, s, base / c.s_sc_max_mva, INFINITE_H if external_infinite else 5 * c.s_sc_max_mva / base))
+            units.append(
+                (id_, i, s, base / c.s_sc_max_mva, INFINITE_H if external_infinite else 5 * c.s_sc_max_mva / base)
+            )
         elif isinstance(c, Generator) and cat.GENERATION[c.technology].synchronous and c.inertia_h_s > 0:
             units.append((id_, i, s, c.xd_transient_pu * base / c.sn_mva, c.inertia_h_s * c.sn_mva / base))
         else:  # Loads take power, inverters give it: both as constant admittance.
             sign = 1 if id_ in grid.load else -1
             shunt[i] += sign * np.conj(s) / abs(v[i]) ** 2
     if len(units) < 2:
-        raise StudyError("Rotor-angle stability needs at least two synchronous sources, for example a generator and the external grid")
+        raise StudyError(
+            "Rotor-angle stability needs at least two synchronous sources, for example a generator and the external grid"
+        )
     names, bus_i, s0, xd, h = (list(x) for x in zip(*units, strict=True))
     buses, s_arr, xd_arr = np.array(bus_i), np.array(s0), np.array(xd)
     current = np.conj(s_arr / v[buses])
@@ -165,7 +178,18 @@ def prepare(system: EnergySystem, flow: Flow, grid, fault_bus: str, trip: str | 
         raise StudyError("Tripping this branch isolates part of the network") from None
     e, delta0 = np.abs(e_c), np.angle(e_c)
     h_arr = np.array(h)
-    return Machines(names, e, delta0, electrical_power(y_pre, e, delta0), h_arr, damping * np.where(h_arr < INFINITE_H, 1.0, 0.0) * h_arr, y_pre, y_for(None, True), y_post, system.frequency_hz)
+    return Machines(
+        names,
+        e,
+        delta0,
+        electrical_power(y_pre, e, delta0),
+        h_arr,
+        damping * np.where(h_arr < INFINITE_H, 1.0, 0.0) * h_arr,
+        y_pre,
+        y_for(None, True),
+        y_post,
+        system.frequency_hz,
+    )
 
 
 class TransientInput(OperatingInput):
@@ -187,10 +211,17 @@ def transient_stability(ctx: Context, p: TransientInput) -> StudyResult:
     flow = solve(grid, tap_control=True)
     if not flow.converged:
         return StudyResult(status="not_converged", engine=eng, summary="There is no steady state to start from")
-    at = p.fault_bus or max((b for b in flow.buses), key=lambda b: sum(abs(r["p_from_mw"]) for i, r in flow.branches.items() if b in system.get(i).references().values()))
+    at = p.fault_bus or max(
+        (b for b in flow.buses),
+        key=lambda b: sum(
+            abs(r["p_from_mw"]) for i, r in flow.branches.items() if b in system.get(i).references().values()
+        ),
+    )
     trip = p.trip
     if trip is None:
-        near = [i for i in flow.branches if at in system.get(i).references().values() and isinstance(system.get(i), Line)]
+        near = [
+            i for i in flow.branches if at in system.get(i).references().values() and isinstance(system.get(i), Line)
+        ]
         multi = [i for i in near if system.get(i, Line).circuits > 1]
         trip = max(multi or near, key=lambda i: abs(flow.branches[i]["p_from_mw"]), default=None)
     elif not isinstance(system.get(trip), Line | Transformer):
@@ -210,14 +241,36 @@ def transient_stability(ctx: Context, p: TransientInput) -> StudyResult:
     ref = int(np.argmax(m.h))
     cut = len(t) if stable else max(5, int(np.argmax(gap > 360)) or len(t))
     checks = Checks()
-    checks.add("stable", f"The machines stay in step when the fault is cleared in {p.clearing_ms:g} ms", stable, f"Largest angle between machines {min(gap.max(), 9999):.0f} deg")
+    checks.add(
+        "stable",
+        f"The machines stay in step when the fault is cleared in {p.clearing_ms:g} ms",
+        stable,
+        f"Largest angle between machines {min(gap.max(), 9999):.0f} deg",
+    )
     if cct is not None:
-        checks.add("margin", "Clearing time below the critical value", cct * 1000 > p.clearing_ms * 1.2, f"Critical clearing time {cct * 1000:.0f} ms", bad="warning" if stable else "fail", value=cct)
+        checks.add(
+            "margin",
+            "Clearing time below the critical value",
+            cct * 1000 > p.clearing_ms * 1.2,
+            f"Critical clearing time {cct * 1000:.0f} ms",
+            bad="warning" if stable else "fail",
+            value=cct,
+        )
     residual = max(abs(m.pm[k] * system.base_mva - flow.units[i]["p_mw"]) for k, i in enumerate(m.ids))
-    checks.add("equilibrium", "The reduced network gives the machine outputs of the power flow", residual < 1e-3, f"Largest difference {residual:.1e} MW", value=residual)
+    checks.add(
+        "equilibrium",
+        "The reduced network gives the machine outputs of the power flow",
+        residual < 1e-3,
+        f"Largest difference {residual:.1e} MW",
+        value=residual,
+    )
     names = [system.get(i).name for i in m.ids]
     cct_text = "longer than 1.5 s" if cct is None else f"{cct * 1000:.0f} ms"
-    tripped = f", then opening {'one circuit of ' if getattr(system.get(trip), 'circuits', 1) > 1 else ''}{system.get(trip).name}" if trip else ""
+    tripped = (
+        f", then opening {'one circuit of ' if getattr(system.get(trip), 'circuits', 1) > 1 else ''}{system.get(trip).name}"
+        if trip
+        else ""
+    )
     return StudyResult(
         engine=eng, summary=f"After a three-phase fault at {system.get(at).name} cleared in {p.clearing_ms:g} ms{tripped}, the machines {'stay in step' if stable else 'lose synchronism'}. The critical clearing time is {cct_text}.",
         kpis=[Kpi(key="critical_clearing_ms", label="Critical clearing time", value=None if cct is None else cct * 1000, unit="ms", note="Above 1,500 ms" if cct is None else ""), Kpi(key="max_angle_deg", label="Largest angle between machines", value=float(min(gap.max(), 9999)), unit="deg", tone="good" if stable else "critical")],

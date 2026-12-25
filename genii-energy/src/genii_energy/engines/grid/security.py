@@ -32,20 +32,43 @@ class ContingencyInput(OperatingInput):
     transformers: bool = P(True, "Outages of transformers")
     units: bool = P(True, "Outages of generating units and interconnectors")
     whole_double_circuits: bool = P(False, "Also lose both circuits of double-circuit lines (N-D)", hints=("double",))
-    post_fault_rating_percent: float = Q(100.0, "%", "Permitted loading after a fault", ge=80, le=150, hints=("rating",))
+    post_fault_rating_percent: float = Q(
+        100.0, "%", "Permitted loading after a fault", ge=80, le=150, hints=("rating",)
+    )
 
 
 def severity(system, flow: Flow, rating: float) -> tuple[float, list[dict[str, Any]]]:
     issues: list[dict[str, Any]] = []
     for i, r in flow.branches.items():
         if r["loading_percent"] > rating + 1e-6:
-            issues.append({"id": i, "type": "loading", "text": f"{system.get(i).name} {r['loading_percent']:.0f} %", "excess": r["loading_percent"] / rating - 1})
+            issues.append(
+                {
+                    "id": i,
+                    "type": "loading",
+                    "text": f"{system.get(i).name} {r['loading_percent']:.0f} %",
+                    "excess": r["loading_percent"] / rating - 1,
+                }
+            )
     for b, r in flow.buses.items():
         bus = system.get(b, Bus)
         if r["vm_pu"] < bus.v_min_pu - 1e-6:
-            issues.append({"id": b, "type": "low_voltage", "text": f"{bus.name} {r['vm_pu']:.3f} pu", "excess": (bus.v_min_pu - r["vm_pu"]) * 5})
+            issues.append(
+                {
+                    "id": b,
+                    "type": "low_voltage",
+                    "text": f"{bus.name} {r['vm_pu']:.3f} pu",
+                    "excess": (bus.v_min_pu - r["vm_pu"]) * 5,
+                }
+            )
         elif r["vm_pu"] > bus.v_max_pu + 1e-6:
-            issues.append({"id": b, "type": "high_voltage", "text": f"{bus.name} {r['vm_pu']:.3f} pu", "excess": (r["vm_pu"] - bus.v_max_pu) * 5})
+            issues.append(
+                {
+                    "id": b,
+                    "type": "high_voltage",
+                    "text": f"{bus.name} {r['vm_pu']:.3f} pu",
+                    "excess": (r["vm_pu"] - bus.v_max_pu) * 5,
+                }
+            )
     return sum(x["excess"] for x in issues), issues
 
 
@@ -60,12 +83,16 @@ def contingency(ctx: Context, p: ContingencyInput) -> StudyResult:
     base_grid = build(system, op, tap_control=True)
     base = solve(base_grid, tap_control=True)
     if not base.converged:
-        return StudyResult(status="not_converged", engine=eng, summary="The intact network has no solution at this operating point, so outages were not studied")
+        return StudyResult(
+            status="not_converged",
+            engine=eng,
+            summary="The intact network has no solution at this operating point, so outages were not studied",
+        )
     grid = build(system, op)
     net = grid.net
     for id_, tap in base.taps.items():
         net.trafo.loc[grid.trafo[id_], "tap_pos"] = tap
-    base_score, base_issues = severity(system, base, p.post_fault_rating_percent)
+    _, base_issues = severity(system, base, p.post_fault_rating_percent)
 
     cases: list[tuple[str, str, str]] = []
     if p.lines:
@@ -75,21 +102,50 @@ def contingency(ctx: Context, p: ContingencyInput) -> StudyResult:
                 if p.whole_double_circuits and ln.circuits > 1:
                     cases.append((ln.id, "all", f"{ln.name}, all circuits"))
     if p.transformers:
-        cases += [(t.id, "circuit", f"{t.name}, one unit" if t.units > 1 else t.name) for t in system.of(Transformer) if t.id in base.branches]
+        cases += [
+            (t.id, "circuit", f"{t.name}, one unit" if t.units > 1 else t.name)
+            for t in system.of(Transformer)
+            if t.id in base.branches
+        ]
     if p.units:
-        cases += [(u.id, "unit", u.name) for u in system.of(Generator, WindFarm, HvdcLink, Storage) if abs(op.p_mw.get(u.id, 0)) > 1e-6 and u.id not in grid.slack_component]
+        cases += [
+            (u.id, "unit", u.name)
+            for u in system.of(Generator, WindFarm, HvdcLink, Storage)
+            if abs(op.p_mw.get(u.id, 0)) > 1e-6 and u.id not in grid.slack_component
+        ]
     rows: list[dict[str, Any]] = []
     for id_, kind, label in cases:
         flow = _outage(grid, id_, kind)
         base_bus = set(base.buses)
         if not flow.converged:
-            rows.append({"id": id_, "outage": label, "result": "No solution", "severity": 1e3, "max_loading_percent": None, "v_min_pu": None, "detail": "The network cannot carry this operating point after the outage", "lost_mw": None})
+            rows.append(
+                {
+                    "id": id_,
+                    "outage": label,
+                    "result": "No solution",
+                    "severity": 1e3,
+                    "max_loading_percent": None,
+                    "v_min_pu": None,
+                    "detail": "The network cannot carry this operating point after the outage",
+                    "lost_mw": None,
+                }
+            )
             continue
         lost = base_bus - set(flow.buses)
         lost_mw = sum(op.p_mw.get(i, 0) for i in grid.load if system.get(i).bus in lost)  # type: ignore[attr-defined]
         score, issues = severity(system, flow, p.post_fault_rating_percent)
         if lost:
-            issues.insert(0, {"id": next(iter(lost)), "type": "isolated", "text": f"{fmt(lost_mw)} MW of demand loses its supply" if lost_mw else f"{', '.join(system.get(b).name for b in sorted(lost))} isolated", "excess": 1.0})
+            issues.insert(
+                0,
+                {
+                    "id": next(iter(lost)),
+                    "type": "isolated",
+                    "text": f"{fmt(lost_mw)} MW of demand loses its supply"
+                    if lost_mw
+                    else f"{', '.join(system.get(b).name for b in sorted(lost))} isolated",
+                    "excess": 1.0,
+                },
+            )
             score += 10 + lost_mw / 10
         rows.append({
             "id": id_, "outage": label, "severity": score, "result": "Isolates busbars" if lost else "Limits exceeded" if issues else "Secure", "lost_mw": lost_mw,
@@ -101,17 +157,38 @@ def contingency(ctx: Context, p: ContingencyInput) -> StudyResult:
     rows.sort(key=lambda r: (-r["severity"], -(r["max_loading_percent"] or 0)))
     bad = [r for r in rows if r["result"] != "Secure"]
     checks = Checks()
-    checks.add("base", "The intact network is within limits", not base_issues, "; ".join(x["text"] for x in base_issues) or "No limit exceeded before an outage", bad="warning")
-    checks.add("secure", "Secure for every single outage", not bad, f"{len(bad)} of {len(rows)} break a limit" if bad else f"{len(rows)} outages studied", value=len(bad))
+    checks.add(
+        "base",
+        "The intact network is within limits",
+        not base_issues,
+        "; ".join(x["text"] for x in base_issues) or "No limit exceeded before an outage",
+        bad="warning",
+    )
+    checks.add(
+        "secure",
+        "Secure for every single outage",
+        not bad,
+        f"{len(bad)} of {len(rows)} break a limit" if bad else f"{len(rows)} outages studied",
+        value=len(bad),
+    )
     a = cross_check(base_grid, base)
-    checks.add("independent", "An independent solver confirms the intact network", a.solved and a.voltage_difference_pu < 1e-6, f"Voltage difference {a.voltage_difference_pu:.1e} pu")
+    checks.add(
+        "independent",
+        "An independent solver confirms the intact network",
+        a.solved and a.voltage_difference_pu < 1e-6,
+        f"Voltage difference {a.voltage_difference_pu:.1e} pu",
+    )
     worst = rows[0]
-    text = f"{len(rows)} outages were solved. " + (f"{len(bad)} {'breaks' if len(bad) == 1 else 'break'} a limit. The most severe is {worst['outage']}: {worst['detail'] or worst['result'].lower()}." if bad else f"All stay within limits. The highest loading is {fmt(max(r['max_loading_percent'] for r in rows))} %.")
+    text = f"{len(rows)} outages were solved. " + (
+        f"{len(bad)} {'breaks' if len(bad) == 1 else 'break'} a limit. The most severe is {worst['outage']}: {worst['detail'] or worst['result'].lower()}."
+        if bad
+        else f"All stay within limits. The highest loading is {fmt(max(r['max_loading_percent'] for r in rows))} %."
+    )
     critical = {i for r in bad for i in r.get("issues", [])}
     shown = rows[:25]
     return StudyResult(
         engine=eng, summary=text,
-        kpis=[Kpi(key="outages", label="Outages studied", value=len(rows)), Kpi(key="insecure", label="Outages that break a limit", value=len(bad), tone="critical" if bad else "good"), Kpi(key="worst_loading_percent", label="Highest loading after an outage", value=max((r["max_loading_percent"] or 0 for r in rows)), unit="%")],
+        kpis=[Kpi(key="outages", label="Outages studied", value=len(rows)), Kpi(key="insecure", label="Outages that break a limit", value=len(bad), tone="critical" if bad else "good"), Kpi(key="worst_loading_percent", label="Highest loading after an outage", value=max(r["max_loading_percent"] or 0 for r in rows), unit="%")],
         tables=[Table(key="outages", title="Outages by severity", columns=cols(("outage", "Outage"), ("result", "Result"), ("max_loading_percent", "Highest loading", "%", p.post_fault_rating_percent), ("v_min_pu", "Lowest voltage", "pu"), ("lost_mw", "Demand lost", "MW"), ("detail", "What happens")), rows=rows)],
         charts=[Chart(key="severity", title="Highest loading after each outage", x_label="Outage", x=[r["outage"] for r in shown], y_label="Loading", y_unit="%", traces=[Trace(key="loading", label="Highest loading", values=[r["max_loading_percent"] for r in shown], style="bar")], limits=[{"value": p.post_fault_rating_percent, "label": "Permitted"}])],
         checks=checks.items, assumptions=["Transformer taps stay where they were before the fault", "The external grid replaces lost generation", *op.notes],
@@ -161,7 +238,11 @@ def voltage_stability(ctx: Context, p: VoltageStabilityInput) -> StudyResult:
     grid = build(system, op, tap_control=True)
     first = solve(grid, tap_control=True)
     if not first.converged:
-        return StudyResult(status="not_converged", engine=eng, summary="There is no solution at the present demand, so there is no margin to measure")
+        return StudyResult(
+            status="not_converged",
+            engine=eng,
+            summary="There is no solution at the present demand, so there is no margin to measure",
+        )
     loads = [i for i in grid.load if p.bus is None or system.get(i).bus == p.bus]  # type: ignore[attr-defined]
     p0 = grid.net.load.p_mw.copy()
     q0 = grid.net.load.q_mvar.copy()
@@ -193,17 +274,29 @@ def voltage_stability(ctx: Context, p: VoltageStabilityInput) -> StudyResult:
             flows[float(scale)] = f
     scales = sorted(flows)
     last = flows[lo]
-    weak = min(last.buses, key=lambda b: last.buses[b]["vm_pu"] / max(first.buses[b]["vm_pu"], 0.1) if b in first.buses else 9)
+    weak = min(
+        last.buses, key=lambda b: last.buses[b]["vm_pu"] / max(first.buses[b]["vm_pu"], 0.1) if b in first.buses else 9
+    )
     # The first point where a voltage leaves its limits is usually reached before collapse.
     secure = next((s for s in scales if severity(system, flows[s], 100)[0] > 0), None)
     margin = 100 * (lo - 1)
     watch = sorted(last.buses, key=lambda b: last.buses[b]["vm_pu"])[:4]
     checks = Checks()
-    checks.add("margin", f"Margin of at least {p.margin_percent:g} %", margin >= p.margin_percent, f"{margin:.1f} % more demand before collapse", value=margin)
+    checks.add(
+        "margin",
+        f"Margin of at least {p.margin_percent:g} %",
+        margin >= p.margin_percent,
+        f"{margin:.1f} % more demand before collapse",
+        value=margin,
+    )
     where = system.get(p.bus).name if p.bus else "all busbars"
     text = f"Demand at {where} can rise from {fmt(base)} MW to {fmt(base * lo)} MW, {margin:.0f} % more, before the voltage collapses. {system.get(weak).name} is the weakest busbar, at {last.buses[weak]['vm_pu']:.2f} pu there."
     if secure is not None and secure < lo:
-        text += f" A voltage or loading limit is broken much earlier, at {fmt(base * secure)} MW." if secure > 1 else " A limit is already broken at the present demand."
+        text += (
+            f" A voltage or loading limit is broken much earlier, at {fmt(base * secure)} MW."
+            if secure > 1
+            else " A limit is already broken at the present demand."
+        )
     return StudyResult(
         engine=eng, summary=text,
         kpis=[Kpi(key="margin_percent", label="Margin to collapse", value=margin, unit="%"), Kpi(key="p_max_mw", label="Demand at the last solution", value=base * lo, unit="MW"), Kpi(key="p_secure_mw", label="Demand where a limit is first broken", value=base * secure if secure else None, unit="MW")],
@@ -236,8 +329,10 @@ def hosting_capacity(ctx: Context, p: HostingInput) -> StudyResult:
     base = solve(grid, tap_control=True)
     eng = engine("pandapower", "AC power flow with bisection at each busbar", "pandapower")
     if not base.converged:
-        return StudyResult(status="not_converged", engine=eng, summary="The network has no solution at this operating point")
-    base_score, base_issues = severity(system, base, 100)
+        return StudyResult(
+            status="not_converged", engine=eng, summary="The network has no solution at this operating point"
+        )
+    _, base_issues = severity(system, base, 100)
     known = {x["id"] for x in base_issues}
     targets = [p.bus] if p.bus else list(base.buses)
     sign = 1 if p.kind == "generation" else -1
@@ -248,7 +343,7 @@ def hosting_capacity(ctx: Context, p: HostingInput) -> StudyResult:
         grid.net.sgen.loc[probe, "bus"] = grid.bus[b]
 
         def limiting(mw: float) -> str | None:
-            grid.net.sgen.loc[probe, "p_mw"] = sign * mw  # noqa: B023
+            grid.net.sgen.loc[probe, "p_mw"] = sign * mw
             f = solve(grid)
             if not f.converged:
                 return "No power-flow solution"
@@ -266,10 +361,24 @@ def hosting_capacity(ctx: Context, p: HostingInput) -> StudyResult:
                 hi, why = mid, reason
             else:
                 lo = mid
-        rows.append({"id": b, "name": system.get(b).name, "v_nom_kv": system.get(b, Bus).v_nom_kv, "capacity_mw": lo, "limit": why or f"None up to {p.ceiling_mw:g} MW"})
+        rows.append(
+            {
+                "id": b,
+                "name": system.get(b).name,
+                "v_nom_kv": system.get(b, Bus).v_nom_kv,
+                "capacity_mw": lo,
+                "limit": why or f"None up to {p.ceiling_mw:g} MW",
+            }
+        )
     rows.sort(key=lambda r: -r["capacity_mw"])
     checks = Checks()
-    checks.add("base", "The network is within limits before the connection", not base_issues, "; ".join(x["text"] for x in base_issues) or "No limit exceeded", bad="warning")
+    checks.add(
+        "base",
+        "The network is within limits before the connection",
+        not base_issues,
+        "; ".join(x["text"] for x in base_issues) or "No limit exceeded",
+        bad="warning",
+    )
     best = rows[0]
     return StudyResult(
         engine=eng, summary=f"{best['name']} takes the most new {p.kind}: {fmt(best['capacity_mw'])} MW, limited by {best['limit'][0].lower() + best['limit'][1:]}. The least is {fmt(rows[-1]['capacity_mw'])} MW at {rows[-1]['name']}." if len(rows) > 1 else f"{best['name']} takes {fmt(best['capacity_mw'])} MW of new {p.kind}. The limit is: {best['limit']}.",

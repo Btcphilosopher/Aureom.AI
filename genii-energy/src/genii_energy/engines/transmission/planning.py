@@ -32,10 +32,14 @@ from genii_energy.studies.core import (
 
 
 class ConnectionInput(OperatingInput):
-    kind: Literal["industrial_load", "data_centre", "generation", "wind_farm", "solar_farm", "storage", "electrolyser"] = P("industrial_load", "What is connected")
+    kind: Literal[
+        "industrial_load", "data_centre", "generation", "wind_farm", "solar_farm", "storage", "electrolyser"
+    ] = P("industrial_load", "What is connected")
     p_mw: float = Q(100.0, "MW", "Size", gt=0, le=5000, primary=True)
     bus: str | None = P(None, "Busbar (the strongest at a suitable voltage when empty)")
-    operations: list[ModelOperation] = Field(default_factory=list, title="Other changes to study instead", json_schema_extra={"advanced": True})
+    operations: list[ModelOperation] = Field(
+        default_factory=list, title="Other changes to study instead", json_schema_extra={"advanced": True}
+    )
     n_minus_1: bool = P(True, "Also study single outages")
 
 
@@ -59,7 +63,13 @@ def choose_bus(system: EnergySystem, p_mw: float) -> Bus:
 
 def _operation(system: EnergySystem, p: ConnectionInput, bus: str) -> ModelOperation:
     if p.kind in ("industrial_load", "data_centre"):
-        return make.load(system, bus=bus, p_mw=p.p_mw, sector="industrial" if p.kind == "industrial_load" else "data_centre", name="New industrial demand" if p.kind == "industrial_load" else "New data centre")
+        return make.load(
+            system,
+            bus=bus,
+            p_mw=p.p_mw,
+            sector="industrial" if p.kind == "industrial_load" else "data_centre",
+            name="New industrial demand" if p.kind == "industrial_load" else "New data centre",
+        )
     if p.kind == "generation":
         return make.generator(system, bus=bus, technology="ccgt", p_max_mw=p.p_mw, p_mw=p.p_mw, name="New generation")
     if p.kind == "wind_farm":
@@ -77,7 +87,13 @@ def _state(system: EnergySystem, p: ConnectionInput) -> dict[str, Any]:
     flow = solve(grid, tap_control=True)
     if not flow.converged:
         return {"flow": flow, "converged": False}
-    out: dict[str, Any] = {"flow": flow, "converged": True, "issues": severity(system, flow, 100)[1], "op": op, "insecure": {}}
+    out: dict[str, Any] = {
+        "flow": flow,
+        "converged": True,
+        "issues": severity(system, flow, 100)[1],
+        "op": op,
+        "insecure": {},
+    }
     if p.n_minus_1:
         fixed = build(system, op)
         for id_, tap in flow.taps.items():
@@ -110,31 +126,82 @@ def connection_impact(ctx: Context, p: ConnectionInput) -> StudyResult:
         if "p_mw" not in p.model_fields_set:
             assumptions.append(f"Size not given: {p.p_mw:g} MW")
         op = _operation(system, p, b.id)
-        after_system, label, bus = system.apply([op]), f"{fmt(p.p_mw)} MW of {p.kind.replace('_', ' ')} at {b.name}", b.id
+        after_system, label, bus = (
+            system.apply([op]),
+            f"{fmt(p.p_mw)} MW of {p.kind.replace('_', ' ')} at {b.name}",
+            b.id,
+        )
     before, after = _state(system, p), _state(after_system, p)
     eng = engine("pandapower", "AC power flow before and after, with single outages", "pandapower")
     if not before["converged"]:
-        return StudyResult(status="not_converged", engine=eng, summary="The network has no solution before the change, so the change cannot be judged")
+        return StudyResult(
+            status="not_converged",
+            engine=eng,
+            summary="The network has no solution before the change, so the change cannot be judged",
+        )
     if not after["converged"]:
-        return StudyResult(status="not_converged", engine=eng, summary=f"The network cannot carry {label}: the power flow has no solution. It needs reinforcement first", assumptions=assumptions, data={"bus": bus})
+        return StudyResult(
+            status="not_converged",
+            engine=eng,
+            summary=f"The network cannot carry {label}: the power flow has no solution. It needs reinforcement first",
+            assumptions=assumptions,
+            data={"bus": bus},
+        )
     fb, fa = before["flow"], after["flow"]
     new_issues = [x for x in after["issues"] if x["id"] not in {y["id"] for y in before["issues"]}]
     new_insecure = {i: t for i, t in after["insecure"].items() if i not in before["insecure"]}
     worse = [i for i, t in after["insecure"].items() if i in before["insecure"] and len(t) > len(before["insecure"][i])]
     checks = Checks()
-    checks.add("intact", "No new limit is broken in the intact network", not new_issues, "; ".join(x["text"] for x in new_issues) or "Voltages and loadings stay within limits")
+    checks.add(
+        "intact",
+        "No new limit is broken in the intact network",
+        not new_issues,
+        "; ".join(x["text"] for x in new_issues) or "Voltages and loadings stay within limits",
+    )
     if p.n_minus_1:
-        checks.add("n-1", "No outage becomes insecure because of the change", not new_insecure, "; ".join(f"{system.get(i).name if i in system.components else i}: {', '.join(t[:2])}" for i, t in list(new_insecure.items())[:6]) or f"{len(before['insecure'])} outages were already insecure before" if before["insecure"] else "All single outages stay secure")
+        checks.add(
+            "n-1",
+            "No outage becomes insecure because of the change",
+            not new_insecure,
+            "; ".join(
+                f"{system.get(i).name if i in system.components else i}: {', '.join(t[:2])}"
+                for i, t in list(new_insecure.items())[:6]
+            )
+            or f"{len(before['insecure'])} outages were already insecure before"
+            if before["insecure"]
+            else "All single outages stay secure",
+        )
     for x in after_system.of(ExternalGrid):
         mw = fa.units.get(x.id, {}).get("p_mw", 0.0)
-        checks.limit(f"import.{x.id}", f"{x.name} within its transfer limit", abs(mw), x.import_max_mw if mw >= 0 else x.export_max_mw, "MW")
+        checks.limit(
+            f"import.{x.id}",
+            f"{x.name} within its transfer limit",
+            abs(mw),
+            x.import_max_mw if mw >= 0 else x.export_max_mw,
+            "MW",
+        )
     rows = []
     for i, r in fa.branches.items():
         was = fb.branches.get(i, {}).get("loading_percent")
-        rows.append({"id": i, "name": after_system.get(i).name, "before": was, "after": r["loading_percent"], "change": r["loading_percent"] - was if was is not None else None})
+        rows.append(
+            {
+                "id": i,
+                "name": after_system.get(i).name,
+                "before": was,
+                "after": r["loading_percent"],
+                "change": r["loading_percent"] - was if was is not None else None,
+            }
+        )
     rows.sort(key=lambda r: -abs(r["change"] or 1e3))
-    volts = [{"id": b, "name": after_system.get(b).name, "before": fb.buses.get(b, {}).get("vm_pu"), "after": r["vm_pu"]} for b, r in fa.buses.items()]
-    verdict = "The connection breaks no new limit" if not new_issues and not new_insecure else f"It breaks {len(new_issues)} new limit{'s' if len(new_issues) != 1 else ''} in the intact network and makes {len(new_insecure)} more single outage{'s' if len(new_insecure) != 1 else ''} insecure"
+    volts = [
+        {"id": b, "name": after_system.get(b).name, "before": fb.buses.get(b, {}).get("vm_pu"), "after": r["vm_pu"]}
+        for b, r in fa.buses.items()
+    ]
+    verdict = (
+        "The connection breaks no new limit"
+        if not new_issues and not new_insecure
+        else f"It breaks {len(new_issues)} new limit{'s' if len(new_issues) != 1 else ''} in the intact network and makes {len(new_insecure)} more single outage{'s' if len(new_insecure) != 1 else ''} insecure"
+    )
     top = rows[:20]
     return StudyResult(
         engine=eng, summary=f"With {label}, losses go from {fmt(fb.losses_mw)} to {fmt(fa.losses_mw)} MW and import from {fmt(fb.external_mw)} to {fmt(fa.external_mw)} MW. {verdict}.",
@@ -159,7 +226,13 @@ def transfer_capability(ctx: Context, p: TransferInput) -> StudyResult:
     from genii_energy.engines.grid import reference
 
     system = ctx.model
-    op = operating_point(system, load=p.load_percent / 100, wind=p.wind_percent / 100, solar=p.solar_percent / 100, storage=p.storage_percent / 100)
+    op = operating_point(
+        system,
+        load=p.load_percent / 100,
+        wind=p.wind_percent / 100,
+        solar=p.solar_percent / 100,
+        storage=p.storage_percent / 100,
+    )
     eng = engine("pandapower", "Distribution factors, confirmed by AC power flow", "pandapower")
 
     def bus_of(ref: str | None, producing: bool) -> str:
@@ -176,7 +249,9 @@ def transfer_capability(ctx: Context, p: TransferInput) -> StudyResult:
             c = system.get(i)
             b = getattr(c, "bus", None)
             if b:
-                net[b] = net.get(b, 0) + (mw if (c.kind in ("load", "distribution_network", "electrolyser")) != producing else 0)
+                net[b] = net.get(b, 0) + (
+                    mw if (c.kind in ("load", "distribution_network", "electrolyser")) != producing else 0
+                )
         if not net:
             raise StudyError("Name the two points: the model has no generation or demand to infer them from")
         return max(net, key=lambda b: net[b])
@@ -187,7 +262,9 @@ def transfer_capability(ctx: Context, p: TransferInput) -> StudyResult:
     grid = build(system, op, tap_control=True)
     base = solve(grid, tap_control=True)
     if not base.converged:
-        return StudyResult(status="not_converged", engine=eng, summary="The network has no solution at this operating point")
+        return StudyResult(
+            status="not_converged", engine=eng, summary="The network has no solution at this operating point"
+        )
     ids = list(base.buses)
     index = {b: i for i, b in enumerate(ids)}
     v_kv = np.array([system.get(b, Bus).v_nom_kv for b in ids])
@@ -214,7 +291,15 @@ def transfer_capability(ctx: Context, p: TransferInput) -> StudyResult:
             q = max(abs(r["q_from_mvar"]), abs(r["q_to_mvar"]))
             cap = np.sqrt(max(rating**2 - q**2, 0))
             room = (cap - np.sign(sens[k]) * r["p_from_mw"]) / abs(sens[k])
-            limits.append({"branch": i, "name": system.get(i).name, "outage": system.get(out).name if out else "Intact network", "room_mw": float(room), "sensitivity": float(sens[k])})
+            limits.append(
+                {
+                    "branch": i,
+                    "name": system.get(i).name,
+                    "outage": system.get(out).name if out else "Intact network",
+                    "room_mw": float(room),
+                    "sensitivity": float(sens[k]),
+                }
+            )
     if not limits:
         raise StudyError("No branch carries power between these two points")
     limits.sort(key=lambda r: r["room_mw"])
@@ -225,9 +310,21 @@ def transfer_capability(ctx: Context, p: TransferInput) -> StudyResult:
     checks.add("positive", "There is room for more transfer", room > 0, f"{fmt(room)} MW", value=room)
     if after.converged:
         top = max(r["loading_percent"] for r in after.branches.values())
-        checks.add("ac", "AC power flow at the limit", top < 103, f"Highest loading {top:.0f} % in the intact network at the limit", bad="warning")
+        checks.add(
+            "ac",
+            "AC power flow at the limit",
+            top < 103,
+            f"Highest loading {top:.0f} % in the intact network at the limit",
+            bad="warning",
+        )
     else:
-        checks.add("ac", "AC power flow at the limit", False, "No AC solution there: voltage limits the transfer first", bad="warning")
+        checks.add(
+            "ac",
+            "AC power flow at the limit",
+            False,
+            "No AC solution there: voltage limits the transfer first",
+            bad="warning",
+        )
     a, b = system.get(src).name, system.get(dst).name
     return StudyResult(
         engine=eng, summary=f"{fmt(max(room, 0))} MW more can flow from {a} to {b}. The limit is {first['name']}" + (" in the intact network." if first["outage"] == "Intact network" else " when one of its circuits is out." if first["outage"] == first["name"] else f" when {first['outage']} is out."),
@@ -243,11 +340,13 @@ def _shift(op, system, src: str, dst: str, mw: float):
 
     new = deepcopy(op)
     loads = [i for i in new.p_mw if system.get(i).kind in ("load", "distribution_network") and system.get(i).bus == dst]
-    sources = [i for i in new.p_mw if system.get(i).kind in ("wind_farm", "solar_farm", "storage", "generator") and system.get(i).bus == src]
+    sources = [
+        i
+        for i in new.p_mw
+        if system.get(i).kind in ("wind_farm", "solar_farm", "storage", "generator") and system.get(i).bus == src
+    ]
     if loads:
         new.p_mw[loads[0]] += mw
     if sources:
         new.p_mw[sources[0]] += mw
     return new
-
-

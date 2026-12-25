@@ -182,11 +182,33 @@ class Study:
 REGISTRY: dict[str, Study] = {}
 
 
-def study(id: str, title: str, *, agent: str, input: type[StudyInput] = NoInput, needs_model: bool = False, patterns: tuple[str, ...] = (), long: bool = False, examples: tuple[str, ...] = ()) -> Callable[[Runner], Runner]:
+def study(
+    id: str,
+    title: str,
+    *,
+    agent: str,
+    input: type[StudyInput] = NoInput,
+    needs_model: bool = False,
+    patterns: tuple[str, ...] = (),
+    long: bool = False,
+    examples: tuple[str, ...] = (),
+) -> Callable[[Runner], Runner]:
     def register(fn: Runner) -> Runner:
         if id in REGISTRY:
             raise RuntimeError(f"Study '{id}' is registered twice")
-        REGISTRY[id] = Study(id, id.split(".")[0], agent, title, " ".join((fn.__doc__ or "").split()), input, fn, needs_model, patterns, long, examples)
+        REGISTRY[id] = Study(
+            id,
+            id.split(".")[0],
+            agent,
+            title,
+            " ".join((fn.__doc__ or "").split()),
+            input,
+            fn,
+            needs_model,
+            patterns,
+            long,
+            examples,
+        )
         return fn
 
     return register
@@ -228,7 +250,9 @@ def engine(name: str, method: str, package: str | None = None) -> Engine:
     return Engine(name=name, version=version_of(package) if package else __version__, method=method)
 
 
-def run_study(id_: str, inputs: dict[str, Any] | StudyInput | None = None, system: EnergySystem | None = None) -> StudyResult:
+def run_study(
+    id_: str, inputs: dict[str, Any] | StudyInput | None = None, system: EnergySystem | None = None
+) -> StudyResult:
     """Run a study. Input errors raise StudyError; numerical trouble is a result with a status."""
     s = get_study(id_)
     if isinstance(inputs, StudyInput):
@@ -237,7 +261,9 @@ def run_study(id_: str, inputs: dict[str, Any] | StudyInput | None = None, syste
         try:
             params = s.input.model_validate(inputs or {})
         except ValidationError as e:
-            raise StudyError("; ".join(f"{'.'.join(map(str, x['loc'])) or 'input'}: {x['msg']}" for x in e.errors())) from None
+            raise StudyError(
+                "; ".join(f"{'.'.join(map(str, x['loc'])) or 'input'}: {x['msg']}" for x in e.errors())
+            ) from None
     if s.needs_model and (system is None or not system.components):
         raise StudyError(f"{s.title} needs an energy-system model with components")
     if system is not None and s.needs_model:
@@ -254,7 +280,11 @@ def run_study(id_: str, inputs: dict[str, Any] | StudyInput | None = None, syste
     result.inputs = params.model_dump(mode="json")
     result.synthetic = bool(system and system.synthetic and s.needs_model)
     result.model_digest = system.digest() if system and s.needs_model else None
-    result.software = {"genii-energy": __version__, "python": platform.python_version(), result.engine.name: result.engine.version}
+    result.software = {
+        "genii-energy": __version__,
+        "python": platform.python_version(),
+        result.engine.name: result.engine.version,
+    }
     from genii_energy.studies.validate import validate_result
 
     result.checks.extend(validate_result(result))
@@ -285,12 +315,43 @@ def clean(result: StudyResult) -> StudyResult:
 class Checks:
     items: list[Check] = field(default_factory=list)
 
-    def limit(self, key: str, label: str, value: float, limit: float, unit: str = "", *, warn: float | None = None, detail: str = "") -> None:
+    def limit(
+        self,
+        key: str,
+        label: str,
+        value: float,
+        limit: float,
+        unit: str = "",
+        *,
+        warn: float | None = None,
+        detail: str = "",
+    ) -> None:
         """Pass when value <= limit; warn from `warn` upwards."""
-        state: Literal["pass", "warning", "fail"] = "fail" if value > limit * (1 + 1e-9) else "warning" if warn is not None and value > warn else "pass"
-        self.items.append(Check(key=key, label=label, status=state, value=value, limit=limit, detail=detail or f"{fmt(value)} {unit} against a limit of {fmt(limit)} {unit}".replace("  ", " ").strip()))
+        state: Literal["pass", "warning", "fail"] = (
+            "fail" if value > limit * (1 + 1e-9) else "warning" if warn is not None and value > warn else "pass"
+        )
+        self.items.append(
+            Check(
+                key=key,
+                label=label,
+                status=state,
+                value=value,
+                limit=limit,
+                detail=detail
+                or f"{fmt(value)} {unit} against a limit of {fmt(limit)} {unit}".replace("  ", " ").strip(),
+            )
+        )
 
-    def add(self, key: str, label: str, ok: bool | None, detail: str = "", *, bad: Literal["warning", "fail"] = "fail", value: float | None = None) -> None:
+    def add(
+        self,
+        key: str,
+        label: str,
+        ok: bool | None,
+        detail: str = "",
+        *,
+        bad: Literal["warning", "fail"] = "fail",
+        value: float | None = None,
+    ) -> None:
         state: Any = "info" if ok is None else "pass" if ok else bad
         self.items.append(Check(key=key, label=label, status=state, detail=detail, value=value))
 
@@ -310,7 +371,9 @@ def fmt(value: float | None, digits: int = 3) -> str:
 
 
 def cols(*specs: tuple[Any, ...]) -> list[Column]:
-    return [Column(key=s[0], label=s[1], unit=s[2] if len(s) > 2 else "", limit=s[3] if len(s) > 3 else None) for s in specs]
+    return [
+        Column(key=s[0], label=s[1], unit=s[2] if len(s) > 2 else "", limit=s[3] if len(s) > 3 else None) for s in specs
+    ]
 
 
 def seq(values: Any) -> list[Any]:

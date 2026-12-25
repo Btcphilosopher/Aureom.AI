@@ -43,7 +43,11 @@ LIMITATIONS = [
     "One feeder is modelled in full and stands for all of them; the others load the primary transformer",
     "Low-voltage networks of a secondary substation are one equivalent feeder with demand at the middle and the end",
 ]
-ASSUMPTIONS = ["Secondary transformers give 433 V with no load", "Voltage limits: ±6 % at the feeder, +10/−6 % of 230 V at the customer", "Four-wire low-voltage cable with a full-size neutral"]
+ASSUMPTIONS = [
+    "Secondary transformers give 433 V with no load",
+    "Voltage limits: ±6 % at the feeder, +10/−6 % of 230 V at the customer",
+    "Four-wire low-voltage cable with a full-size neutral",
+]
 WORDS = {
     "feeder": "feeder cable above its rating", "transformer": "secondary transformers above their rating", "lv": "low-voltage cable above its rating", "primary": "primary transformers above their rating",
     "low_voltage": "voltage too low", "high_voltage": "voltage too high", "unbalance": "voltage unbalance above 2 %",
@@ -57,7 +61,9 @@ KEPT = {
 
 class DistributionInput(StudyInput):
     network: str | None = P(None, "Distribution network in the model (the first one when empty)")
-    peak_mw: float = Q(30.0, "MW", "Peak demand of one primary substation, when the model has no network", gt=0, le=200, primary=True)
+    peak_mw: float = Q(
+        30.0, "MW", "Peak demand of one primary substation, when the model has no network", gt=0, le=200, primary=True
+    )
     feeders: int = P(6, "Feeders", ge=1, le=60, hints=("feeders", "feeder"))
     feeder_length_km: float = Q(4.0, "km", "Feeder length", gt=0, le=80, primary=True)
     phase_a_percent: float = Q(36.0, "%", "Demand on phase A", ge=20, le=60, hints=("phase", "imbalance"))
@@ -66,7 +72,9 @@ class DistributionInput(StudyInput):
     pv_mw: float = Q(0.0, "MW", "Embedded solar output", ge=0, hints=("solar", "pv"))
     ev_chargers: int = P(0, "Electric vehicle chargers", ge=0, le=500000, hints=("chargers", "vehicles", "evs"))
     ev_kw: float = Q(7.4, "kW", "Power of a charger", gt=0, le=350, hints=("charger", "charging"), advanced=True)
-    ev_coincidence_percent: float = Q(30.0, "%", "Chargers in use at the same time", gt=0, le=100, hints=("coincidence", "same time"), advanced=True)
+    ev_coincidence_percent: float = Q(
+        30.0, "%", "Chargers in use at the same time", gt=0, le=100, hints=("coincidence", "same time"), advanced=True
+    )
     battery_mw: float = Q(0.0, "MW", "Local battery discharge (negative charges)", hints=("battery",))
 
 
@@ -75,7 +83,9 @@ def spec_for(ctx: Context, p: DistributionInput) -> tuple[FeederSpec, Distributi
     given = p.model_fields_set
     d = None
     if ctx.system is not None:
-        found = [ctx.system.get(p.network, DistributionNetwork)] if p.network else list(ctx.system.of(DistributionNetwork))
+        found = (
+            [ctx.system.get(p.network, DistributionNetwork)] if p.network else list(ctx.system.of(DistributionNetwork))
+        )
         d = found[0] if found and "peak_mw" not in given else None
     if d:
         spec, n = from_component(d), d.primary_substations
@@ -92,13 +102,32 @@ def spec_for(ctx: Context, p: DistributionInput) -> tuple[FeederSpec, Distributi
         spec = replace(spec, phase_split=(a, b, 1 - a - b))
     chargers = p.ev_chargers if "ev_chargers" in given or not d else d.ev_chargers
     pv = p.pv_mw if "pv_mw" in given or not d else 0.0
-    return replace(spec, ev_kw=chargers * p.ev_kw * p.ev_coincidence_percent / 100 / n, pv_kw=1000 * pv / n, battery_kw=1000 * p.battery_mw / n), d, n
+    return (
+        replace(
+            spec,
+            ev_kw=chargers * p.ev_kw * p.ev_coincidence_percent / 100 / n,
+            pv_kw=1000 * pv / n,
+            battery_kw=1000 * p.battery_mw / n,
+        ),
+        d,
+        n,
+    )
 
 
 def limit_checks(j: dict[str, float], checks: Checks) -> None:
     lim = Limits()
-    checks.add("hv_voltage", "Feeder voltage within ±6 %", lim.hv_low <= j["hv_min"] and j["hv_max"] <= lim.hv_high, f"{j['hv_min']:.3f} to {j['hv_max']:.3f} pu")
-    checks.add("lv_voltage", "Customer voltage within +10/−6 % of 230 V", lim.lv_low <= j["lv_min"] and j["lv_max"] <= lim.lv_high, f"{j['lv_min'] * 230.94:.0f} to {j['lv_max'] * 230.94:.0f} V")
+    checks.add(
+        "hv_voltage",
+        "Feeder voltage within ±6 %",
+        lim.hv_low <= j["hv_min"] and j["hv_max"] <= lim.hv_high,
+        f"{j['hv_min']:.3f} to {j['hv_max']:.3f} pu",
+    )
+    checks.add(
+        "lv_voltage",
+        "Customer voltage within +10/−6 % of 230 V",
+        lim.lv_low <= j["lv_min"] and j["lv_max"] <= lim.lv_high,
+        f"{j['lv_min'] * 230.94:.0f} to {j['lv_max'] * 230.94:.0f} V",
+    )
     checks.limit("feeder", "Feeder cable", j["feeder_loading"], 100, "%", warn=85)
     checks.limit("transformers", "Secondary transformers", j["transformer_loading"], 100, "%", warn=90)
     checks.limit("lv", "Low-voltage cable", j["lv_loading"], 100, "%", warn=90)
@@ -126,11 +155,22 @@ def three_phase_flow(ctx: Context, p: DistributionInput) -> StudyResult:
     spec, d, n = spec_for(ctx, p)
     flow = solve(spec, p.load_percent / 100)
     if not flow.converged:
-        return StudyResult(status="not_converged", engine=dss_engine(), summary="The distribution power flow did not converge: the demand is beyond what the network can carry", assumptions=ASSUMPTIONS)
+        return StudyResult(
+            status="not_converged",
+            engine=dss_engine(),
+            summary="The distribution power flow did not converge: the demand is beyond what the network can carry",
+            assumptions=ASSUMPTIONS,
+        )
     j = judge(flow)
     checks = Checks()
     limit_checks(j, checks)
-    checks.add("balance", "Power entering equals demand and losses", abs(flow.imbalance_kw) < 1e-3 * abs(flow.source_kw) + 0.5, f"Difference {flow.imbalance_kw:.2f} kW", value=abs(flow.imbalance_kw))
+    checks.add(
+        "balance",
+        "Power entering equals demand and losses",
+        abs(flow.imbalance_kw) < 1e-3 * abs(flow.source_kw) + 0.5,
+        f"Difference {flow.imbalance_kw:.2f} kW",
+        value=abs(flow.imbalance_kw),
+    )
     found = problems(j)
     share = 100 * flow.losses_kw / max(flow.load_kw, 1e-6)
     v_drop = 100 * (j["hv_max"] - j["hv_min"])
@@ -151,18 +191,103 @@ def three_phase_flow(ctx: Context, p: DistributionInput) -> StudyResult:
 
 
 # Shares of peak by hour: residential-heavy winter day, uncontrolled evening charging, overnight charging, winter and summer sun.
-DAY = np.array([0.50, 0.46, 0.44, 0.43, 0.44, 0.48, 0.58, 0.72, 0.76, 0.74, 0.72, 0.72, 0.73, 0.71, 0.70, 0.74, 0.86, 0.98, 1.00, 0.97, 0.90, 0.80, 0.68, 0.57])
-EV_EVENING = np.array([0.30, 0.16, 0.08, 0.04, 0.03, 0.03, 0.04, 0.06, 0.08, 0.10, 0.12, 0.13, 0.14, 0.15, 0.20, 0.32, 0.55, 0.80, 0.97, 1.00, 0.92, 0.78, 0.60, 0.44])
-SUN = np.array([0, 0, 0, 0, 0.02, 0.08, 0.18, 0.32, 0.48, 0.63, 0.75, 0.83, 0.86, 0.83, 0.75, 0.63, 0.48, 0.32, 0.18, 0.08, 0.02, 0, 0, 0])
+DAY = np.array(
+    [
+        0.50,
+        0.46,
+        0.44,
+        0.43,
+        0.44,
+        0.48,
+        0.58,
+        0.72,
+        0.76,
+        0.74,
+        0.72,
+        0.72,
+        0.73,
+        0.71,
+        0.70,
+        0.74,
+        0.86,
+        0.98,
+        1.00,
+        0.97,
+        0.90,
+        0.80,
+        0.68,
+        0.57,
+    ]
+)
+EV_EVENING = np.array(
+    [
+        0.30,
+        0.16,
+        0.08,
+        0.04,
+        0.03,
+        0.03,
+        0.04,
+        0.06,
+        0.08,
+        0.10,
+        0.12,
+        0.13,
+        0.14,
+        0.15,
+        0.20,
+        0.32,
+        0.55,
+        0.80,
+        0.97,
+        1.00,
+        0.92,
+        0.78,
+        0.60,
+        0.44,
+    ]
+)
+SUN = np.array(
+    [
+        0,
+        0,
+        0,
+        0,
+        0.02,
+        0.08,
+        0.18,
+        0.32,
+        0.48,
+        0.63,
+        0.75,
+        0.83,
+        0.86,
+        0.83,
+        0.75,
+        0.63,
+        0.48,
+        0.32,
+        0.18,
+        0.08,
+        0.02,
+        0,
+        0,
+        0,
+    ]
+)
 
 
 class DailyInput(DistributionInput):
     ev_chargers: int = P(4000, "Electric vehicle chargers", ge=0, le=500000, hints=("chargers", "vehicles", "evs"))
     pv_mw: float = Q(5.0, "MW", "Installed embedded solar", ge=0, hints=("solar", "pv"))
-    charging: Literal["evening", "managed"] = P("evening", "Charging: as people arrive, or managed", hints=("managed", "smart"))
+    charging: Literal["evening", "managed"] = P(
+        "evening", "Charging: as people arrive, or managed", hints=("managed", "smart")
+    )
     battery_mw: float = Q(0.0, "MW", "Local battery power", ge=0, hints=("battery",))
     battery_mwh: float = Q(0.0, "MWh", "Local battery energy", ge=0, primary=True)
-    flexible_percent: float = Q(0.0, "%", "Demand that can move out of the peak", ge=0, le=40, hints=("flexible", "flexibility", "response"))
+    flexible_percent: float = Q(
+        0.0, "%", "Demand that can move out of the peak", ge=0, le=40, hints=("flexible", "flexibility", "response")
+    )
 
 
 def managed_profile(base: np.ndarray, energy: float, cap: float) -> np.ndarray:
@@ -197,7 +322,15 @@ def peak_shave(net: np.ndarray, power: float, energy: float, efficiency: float =
     a_ub[np.arange(n), np.arange(n)] = 1
     a_ub[np.arange(n), n + np.arange(n)] = -1
     a_ub[:, -1] = -1
-    r = linprog(c, A_ub=a_ub, b_ub=-net, A_eq=a_eq, b_eq=b_eq, bounds=[(0, power)] * (2 * n) + [(0, energy)] * n + [(None, None)], method="highs")
+    r = linprog(
+        c,
+        A_ub=a_ub,
+        b_ub=-net,
+        A_eq=a_eq,
+        b_eq=b_eq,
+        bounds=[(0, power)] * (2 * n) + [(0, energy)] * n + [(None, None)],
+        method="highs",
+    )
     if r.status != 0:
         raise StudyError(f"The battery schedule has no solution: {r.message}")
     return r.x[n : 2 * n] - r.x[:n]
@@ -207,7 +340,24 @@ def peak_shave(net: np.ndarray, power: float, energy: float, efficiency: float =
        patterns=(r"(ev|electric vehicle) charging", r"smart charging", r"flexible demand", r"(local|community) battery"), examples=("What do 5000 EV chargers do to the local network?",))  # fmt: skip
 def daily(ctx: Context, p: DailyInput) -> StudyResult:
     """24 three-phase power flows over a day with vehicle charging, solar, a local battery and flexible demand. Managed charging fills the valley; the battery lowers the peak."""
-    spec, d, n = spec_for(ctx, DistributionInput(**{k: getattr(p, k) for k in p.model_fields_set if k in DistributionInput.model_fields and k not in ("ev_chargers", "pv_mw", "battery_mw")}))
+    spec, d, n = spec_for(
+        ctx,
+        DistributionInput(
+            **{
+                k: getattr(p, k)
+                for k in p.model_fields_set
+                if k in DistributionInput.model_fields and k not in ("ev_chargers", "pv_mw", "battery_mw")
+            }
+        ),
+    )
+    if d:  # What the network in the model already has counts unless the inputs say otherwise.
+        known = {
+            "ev_chargers": d.ev_chargers,
+            "pv_mw": d.pv_mw,
+            "battery_mw": d.battery_mw,
+            "battery_mwh": d.battery_mwh,
+        }
+        p = p.model_copy(update={k: v for k, v in known.items() if v and k not in p.model_fields_set})
     peak = spec.peak_kw
     demand = peak * DAY * p.load_percent / 100
     if p.flexible_percent:
@@ -215,24 +365,59 @@ def daily(ctx: Context, p: DailyInput) -> StudyResult:
         demand = demand - moved + managed_profile(demand, float(moved.sum()), 0.25 * peak)
     ev_full = p.ev_chargers * p.ev_kw * p.ev_coincidence_percent / 100 / n
     ev_energy = float((ev_full * EV_EVENING).sum())
-    ev = ev_full * EV_EVENING if p.charging == "evening" else managed_profile(demand, ev_energy, max(ev_full, ev_energy / 12)) if ev_energy else np.zeros(24)
+    ev = (
+        ev_full * EV_EVENING
+        if p.charging == "evening"
+        else managed_profile(demand, ev_energy, max(ev_full, ev_energy / 12))
+        if ev_energy
+        else np.zeros(24)
+    )
     pv = 1000 * p.pv_mw / n * SUN
     battery = peak_shave(demand + ev - pv, 1000 * p.battery_mw / n, 1000 * p.battery_mwh / n)
     rows: list[dict[str, Any]] = []
     for h in range(24):
-        f = solve(replace(spec, ev_kw=float(ev[h]), pv_kw=float(pv[h]), battery_kw=float(battery[h])), float(demand[h] / peak))
+        f = solve(
+            replace(spec, ev_kw=float(ev[h]), pv_kw=float(pv[h]), battery_kw=float(battery[h])), float(demand[h] / peak)
+        )
         if not f.converged:
             rows.append({"hour": h, "converged": False})
             continue
         j = judge(f)
-        rows.append({"hour": h, "converged": True, "net_mw": f.load_kw / 1000, "losses_kw": f.losses_kw, "lv_min_v": j["lv_min"] * 230.94, "lv_max_v": j["lv_max"] * 230.94, "feeder_loading": j["feeder_loading"], "transformer_loading": j["transformer_loading"], "primary_loading": j["primary_loading"], "problems": problems(j)})
+        rows.append(
+            {
+                "hour": h,
+                "converged": True,
+                "net_mw": f.load_kw / 1000,
+                "losses_kw": f.losses_kw,
+                "lv_min_v": j["lv_min"] * 230.94,
+                "lv_max_v": j["lv_max"] * 230.94,
+                "feeder_loading": j["feeder_loading"],
+                "transformer_loading": j["transformer_loading"],
+                "primary_loading": j["primary_loading"],
+                "problems": problems(j),
+            }
+        )
     lost = [r["hour"] for r in rows if not r["converged"]]
     ok = [r for r in rows if r["converged"]]
     checks = Checks()
-    checks.add("solved", "All hours have a solution", not lost, f"No solution in hours {', '.join(map(str, lost))}" if lost else "24 hours solved")
+    checks.add(
+        "solved",
+        "All hours have a solution",
+        not lost,
+        f"No solution in hours {', '.join(map(str, lost))}" if lost else "24 hours solved",
+    )
     bad = {k: [r["hour"] for r in ok if k in r["problems"]] for k in WORDS}
     for k, hours in bad.items():
-        checks.add(k, KEPT[k], not hours, f"Not in {len(hours)} hours, first at {hours[0]:02d}:00" if hours else "In the hours that have a solution" if lost else "All day")
+        checks.add(
+            k,
+            KEPT[k],
+            not hours,
+            f"Not in {len(hours)} hours, first at {hours[0]:02d}:00"
+            if hours
+            else "In the hours that have a solution"
+            if lost
+            else "All day",
+        )
     if not ok:
         return StudyResult(status="not_converged", engine=dss_engine(), summary="No hour of the day has a solution")
     top = max(ok, key=lambda r: r["net_mw"])
@@ -254,7 +439,9 @@ def daily(ctx: Context, p: DailyInput) -> StudyResult:
 
 
 class ReinforcementInput(DistributionInput):
-    growth_percent: float = Q(40.0, "%", "Growth in peak demand", ge=0, le=300, hints=("growth", "increase", "grows", "rises"))
+    growth_percent: float = Q(
+        40.0, "%", "Growth in peak demand", ge=0, le=300, hints=("growth", "increase", "grows", "rises")
+    )
     max_steps: int = P(20, "Most upgrades to try", ge=1, le=60, advanced=True)
 
 
@@ -270,28 +457,69 @@ def upgrades(s: FeederSpec, found: list[str]) -> list[tuple[str, FeederSpec, flo
     if {"feeder", "low_voltage"} & set(found):
         if s.feeder_type in CABLES_11[:-1]:
             t = CABLES_11[CABLES_11.index(s.feeder_type) + 1]
-            out.append((f"Feeders to {cat.LINE_TYPES[t].label}", replace(s, feeder_type=t), s.feeders * s.feeder_km * cat.LINE_TYPES[t].capex_gbp_per_km))
+            out.append(
+                (
+                    f"Feeders to {cat.LINE_TYPES[t].label}",
+                    replace(s, feeder_type=t),
+                    s.feeders * s.feeder_km * cat.LINE_TYPES[t].capex_gbp_per_km,
+                )
+            )
         if s.extra_feeders < 3:
-            out.append(("Second circuit on the feeders" if not s.extra_feeders else "One more circuit on the feeders", replace(s, extra_feeders=s.extra_feeders + 1), s.feeders * s.feeder_km * cat.LINE_TYPES[s.feeder_type].capex_gbp_per_km))
+            out.append(
+                (
+                    "Second circuit on the feeders" if not s.extra_feeders else "One more circuit on the feeders",
+                    replace(s, extra_feeders=s.extra_feeders + 1),
+                    s.feeders * s.feeder_km * cat.LINE_TYPES[s.feeder_type].capex_gbp_per_km,
+                )
+            )
         if s.v_target_pu < 1.045:
-            out.append(("Raise the primary voltage target by 1 %", replace(s, v_target_pu=round(s.v_target_pu + 0.01, 3)), 10_000))
+            out.append(
+                (
+                    "Raise the primary voltage target by 1 %",
+                    replace(s, v_target_pu=round(s.v_target_pu + 0.01, 3)),
+                    10_000,
+                )
+            )
     if {"transformer", "low_voltage"} & set(found) and s.extra_transformers < 6:
-        out.append((f"One more {s.transformer_kva:g} kVA transformer at each secondary substation", replace(s, extra_transformers=s.extra_transformers + 1), n_sub * (tx_cost + 25_000)))
+        out.append(
+            (
+                f"One more {s.transformer_kva:g} kVA transformer at each secondary substation",
+                replace(s, extra_transformers=s.extra_transformers + 1),
+                n_sub * (tx_cost + 25_000),
+            )
+        )
     if {"lv", "low_voltage", "unbalance"} & set(found) and s.lv_type in CABLES_LV[:-1]:
         t = CABLES_LV[CABLES_LV.index(s.lv_type) + 1]
-        out.append((f"Low-voltage cable to {cat.LINE_TYPES[t].label}", replace(s, lv_type=t), n_sub * lv_feeders_per_section(s) * s.lv_m / 1000 * cat.LINE_TYPES[t].capex_gbp_per_km))
+        out.append(
+            (
+                f"Low-voltage cable to {cat.LINE_TYPES[t].label}",
+                replace(s, lv_type=t),
+                n_sub * lv_feeders_per_section(s) * s.lv_m / 1000 * cat.LINE_TYPES[t].capex_gbp_per_km,
+            )
+        )
     if "unbalance" in found:
-        out.append(("Move single-phase customers between phases", replace(s, phase_split=tuple(1 / 3 + (x - 1 / 3) / 2 for x in s.phase_split)), n_sub * 8_000))
+        out.append(
+            (
+                "Move single-phase customers between phases",
+                replace(s, phase_split=tuple(1 / 3 + (x - 1 / 3) / 2 for x in s.phase_split)),
+                n_sub * 8_000,
+            )
+        )
     if "primary" in found:
         out.append(("One more 24 MVA primary transformer", replace(s, primary_mva=s.primary_mva + 24), 1_800_000))
     if "high_voltage" in found:
-        out.append(("Lower the primary voltage target by 1 %", replace(s, v_target_pu=round(s.v_target_pu - 0.01, 3)), 10_000))
+        out.append(
+            ("Lower the primary voltage target by 1 %", replace(s, v_target_pu=round(s.v_target_pu - 0.01, 3)), 10_000)
+        )
     return out
 
 
 def excess(j: dict[str, float]) -> float:
     lim = Limits()
-    over = sum(max(0.0, j[k] / lim.loading - 1) for k in ("feeder_loading", "transformer_loading", "lv_loading", "primary_loading"))
+    over = sum(
+        max(0.0, j[k] / lim.loading - 1)
+        for k in ("feeder_loading", "transformer_loading", "lv_loading", "primary_loading")
+    )
     return over + 8 * (j["low_voltage"] + j["high_voltage"]) + max(0.0, j["unbalance"] / lim.unbalance - 1)
 
 
@@ -299,7 +527,7 @@ def excess(j: dict[str, float]) -> float:
        patterns=(r"distribution .*reinforc", r"reinforc.* (distribution|feeder|local)", r"upgrade.*(feeder|distribution)"), examples=("Plan distribution reinforcement for 40% demand growth",))  # fmt: skip
 def reinforcement(ctx: Context, p: ReinforcementInput) -> StudyResult:
     """Finds upgrades that bring the network within limits after growth. Each step takes the upgrade that removes most violation for its cost, and the network is solved again after each."""
-    spec, d, n = spec_for(ctx, p)
+    spec, _, n = spec_for(ctx, p)
     scale = p.load_percent / 100 * (1 + p.growth_percent / 100)
     # Growth uses the present plant: the number of transformers and feeders is fixed by today's peak.
     flow = solve(spec, scale)
@@ -324,7 +552,19 @@ def reinforcement(ctx: Context, p: ReinforcementInput) -> StudyResult:
         _, label, current, cost, j = best
         found = problems(j)
         total += cost
-        steps.append({"step": len(steps) + 1, "upgrade": label, "cost_m": cost * n / 1e6, "total_m": total * n / 1e6, "feeder_loading": j["feeder_loading"], "transformer_loading": j["transformer_loading"], "primary_loading": j["primary_loading"], "lv_min_v": j["lv_min"] * 230.94, "left": ", ".join(WORDS[x] for x in found) or "None"})
+        steps.append(
+            {
+                "step": len(steps) + 1,
+                "upgrade": label,
+                "cost_m": cost * n / 1e6,
+                "total_m": total * n / 1e6,
+                "feeder_loading": j["feeder_loading"],
+                "transformer_loading": j["transformer_loading"],
+                "primary_loading": j["primary_loading"],
+                "lv_min_v": j["lv_min"] * 230.94,
+                "left": ", ".join(WORDS[x] for x in found) or "None",
+            }
+        )
     checks = Checks()
     if j:
         limit_checks(j, checks)
@@ -335,7 +575,17 @@ def reinforcement(ctx: Context, p: ReinforcementInput) -> StudyResult:
         text = f"For {fmt(peak)} MW after {p.growth_percent:g} % growth, {len(steps)} upgrade{'s' if len(steps) != 1 else ''} at £{fmt(total * n / 1e6)} million bring{'s' if len(steps) == 1 else ''} the network within limits."
     else:
         text = f"The upgrades considered do not bring the network within limits at {fmt(peak)} MW. What remains: {', '.join(WORDS[x] for x in found)}. A new primary substation or feeder route is needed."
-    before = [{"item": lab, "before": start[k] * m if start else None, "after": j[k] * m if j else None, "unit": u} for lab, k, m, u in (("Feeder loading", "feeder_loading", 1, "%"), ("Transformer loading", "transformer_loading", 1, "%"), ("Low-voltage cable loading", "lv_loading", 1, "%"), ("Primary loading", "primary_loading", 1, "%"), ("Lowest customer voltage", "lv_min", 230.94, "V"), ("Voltage unbalance", "unbalance", 1, "%"))]
+    before = [
+        {"item": lab, "before": start[k] * m if start else None, "after": j[k] * m if j else None, "unit": u}
+        for lab, k, m, u in (
+            ("Feeder loading", "feeder_loading", 1, "%"),
+            ("Transformer loading", "transformer_loading", 1, "%"),
+            ("Low-voltage cable loading", "lv_loading", 1, "%"),
+            ("Primary loading", "primary_loading", 1, "%"),
+            ("Lowest customer voltage", "lv_min", 230.94, "V"),
+            ("Voltage unbalance", "unbalance", 1, "%"),
+        )
+    ]
     return StudyResult(
         status="ok", engine=dss_engine("Greedy upgrades, each solved as a three-phase power flow"), summary=text,
         kpis=[Kpi(key="capex_m", label="Reinforcement cost", value=total * n / 1e6, unit="£m"), Kpi(key="steps", label="Upgrades", value=len(steps)), Kpi(key="cost_per_kw", label="Cost of added capacity", value=total * n / max(peak * 1000 - spec.peak_kw * n, 1.0), unit="GBP/kW")],
@@ -345,11 +595,19 @@ def reinforcement(ctx: Context, p: ReinforcementInput) -> StudyResult:
 
 
 class DesignInput(StudyInput):
-    customers: int = P(5000, "Homes", ge=20, le=200000, hints=("homes", "customers", "houses", "households", "dwellings"))
-    admd_kw: float = Q(2.0, "kW", "Peak demand of a home after diversity", gt=0.2, le=15, hints=("home", "each", "admd"))
-    commercial_mw: float = Q(2.0, "MW", "Commercial and industrial peak", ge=0, hints=("commercial", "industrial", "business"), primary=True)
+    customers: int = P(
+        5000, "Homes", ge=20, le=200000, hints=("homes", "customers", "houses", "households", "dwellings")
+    )
+    admd_kw: float = Q(
+        2.0, "kW", "Peak demand of a home after diversity", gt=0.2, le=15, hints=("home", "each", "admd")
+    )
+    commercial_mw: float = Q(
+        2.0, "MW", "Commercial and industrial peak", ge=0, hints=("commercial", "industrial", "business"), primary=True
+    )
     radius_km: float = Q(3.0, "km", "Distance from the primary substation to the edge", gt=0.2, le=40, primary=True)
-    ev_share_percent: float = Q(30.0, "%", "Homes with a vehicle charger", ge=0, le=100, hints=("ev", "vehicle", "charger"))
+    ev_share_percent: float = Q(
+        30.0, "%", "Homes with a vehicle charger", ge=0, le=100, hints=("ev", "vehicle", "charger")
+    )
     heat_pump_share_percent: float = Q(20.0, "%", "Homes with a heat pump", ge=0, le=100, hints=("heat", "pump"))
     margin_percent: float = Q(20.0, "%", "Spare capacity", ge=0, le=100, hints=("spare", "margin"))
 
@@ -364,12 +622,24 @@ def design(ctx: Context, p: DesignInput) -> StudyResult:
     peak = (base + ev_kw + hp_kw) * (1 + p.margin_percent / 100)
     pf = 0.97
     cable = cat.LINE_TYPES["cable_11_300"]
-    per_feeder = math.sqrt(3) * 11 * cable.max_i_ka * 1000 * pf * 0.5  # Half the rating, so that a neighbour can be picked up.
+    per_feeder = (
+        math.sqrt(3) * 11 * cable.max_i_ka * 1000 * pf * 0.5
+    )  # Half the rating, so that a neighbour can be picked up.
     feeders = max(2, math.ceil(peak / per_feeder))
     units = max(2, math.ceil(peak / pf / 24000) + 1)  # One transformer can be out.
     kva = 1000.0 if peak / feeders > 3000 else 500.0
     sections = min(20, max(3, math.ceil(peak / feeders / pf / (0.7 * kva))))
-    s = FeederSpec(peak_kw=peak, power_factor=pf, primary_mva=24.0 * units, feeders=feeders, feeder_km=p.radius_km * 1.3, sections=sections, transformer_kva=kva, lv_type="cable_04_185", lv_m=180)
+    s = FeederSpec(
+        peak_kw=peak,
+        power_factor=pf,
+        primary_mva=24.0 * units,
+        feeders=feeders,
+        feeder_km=p.radius_km * 1.3,
+        sections=sections,
+        transformer_kva=kva,
+        lv_type="cable_04_185",
+        lv_m=180,
+    )
     f = solve(s)
     changes = []
     for _ in range(25):
@@ -388,7 +658,11 @@ def design(ctx: Context, p: DesignInput) -> StudyResult:
         _, _, label, s, f = max(options, key=lambda o: o[0] / max(-o[1], 1))
         changes.append(label)
     if not f.converged:
-        return StudyResult(status="not_converged", engine=dss_engine(), summary="No design of this kind carries the demand over this distance. A higher feeder voltage or more primary substations are needed")
+        return StudyResult(
+            status="not_converged",
+            engine=dss_engine(),
+            summary="No design of this kind carries the demand over this distance. A higher feeder voltage or more primary substations are needed",
+        )
     j = judge(f)
     checks = Checks()
     limit_checks(j, checks)
@@ -405,7 +679,19 @@ def design(ctx: Context, p: DesignInput) -> StudyResult:
     ]  # fmt: skip
     capex = sum(b["cost_m"] for b in bill)
     found = problems(j)
-    spec = {"p_peak_mw": peak / 1000, "primary_mva": s.primary_mva, "feeders": feeders * (1 + s.extra_feeders), "feeder_length_km": s.feeder_km, "substations_per_feeder": s.sections, "feeder_type": s.feeder_type, "transformer_kva": kva, "lv_type": s.lv_type, "lv_length_m": s.lv_m, "customers": p.customers, "power_factor": pf}
+    spec = {
+        "p_peak_mw": peak / 1000,
+        "primary_mva": s.primary_mva,
+        "feeders": feeders * (1 + s.extra_feeders),
+        "feeder_length_km": s.feeder_km,
+        "substations_per_feeder": s.sections,
+        "feeder_type": s.feeder_type,
+        "transformer_kva": kva,
+        "lv_type": s.lv_type,
+        "lv_length_m": s.lv_m,
+        "customers": p.customers,
+        "power_factor": pf,
+    }
     return StudyResult(
         engine=dss_engine("Sizing rules, then three-phase power flow with corrections"),
         summary=f"{p.customers:,} homes and {fmt(p.commercial_mw)} MW of business need {fmt(peak / 1000)} MW at peak. The design has a primary substation with {units} x 24 MVA, {feeders} feeders of {fmt(s.feeder_km)} km and {n_tx} secondary transformers, for about £{fmt(capex)} million. " + ("It keeps all limits." if not found else "It does not keep all limits: " + ", ".join(WORDS[x] for x in found) + "."),
