@@ -1,0 +1,102 @@
+"""What every component injects or takes at one instant, before losses."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from genii_energy import catalogue as cat
+from genii_energy.model.components import (
+    DistributionNetwork,
+    Electrolyser,
+    ExternalGrid,
+    Generator,
+    HvdcLink,
+    Load,
+    SolarFarm,
+    Storage,
+    WindFarm,
+)
+from genii_energy.model.system import EnergySystem
+
+
+def marginal_cost(g: Generator, carbon_price: float = 0.0, fuel_prices: dict[str, float] | None = None) -> float:
+    """Short-run marginal cost in GBP/MWh of electricity."""
+    fuel = cat.FUELS.get(g.fuel, cat.FUELS["none"])
+    price = g.fuel_price_gbp_per_mwh
+    if price is None:
+        price = (fuel_prices or {}).get(g.fuel, fuel.price_gbp_per_mwh)
+    return (price + carbon_price * fuel.emission_t_per_mwh) / g.efficiency + g.variable_opex_gbp_per_mwh
+
+
+@dataclass
+class OperatingPoint:
+    p_mw: dict[str, float] = field(default_factory=dict)
+    """Generation positive for sources, consumption positive for loads, by component."""
+    q_mvar: dict[str, float] = field(default_factory=dict)
+    demand_mw: float = 0.0
+    generation_mw: float = 0.0
+    balance_mw: float = 0.0
+    """Generation minus demand before losses. The external grid covers the difference."""
+    notes: list[str] = field(default_factory=list)
+
+
+def operating_point(system: EnergySystem, *, load: float = 1.0, wind: float = 0.6, solar: float = 0.0, carbon_price: float = 60.0, storage: float = 0.0, overrides: dict[str, float] | None = None, availability: bool = False, use_set_points: bool = True) -> OperatingPoint:
+    """A plausible instant. Set points in the model are used; other dispatchable plant follows the merit order.
+
+    `load`, `wind` and `solar` are shares of peak demand and of installed capacity. `storage` is discharge as a share of
+    its rated power, negative to charge.
+    """
+    fixed = overrides or {}
+    op = OperatingPoint()
+    for ld in system.of(Load):
+        op.p_mw[ld.id] = fixed.get(ld.id, ld.p_mw * load)
+        op.q_mvar[ld.id] = ld.reactive_mvar * (op.p_mw[ld.id] / ld.p_mw if ld.p_mw else 0)
+    for d in system.of(DistributionNetwork):
+        op.p_mw[d.id] = fixed.get(d.id, d.p_peak_mw * load - d.pv_mw * solar)
+        op.q_mvar[d.id] = d.reactive_mvar * load
+    for e in system.of(Electrolyser):
+        op.p_mw[e.id] = fixed.get(e.id, e.p_mw if e.p_mw is not None and use_set_points else e.p_max_mw)
+        op.q_mvar[e.id] = 0.0
+    demand = sum(op.p_mw.values())
+
+    supply = 0.0
+    for w in system.of(WindFarm):
+        p = w.p_mw if w.p_mw is not None and use_set_points else w.p_max_mw * wind
+        op.p_mw[w.id] = fixed.get(w.id, min(p, w.export_limit_mw or p))
+        supply += op.p_mw[w.id]
+    for f in system.of(SolarFarm):
+        p = f.p_mw if f.p_mw is not None and use_set_points else f.p_ac_mw * solar
+        op.p_mw[f.id] = fixed.get(f.id, min(p, f.export_limit_mw or p))
+        supply += op.p_mw[f.id]
+    for s in system.of(Storage):
+        p = s.p_mw if s.p_mw is not None and use_set_points else storage * (s.p_discharge_mw if storage >= 0 else s.p_charge_mw)
+        op.p_mw[s.id] = fixed.get(s.id, p)
+        supply += op.p_mw[s.id]
+    for h in system.of(HvdcLink):
+        op.p_mw[h.id] = fixed.get(h.id, h.p_mw)
+        if h.bus_to is None:
+            supply += op.p_mw[h.id]
+
+    free: list[Generator] = []
+    for g in system.of(Generator):
+        if g.condenser:
+            op.p_mw[g.id] = 0.0
+        elif g.id in fixed or (g.p_mw is not None and use_set_points):
+            op.p_mw[g.id] = fixed.get(g.id, g.p_mw or 0.0)
+            supply += op.p_mw[g.id]
+        else:
+            free.append(g)
+    price = min((x.price_gbp_per_mwh for x in system.of(ExternalGrid)), default=None)
+    for g in sorted(free, key=lambda x: marginal_cost(x, carbon_price)):
+        room = demand - supply
+        top = g.p_max_mw * (g.availability if availability else 1.0)
+        cost = marginal_cost(g, carbon_price)
+        if room <= 0 or room < g.p_min_mw or (price is not None and cost > price and g.fuel != "uranium"):
+            op.p_mw[g.id] = 0.0
+            if room > 0 and price is not None and cost > price:
+                op.notes.append(f"{g.name} is off: its marginal cost of £{cost:.0f}/MWh is above the import price of £{price:.0f}/MWh")
+        else:
+            op.p_mw[g.id] = min(top, room)
+        supply += op.p_mw[g.id]
+    op.demand_mw, op.generation_mw, op.balance_mw = demand, supply, supply - demand
+    return op
