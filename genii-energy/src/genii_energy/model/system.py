@@ -79,16 +79,16 @@ class EnergySystem(Strict):
     def apply(self, operations: Iterable[ModelOperation]) -> EnergySystem:
         """Apply all operations or none, and return the new system."""
         components: dict[str, Any] = dict(self.components)
+        operations = list(operations)
         for number, op in enumerate(operations, 1):
+            before = f"Change {number} of {len(operations)}: " if len(operations) > 1 else ""
             try:
                 _apply_one(components, op)
             except ValidationError as e:
-                problems = [f"{'.'.join(str(x) for x in err['loc']) or op.id}: {err['msg']}" for err in e.errors()]
-                raise ModelError(
-                    f"Operation {number} ({op.op} {op.id or op.kind}): {'; '.join(problems)}", problems
-                ) from None
+                problems = [_in_words(components, op, err) for err in e.errors()]
+                raise ModelError(f"{before}{'; '.join(problems)}", problems) from None
             except ModelError as e:
-                raise ModelError(f"Operation {number} ({op.op} {op.id or op.kind}): {e}", e.problems) from None
+                raise ModelError(f"{before}{e}", e.problems) from None
         missing = [
             f"'{c.id}' refers to '{target}' in {field}, which does not exist"
             for c in components.values()
@@ -108,6 +108,17 @@ class ModelOperation(Strict):
     kind: str | None = Field(None, description="Component kind, for add")
     values: dict[str, Any] = Field(default_factory=dict)
     cascade: bool = Field(False, description="For remove: also remove what is connected to it")
+
+
+def _in_words(components: dict[str, Any], op: ModelOperation, error: Any) -> str:
+    """A refused value, named the way the forms name it."""
+    old = components.get(op.id or "")
+    kind = type(old) if old is not None and op.op == "update" else KINDS.get(op.kind or "")
+    field = str(error["loc"][0]) if error["loc"] else ""
+    info = kind.model_fields.get(field) if kind else None
+    name = (old.name if old is not None and op.op == "update" else op.values.get("name")) or op.id or op.kind
+    says = str(error["msg"]).replace("Input should be", "must be").replace("Field required", "is missing").removeprefix("Value error, ")
+    return f"{name}: {(info.title if info and info.title else field.replace('_', ' ')).lower() + ' ' if field else ''}{says}"
 
 
 def _apply_one(components: dict[str, Any], op: ModelOperation) -> None:

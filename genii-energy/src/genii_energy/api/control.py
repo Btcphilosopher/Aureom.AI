@@ -110,10 +110,14 @@ QUANTITIES = ("demand", "generation", "frequency", "carbon_intensity", "price", 
 
 @router.get("/measured")
 def measured(repo: Reader, mode: Literal["live", "historical"], at: datetime | None = None, hours: int = Query(24, ge=1, le=24 * 14)) -> dict[str, Any]:
-    """Stored measurements up to a moment. In live mode only series whose newest value is recent, each with its age."""
+    """Stored measurements up to a moment.
+
+    `live` holds only series whose newest value is recent, each with its age. `historical` holds everything measured,
+    which includes what was live when it was read.
+    """
     moment = aware(at) or now()
     out = []
-    for s in repo.find(t.Series, t.Series.mode == mode, t.Series.quantity.in_(QUANTITIES), t.Series.synthetic.is_(False), order=t.Series.name, limit=500):
+    for s in repo.find(t.Series, t.Series.mode.in_(("live",) if mode == "live" else ("live", "historical")), t.Series.quantity.in_(QUANTITIES), t.Series.synthetic.is_(False), order=t.Series.name, limit=500):
         points = [m for m in repo.values(s.id, moment - timedelta(hours=hours), moment + timedelta(seconds=1), 5000) if m.value is not None]
         if not points:
             continue
@@ -121,7 +125,7 @@ def measured(repo: Reader, mode: Literal["live", "historical"], at: datetime | N
         if mode == "live" and age > max(90, 3 * (s.interval_minutes or 30)):
             continue
         out.append({
-            "id": s.id, "key": s.key, "name": s.name, "quantity": s.quantity, "unit": s.unit, "region": s.region, "source": s.source, "mode": s.mode, "fetched_at": s.fetched_at,
+            "id": s.id, "key": s.key, "name": s.name, "quantity": s.quantity, "unit": s.unit, "region": s.region, "source": s.source, "mode": mode, "fetched_at": s.fetched_at,
             "value": points[-1].value, "at": points[-1].at, "age_minutes": round(age), "points": [[m.at, m.value] for m in points[:: max(1, len(points) // 300)]],
         })  # fmt: skip
     active = [r.key for r in repo.find(t.ConnectorConfig, t.ConnectorConfig.enabled, t.ConnectorConfig.state == "connected")]

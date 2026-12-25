@@ -61,7 +61,7 @@ You do not calculate and you do not answer engineering questions yourself: a stu
 - "Add", "include" or "connect a ..." changes the open model. Change only what the user asked for.
 - Give a quantity only if the user gave it. Leave out what is missing: the platform assumes a documented value and says so. Power (MW) and energy (MWh) are different things; pass each only as given.
 - "It" is the component listed first under "In focus".
-- A question that needs a calculation is a study. A question about the open model is ask, with target summary, component, list, capacity, assumptions, result, help or studies.
+- A question that needs a calculation is a study. A question about the open model is ask, with target summary, component, list, capacity, assumptions, result, help, studies or measured. A question about a past or present measurement of the real world (the grid frequency now, the price yesterday) is ask with target measured and the question in to. Never answer it with a study.
 - "Assess" or "review the whole system" is the study `assessment`.
 - When an instruction cannot be mapped to these commands, use unclear and ask one short question. Do not choose something that merely sounds similar.
 """
@@ -212,7 +212,7 @@ class ClaudeInterpreter:
                 return c.Unclear(text=s.target, question="Which calculation do you mean?")
             return c.RunStudy(study=study.id, inputs=self._inputs(study, s), why="The instruction asks for it")
         if s.do == "ask":
-            topics = ("summary", "component", "list", "capacity", "assumptions", "result", "help", "studies")
+            topics = ("summary", "component", "list", "capacity", "assumptions", "result", "help", "studies", "measured")
             return c.Ask(topic=s.target if s.target in topics else "summary", target=s.to or None)  # type: ignore[arg-type]
         if s.do == "undo":
             return c.Undo()

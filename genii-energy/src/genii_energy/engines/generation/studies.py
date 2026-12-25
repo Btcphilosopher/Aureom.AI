@@ -380,7 +380,8 @@ def dispatch_data(d: Dispatch, iso: list[str]) -> dict:
         "branch_limit": d.branch_limit,
         "price": d.price,
         "price_bus": d.price_bus,
-        "demand_mw": d.demand,
+        "demand_mw": d.demand - d.moved,
+        "moved_mw": -d.moved,
         "unserved_mw": d.unserved,
     }
 
@@ -508,7 +509,7 @@ def lambda_dispatch(units: list[tuple[float, float, float, float, float]], deman
 
 
 class EconomicInput(StudyInput):
-    demand_mw: float = Q(500.0, "MW", "Demand on the dispatchable plant", gt=0, primary=True)
+    demand_mw: float | None = Q(None, "MW", "Demand on the dispatchable plant (three quarters of its range)", gt=0, primary=True)
     carbon_price: float = Q(60.0, "GBP/tCO2e", "Carbon price", ge=0, primary=True)
     curvature: float = P(0.10, "Rise in incremental cost from minimum to full output", ge=0, le=1, advanced=True)
 
@@ -527,16 +528,17 @@ def economic_dispatch(ctx: Context, p: EconomicInput) -> StudyResult:
         mc = marginal_cost(g, p.carbon_price)
         c = mc * p.curvature / 2 / max(g.p_max_mw - g.p_min_mw, 1e-6)
         curves.append((0.0, mc * (1 - p.curvature / 2) - 2 * c * g.p_min_mw, c, g.p_min_mw, g.p_max_mw))
-    out, lam = lambda_dispatch(curves, p.demand_mw)
     a = np.array(curves)
+    demand = p.demand_mw or float(a[:, 3].sum() + 0.75 * (a[:, 4] - a[:, 3]).sum())
+    out, lam = lambda_dispatch(curves, demand)
     cost = lambda x: float((a[:, 1] * x + a[:, 2] * x**2).sum())  # noqa: E731
-    start = a[:, 3] + (a[:, 4] - a[:, 3]) * (p.demand_mw - a[:, 3].sum()) / max((a[:, 4] - a[:, 3]).sum(), 1e-9)
+    start = a[:, 3] + (a[:, 4] - a[:, 3]) * (demand - a[:, 3].sum()) / max((a[:, 4] - a[:, 3]).sum(), 1e-9)
     check = minimize(
         lambda x: cost(x) / 1000,
         start,
         jac=lambda x: (a[:, 1] + 2 * a[:, 2] * x) / 1000,
         bounds=Bounds(a[:, 3], a[:, 4]),
-        constraints=LinearConstraint(np.ones(len(a)), p.demand_mw, p.demand_mw),
+        constraints=LinearConstraint(np.ones(len(a)), demand, demand),
         method="SLSQP",
         options={"ftol": 1e-12, "maxiter": 500},
     )
@@ -553,7 +555,7 @@ def economic_dispatch(ctx: Context, p: EconomicInput) -> StudyResult:
         for g, x, cu in zip(gens, out, curves, strict=True)
     ]
     checks = Checks()
-    checks.add("balance", "Output equals demand", abs(out.sum() - p.demand_mw) < 1e-4, f"{out.sum():.4f} MW")
+    checks.add("balance", "Output equals demand", abs(out.sum() - demand) < 1e-4, f"{out.sum():.4f} MW")
     checks.add(
         "optimum",
         "A second method finds the same cost",
@@ -561,7 +563,7 @@ def economic_dispatch(ctx: Context, p: EconomicInput) -> StudyResult:
         f"£{check.fun * 1000:,.2f} against £{cost(out):,.2f} an hour",
     )
     return StudyResult(
-        engine=engine("genii-energy", "Lambda iteration on quadratic costs"), summary=f"Supplying {fmt(p.demand_mw)} MW costs {gbp(cost(out))} an hour at an incremental cost of {gbp(lam)}/MWh.",
+        engine=engine("genii-energy", "Lambda iteration on quadratic costs"), summary=f"Supplying {fmt(demand)} MW costs {gbp(cost(out))} an hour at an incremental cost of {gbp(lam)}/MWh.",
         kpis=[Kpi(key="cost_per_hour", label="Cost in the hour", value=cost(out), unit="GBP"), Kpi(key="lambda", label="Incremental cost", value=lam, unit="GBP/MWh")],
         tables=[Table(key="units", title="Units", columns=cols(("name", "Unit"), ("p_mw", "Output", "MW"), ("p_min_mw", "Minimum", "MW"), ("p_max_mw", "Maximum", "MW"), ("incremental", "Incremental cost", "GBP/MWh"), ("cost", "Cost", "GBP/h")), rows=rows)],
         charts=[Chart(key="units", title="Output by unit", x_label="Unit", x=[g.name for g in gens], y_label="Output", y_unit="MW", traces=[Trace(key="p", label="Output", values=out, style="bar")])],

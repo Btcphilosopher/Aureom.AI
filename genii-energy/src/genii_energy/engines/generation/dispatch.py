@@ -531,6 +531,9 @@ def _collect(
         cost["variable"] += np.maximum(p, 0).sum() * cat.STORAGE[s.technology].variable_opex_gbp_per_mwh
     r.link_loss = np.zeros(hours)
     r.moved = sum((f["su"][c].to_numpy() for c in f["su"] if c.startswith("flex:")), np.zeros(hours))
+    for c in f["su"]:
+        if c.startswith("flex:"):
+            r.p[c[5:]] = r.p[c[5:]] - f["su"][c].to_numpy()
     r.unserved = sum((gen[c].to_numpy() for c in gen if c.startswith("unserved:")), np.zeros(hours))
     r.unserved = np.where(r.unserved < 1e-5, 0, r.unserved)
     r.h2_unserved_kg = float(sum((gen[c].sum() for c in gen if c.startswith("h2unserved:")), 0.0))

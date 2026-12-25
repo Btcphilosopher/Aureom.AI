@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import itertools
+import re
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
@@ -76,6 +78,20 @@ def opened(repo: Any, model: t.EnergyModel, number: int | None = None) -> dict[s
     }  # fmt: skip
 
 
+def named(system: EnergySystem, operations: list[ModelOperation]) -> list[ModelOperation]:
+    """New components without an identifier get one from their name."""
+    taken = set(system.components) | {o.id for o in operations if o.id}
+    out = []
+    for o in operations:
+        if o.op == "add" and not (o.id or o.values.get("id")):
+            base = re.sub(r"[^a-z0-9]+", "-", str(o.values.get("name") or o.kind or "part").lower()).strip("-")[:40] or "part"
+            new = next(x for n in itertools.count(1) if (x := base if n == 1 else f"{base}-{n}") not in taken)
+            taken.add(new)
+            o = o.model_copy(update={"id": new})
+        out.append(o)
+    return out
+
+
 @router.get("")
 def models(repo: Reader, archived: bool = False) -> list[dict[str, Any]]:
     out = []
@@ -142,9 +158,10 @@ def versions(model_id: str, repo: Reader) -> list[dict[str, Any]]:
 @router.post("/{model_id}/operations")
 def change(model_id: str, given: Operations, repo: Editor) -> dict[str, Any]:
     """Apply changes to a version. All or none are made, and somebody else's newer version is never overwritten."""
-    system = repo.system(model_id, given.base_version).apply(given.operations)
-    words = given.summary or ", ".join(f"{o.op} {o.id or (o.values or {}).get('name') or o.kind or ''}".strip() for o in given.operations[:5])
-    repo.commit(model_id, given.base_version, system, given.operations, words)
+    before = repo.system(model_id, given.base_version)
+    operations = named(before, given.operations)
+    words = given.summary or ", ".join(f"{o.op} {(o.values or {}).get('name') or o.id or ''}".strip() for o in operations[:5])
+    repo.commit(model_id, given.base_version, before.apply(operations), operations, words)
     return opened(repo, repo.get(t.EnergyModel, model_id))
 
 
@@ -213,6 +230,7 @@ def assets(model_id: str, repo: Reader, kind: str | None = None, search: str = Q
 
 @router.get("/{model_id}/reviews")
 def reviews(model_id: str, repo: Reader) -> list[dict[str, Any]]:
+    repo.get(t.EnergyModel, model_id)
     numbers = {v.id: v.number for v in repo.find(t.ModelVersion, t.ModelVersion.model_id == model_id, limit=5000)}
     return [{**shapes.row(a), "version": numbers[a.version_id]} for a in repo.find(t.Approval, t.Approval.version_id.in_(list(numbers)))] if numbers else []
 

@@ -6,7 +6,7 @@ import logging
 import time
 from collections.abc import Callable
 from contextlib import suppress
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from genii_energy import demo
@@ -22,6 +22,7 @@ from genii_energy.model.system import EnergySystem
 from genii_energy.model.validation import validate
 from genii_energy.nlp import commands as c
 from genii_energy.nlp.compiler import Session
+from genii_energy.nlp.measured import Reading
 from genii_energy.nlp.pipeline import Pipeline, Stage, Turn, follow
 from genii_energy.reports import Part, ReportInput, as_html, as_pdf
 from genii_energy.reports.figures import network_map
@@ -123,12 +124,8 @@ class Runner:
         with self.db.session() as s:
             repo = Repository(s, org)
             run = repo.get(t.StudyRun, run_id)
-            system = repo.system(run.model_id, run.version) if run.model_id else None
-            scenario = repo.get(t.Scenario, run.scenario_id) if run.scenario_id else None
-            if system is not None and scenario is not None and scenario.operations:
-                from genii_energy.model.system import ModelOperation
-
-                system = system.apply(ModelOperation.model_validate(o) for o in scenario.operations)
+            system = repo.system_of(run)
+            if system is not None and run.scenario_id:
                 run.model_digest = system.digest()
         self._calculate(org, run_id, system)
 
@@ -147,6 +144,20 @@ class Runner:
             else:
                 self._interpreter = False
         return self._interpreter or None
+
+    def _readings(self, org: str, quantity: str, at: datetime | None) -> list[Reading]:
+        """Measurements near a time, or the newest ones. Simulated and synthetic series are left out."""
+        with self.db.session() as s:
+            repo, out = Repository(s, org), []
+            for x in repo.find(t.Series, t.Series.quantity == quantity, t.Series.mode.in_(("live", "historical")), t.Series.synthetic.is_(False), order=t.Series.name, limit=100):
+                if at is None:
+                    m = repo.latest(x.id)
+                else:
+                    near = [v for v in repo.values(x.id, at - timedelta(hours=1), at + timedelta(hours=1)) if v.value is not None]
+                    m = min(near, key=lambda v: abs(v.at - at), default=None)
+                if m and m.value is not None:
+                    out.append(Reading(x.name, m.value, x.unit, m.at, x.source))
+            return out
 
     def message(self, org: str, message_id: str) -> None:
         with self.db.session() as s:
@@ -168,6 +179,7 @@ class Runner:
                     session.results.append(repo.result(run_id))
             m.state = "running"
             repo.changed("message", message_id, state="running", conversation=talk.id)
+        session.readings = lambda quantity, at: self._readings(org, quantity, at)
         state: dict[str, Any] = {"model": model_id, "version": version, "runs": []}
 
         def on_stage(stage: Stage) -> None:
@@ -273,7 +285,13 @@ class Runner:
         connector = CONNECTORS[key]
         feed = connector.feed(feed_key)
         with Client(connector, credential, options, self.settings.connector_timeout) as client:
-            got = feed.fetch(client, feed.parameters.model_validate(parameters))
+            try:
+                got = feed.fetch(client, feed.parameters.model_validate(parameters))
+            except ConnectorError as e:
+                if not client.urls:  # The source itself did not answer; a wrong column would not change its state.
+                    with self.db.session() as s:
+                        set_connection(Repository(s, org), key, "failed", str(e))
+                raise
             urls = client.urls
         fetched = now()
         if not any(p.values for p in got.series) and not any(p.features for p in got.places):

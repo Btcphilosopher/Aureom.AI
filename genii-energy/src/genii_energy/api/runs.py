@@ -14,6 +14,7 @@ from genii_energy.agents import AGENTS
 from genii_energy.agents.core import examine, handovers
 from genii_energy.api import shapes
 from genii_energy.api.deps import Reader, Records, Runs, Work, refuse
+from genii_energy.api.models import named
 from genii_energy.db import tables as t
 from genii_energy.db.base import now
 from genii_energy.jobs.runner import store_traces
@@ -106,7 +107,7 @@ def get_run(run_id: str, repo: Reader) -> dict[str, Any]:
     out = shapes.run(r, full=True)
     if r.result:
         result = StudyResult.model_validate(r.result)
-        system = repo.system(r.model_id, r.version) if r.model_id else None
+        system = repo.system_of(r)
         out["verdict_by_validation"] = examine(result, system).model_dump()
         out["next_steps"] = [h.model_dump() for h in handovers(result, system, {r.study})]
     return out
@@ -181,8 +182,8 @@ def add_scenario(given: NewScenario, repo: Runs) -> dict[str, Any]:
     """A named study with its inputs and, if wanted, changes to the model that apply only here."""
     checked(given.study, given.inputs)
     system = repo.system(given.model_id)
-    if given.operations:
-        system.apply(given.operations)
+    given.operations = named(system, given.operations)
+    system.apply(given.operations)
     row = repo.add(t.Scenario(**given.model_dump(mode="json")))
     repo.audit("scenario.create", "scenario", row.id, name=given.name, study=given.study)
     return {**shapes.row(row), "runs": []}

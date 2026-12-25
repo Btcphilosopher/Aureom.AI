@@ -100,8 +100,9 @@ class Ask(Strict):
     """A question about the open model or the last result. The answer comes from the record."""
 
     do: Literal["ask"] = "ask"
-    topic: Literal["summary", "component", "list", "capacity", "assumptions", "result", "help", "studies"] = "summary"
+    topic: Literal["summary", "component", "list", "capacity", "assumptions", "result", "help", "studies", "measured"] = "summary"
     target: str | None = None
+    """The component or kind. For `measured`, the question itself."""
 
 
 class Undo(Strict):

@@ -133,6 +133,14 @@ class Repository:
     def system(self, model_id: str, number: int | None = None) -> EnergySystem:
         return EnergySystem.model_validate(self.version(model_id, number).document)
 
+    def system_of(self, run: t.StudyRun) -> EnergySystem | None:
+        """What a run calculates with: a version of a model, changed by its scenario."""
+        if not run.model_id:
+            return None
+        system = self.system(run.model_id, run.version)
+        scenario = self.get(t.Scenario, run.scenario_id) if run.scenario_id else None
+        return system.apply(ModelOperation.model_validate(o) for o in scenario.operations) if scenario and scenario.operations else system
+
     def commit(self, model_id: str, base: int, system: EnergySystem, operations: list[ModelOperation], summary: str) -> t.ModelVersion:
         """Make the next version, if nobody else has made one since `base`."""
         model = self.get(t.EnergyModel, model_id, lock=True)

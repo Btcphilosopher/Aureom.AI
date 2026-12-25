@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
 from genii_energy import catalogue as cat
@@ -18,6 +19,7 @@ from genii_energy.model.components import (
 )
 from genii_energy.model.system import EnergySystem
 from genii_energy.nlp import commands as c
+from genii_energy.nlp import measured
 from genii_energy.studies.core import count, fmt, load_engines, low
 
 if TYPE_CHECKING:
@@ -103,6 +105,9 @@ def answer(a: c.Ask, k: Compiler) -> str:
         r = k.session.results[-1]
         bad = [x for x in r.checks if x.status in ("fail", "warning")]
         return f"{r.title}: {r.summary} " + (f"{count(len(bad), 'check')} need attention: " + "; ".join(f"{x.label} ({x.detail})" for x in bad[:4]) + "." if bad else "All checks pass.")
+    if a.topic == "measured":
+        text = a.target or ""
+        return measured.answer(text, measured.asked(text.lower()) or next((q for q, p in measured.QUANTITIES.items() if re.search(p, text.lower())), "data"), k.session.readings)
     if not s.components:
         return "No model is open. Describe one, or open the demonstration region, Great Britain, Scotland or the 132 kV network."
     if a.topic == "component" and a.target:

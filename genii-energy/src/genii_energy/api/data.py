@@ -84,7 +84,10 @@ def import_series(
         text = file.file.read().decode("utf-8-sig")
     except UnicodeDecodeError:
         raise refuse(422, "file", "The file is not text in UTF-8") from None
-    rows = read_csv(text, time, value)
+    try:
+        rows = read_csv(text, time, value)
+    except ConnectorError as e:
+        raise refuse(422, "file", str(e)) from None
     points = Points(NAME.sub("-", name.lower()).strip("-") or "series", name, quantity, unit, rows)  # type: ignore[arg-type]
     grade = quality_of(points)
     row = repo.store_series([(at, v, "good" if v is not None else "missing") for at, v in rows], key=f"import.{points.key}"[:160], name=name, quantity=quantity, unit=unit, mode=mode, source=source, fetched_at=now(), details={"kind": "imported", "file": file.filename, "quality": grade})

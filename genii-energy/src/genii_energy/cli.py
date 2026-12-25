@@ -36,7 +36,10 @@ def serve(host: str | None = None, port: int | None = None, workers: Annotated[i
     config = settings()
     web = create_app(config)
     n = 0 if config.inline else config.workers if workers is None else workers
-    started = [subprocess.Popen([sys.executable, "-m", "genii_energy.cli", "worker"]) for _ in range(n)]
+    # Numerical libraries take every core unless told otherwise, and then the workers slow each other down.
+    share = str(max(1, (os.cpu_count() or 1) // max(1, n)))
+    env = {**dict.fromkeys(("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMBA_NUM_THREADS"), share), **os.environ}
+    started = [subprocess.Popen([sys.executable, "-m", "genii_energy.cli", "worker"], env=env) for _ in range(n)]
     typer.echo(f"GENII Energy on http://{host or config.host}:{port or config.port} with {n} worker{'' if n == 1 else 's'}")
     try:
         uvicorn.run(web, host=host or config.host, port=port or config.port, log_level="warning", proxy_headers=False, ws_max_size=65536)

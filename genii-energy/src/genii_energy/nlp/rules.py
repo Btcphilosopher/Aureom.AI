@@ -9,6 +9,7 @@ from genii_energy.nlp import commands as c
 from genii_energy.nlp.compiler import POINTERS, Compiler, Session, Unresolved
 from genii_energy.nlp.lexicon import Mention, mentions, place_in
 from genii_energy.nlp.matching import Match, fill, rank
+from genii_energy.nlp.measured import asked
 from genii_energy.nlp.quantities import Quantity, quantities
 from genii_energy.studies.core import get_study
 from genii_energy.units import convert, dimension
@@ -110,6 +111,8 @@ class RuleInterpreter:
         return None
 
     def question(self, text: str, low: str, k: Compiler, session: Session) -> list[c.Command] | None:
+        if asked(low):
+            return [c.Ask(topic="measured", target=text)]
         if re.search(r"\b(?:what (?:did|have) you assume|which assumptions|(?:list|show) (?:the |all )?assumptions|what is assumed)", low):
             return [c.Ask(topic="assumptions")]
         if re.search(r"(?:which|what|list|show) (?:the )?(?:studies|analyses|calculations) (?:can|do|are)|list (?:the )?studies", low):
@@ -142,6 +145,10 @@ class RuleInterpreter:
         if not k.system.components:
             return None
         found = quantities(text)
+        for q in found:  # "to -50 MW" is a negative value, "10-50 MW" and a list are not.
+            if q.value > 0 and re.search(r"\b(?:to|by|at|of|is|=)\s+(?:[-−]\s?|minus |negative )$", text[: q.start], re.I):
+                q.value = -q.value
+                q.start -= len(re.search(r"(?:[-−]\s?|minus |negative )$", text[: q.start], re.I)[0])  # type: ignore[index]
         if m := re.match(r"(double|halve|triple|quadruple)\s+(.+)", low):
             target, field = self._split(m[2])
             return [c.Change(target=target, field=field, mode="times", amount=c.Amount(value={"double": 2, "halve": 0.5, "triple": 3, "quadruple": 4}[m[1]]))]
@@ -504,7 +511,24 @@ class RuleInterpreter:
         filled = fill(top.study, text, found)
         inputs = self._context(top.study.id, filled.inputs, text, low, k)
         self.unused += [q.text.strip() for q in found if q.unit and not q.used]
-        return [c.RunStudy(study=top.study.id, inputs=inputs, why=f"“{top.span}” asks for it" if top.span else "The words fit this study best")]
+        run = c.RunStudy(study=top.study.id, inputs=inputs, why=f"“{top.span}” asks for it" if top.span else "The words fit this study best")
+        return [*self._modelled(run, low, k), run]
+
+    @staticmethod
+    def _modelled(run: c.RunStudy, low: str, k: Compiler) -> list[c.Command]:
+        """"Model" and "design" also leave a model behind that can be changed, where the study describes a whole system."""
+        if k.system.components or not re.match(rf"(?:{CREATE}|design|build)\b", low):
+            return []
+        if run.study == "system.integrated":
+            region = get_study(run.study).input.model_validate(run.inputs).region  # type: ignore[attr-defined]
+            return [c.NewModel(template=region)] if region in ("scotland", "great_britain") else []
+        if run.study == "hydrogen.operation":
+            p = get_study(run.study).input.model_validate(run.inputs)
+            wind = p.wind_mw if p.wind_mw is not None else 1.6 * p.p_max_mw  # type: ignore[attr-defined]
+            electrolyser = {"pem": "electrolyser_pem", "alkaline": "electrolyser_alkaline", "soec": "electrolyser_soec"}.get(p.technology, "electrolyser")  # type: ignore[attr-defined]
+            farm = [c.Add(asset="offshore_wind" if p.offshore else "onshore_wind", amounts=[c.Amount(value=round(wind, 3), unit="MW")])] if wind and p.supply != "grid" else []  # type: ignore[attr-defined]
+            return [*farm, c.Add(asset=electrolyser, amounts=[c.Amount(value=p.p_max_mw, unit="MW")])]  # type: ignore[attr-defined]
+        return []
 
     def _about_it(self, low: str, k: Compiler) -> list[c.Command] | None:
         """"What does it cost?" and "How much does it yield?" mean the component in focus."""

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Literal
+import os
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
@@ -92,13 +95,15 @@ def fit(method: str, x: np.ndarray, y: np.ndarray, seed: int):
             max_iter=160, learning_rate=0.08, l2_regularization=1.0, random_state=seed
         ),
         "random_forest": lambda: RandomForestRegressor(
-            60, min_samples_leaf=3, max_features=0.4, n_jobs=4, random_state=seed
+            60, min_samples_leaf=3, max_features=0.4, n_jobs=1, random_state=seed
         ),
         "neural_network": lambda: make_pipeline(
             StandardScaler(),
             MLPRegressor(
                 hidden_layer_sizes=(48, 24),
                 alpha=1e-2,
+                batch_size=512,
+                learning_rate_init=4e-3,
                 max_iter=60,
                 tol=2e-4,
                 n_iter_no_change=6,
@@ -108,6 +113,22 @@ def fit(method: str, x: np.ndarray, y: np.ndarray, seed: int):
         ),
     }[method]()
     return model.fit(x, y)
+
+
+def together(work: Callable[[Any], np.ndarray], jobs: list[Any]) -> list[np.ndarray]:
+    """Trainings side by side with one thread each.
+
+    The tables are small, so threads inside one training spend their time waiting for each other. With several workers
+    on a machine that makes a forecast many times slower.
+    """
+    from threadpoolctl import threadpool_limits
+
+    def alone(job: Any) -> np.ndarray:
+        with threadpool_limits(1, user_api="openmp"):
+            return work(job)
+
+    with threadpool_limits(1, user_api="blas"), ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
+        return list(pool.map(alone, jobs))
 
 
 def holt_winters(y: np.ndarray, horizon: int, season: int, a: float = 0.12, g: float = 0.18) -> np.ndarray:
@@ -254,10 +275,10 @@ def forecast(ctx: Context, p: ForecastInput) -> StudyResult:
     if not cuts:
         raise StudyError("The history is too short for a backtest at this horizon")
     weather = {c: noisy(c) for c in cuts}
-    for n in names:
-        for c in cuts:
-            guess = predict(n, known.iloc[:c], weather[c], horizon, per_day, p.seed, train_days)
-            errors[n].append(guess - known.iloc[c : c + horizon].to_numpy())
+    jobs = [(n, c) for n in names for c in cuts]
+    guesses = together(lambda j: predict(j[0], known.iloc[: j[1]], weather[j[1]], horizon, per_day, p.seed, train_days), jobs)
+    for (n, c), guess in zip(jobs, guesses, strict=True):
+        errors[n].append(guess - known.iloc[c : c + horizon].to_numpy())
     actuals = [known.iloc[c : c + horizon].to_numpy() for c in cuts]
     truth = np.concatenate(actuals)
     scores = []
@@ -277,7 +298,8 @@ def forecast(ctx: Context, p: ForecastInput) -> StudyResult:
     chosen = scores[0]["id"] if p.method == "best" else p.method
     mine = next(s for s in scores if s["id"] == chosen)
     naive = next(s for s in scores if s["id"] == "seasonal_naive")
-    centre = predict(chosen, known, noisy(len(known)), horizon, per_day, p.seed, train_days)
+    latest = noisy(len(known))
+    centre = together(lambda n: predict(n, known, latest, horizon, per_day, p.seed, train_days), [chosen])[0]
     # Interval: quantile of the relative error, widening with the square root of the lead time.
     lead = np.sqrt(0.5 + np.arange(horizon) / horizon)
     ratio = np.concatenate(

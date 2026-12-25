@@ -30,6 +30,7 @@ from genii_energy.model.components import (
 from genii_energy.model.system import EnergySystem, ModelError, ModelOperation
 from genii_energy.nlp import commands as c
 from genii_energy.nlp.lexicon import BY_KEY, PLACES, Asset, mentions
+from genii_energy.nlp.measured import Reader
 from genii_energy.studies.core import StudyResult, fmt, get_study, low
 from genii_energy.templates import TEMPLATES, Builder, template
 from genii_energy.units import SPOKEN, UnitError, compatible, convert, dimension
@@ -77,6 +78,8 @@ class Session:
     """Components by the time of their last mention, the newest last."""
     last_study: c.StudyRequest | None = None
     results: list[StudyResult] = field(default_factory=list)
+    readings: Reader | None = None
+    """Looks up stored measurements. Without it there are none."""
 
 
 def suitable_kv(p_mw: float, offshore: bool = False) -> float:
@@ -738,7 +741,9 @@ class Compiler:
         x = self.resolve(k.target, kinds) if kinds else self.resolve(k.target)
         if isinstance(x, Substation) and not k.field:
             x = self.bus_of(x) or x
-        name = self._field(x, k.field, dim, bool(k.amount))
+        # "Double it" and "20 % more" mean the size of the thing.
+        relative = k.amount is not None and not k.field and (k.mode == "times" or unit == "%")
+        name = (self._field(x, None, "power", True) if relative else None) or self._field(x, k.field, dim, bool(k.amount))
         if name is None:
             wanted = f"'{k.field}'" if k.field else f"a value in {unit or 'that unit'}"
             raise Unresolved(f"{x.name} has no field for {wanted}", [f"{f.title}" for f in type(x).model_fields.values() if unit_of(f)][:5])
