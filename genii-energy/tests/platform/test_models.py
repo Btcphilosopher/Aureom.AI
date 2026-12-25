@@ -36,18 +36,14 @@ def test_a_refused_change_changes_nothing(admin, model_id):
     assert admin.get(f"/models/{model_id}").json()["version"] == before
 
 
-@pytest.mark.parametrize("key", ["british_region", "network_132kv", "microgrid", "feeder_11kv", "empty"])
-def test_templates(admin, key):
+def test_templates(admin):
     keys = [x["key"] for x in admin.get("/catalogue").json()["templates"]]
-    if key == "empty":
-        assert len(keys) >= 4
-        assert admin.post("/models", json={"template": "nonsense"}).status_code == 404
-        return
-    if key not in keys:
-        pytest.skip(f"{key} is not a template")
-    r = admin.post("/models", json={"template": key})
-    assert r.status_code == 201 and r.json()["model"]["synthetic"]
-    assert not [f for f in r.json()["validation"] if f["level"] == "error"]
+    assert len(keys) >= 4 and "british_region" in keys
+    for key in keys:
+        r = admin.post("/models", json={"template": key})
+        assert r.status_code == 201 and r.json()["model"]["synthetic"], key
+        assert not [f for f in r.json()["validation"] if f["level"] == "error"], key
+    assert admin.post("/models", json={"template": "nonsense"}).status_code == 404
 
 
 def test_interchange(admin, model_id):

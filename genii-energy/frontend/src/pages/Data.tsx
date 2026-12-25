@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Download, Plug, RefreshCw, Upload } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, client } from '../lib/api'
 import { ago, localTime, num, unit, words } from '../lib/format'
 import { chosen as picked, defaults } from '../lib/schema'
@@ -12,7 +13,9 @@ import { useDesk, useMay } from '../state'
 
 type Tab = 'sources' | 'series' | 'imports' | 'factors' | 'documents'
 export function DataPage() {
-  const [tab, setTab] = useState<Tab>('sources')
+  const [params, setParams] = useSearchParams()
+  const tab = (params.get('tab') as Tab | null) ?? 'sources'
+  const setTab = (t: Tab) => setParams(t === 'sources' ? {} : { tab: t }, { replace: true })
   return (
     <>
       <header className="page-head"><div><h1>Data and Integrations</h1><p>Where numbers come from, how old they are and how good they are</p></div><Tabs label="Data" value={tab} onChange={setTab} options={[{ value: 'sources', label: 'Sources' }, { value: 'series', label: 'Time series' }, { value: 'imports', label: 'Imports' }, { value: 'factors', label: 'Emission factors' }, { value: 'documents', label: 'Documents' }]} /></header>
@@ -141,7 +144,7 @@ function Factors() {
   const q = useQuery({ queryKey: ['factors'], queryFn: () => api<Factor[]>('/emission-factors') })
   const col = (key: string, label: string) => ({ key, label, unit: '', limit: null })
   if (!q.data) return <Loading />
-  return <Panel title="Emission factors" flush><DataTable columns={[col('name', 'Name'), col('scope', 'Scope'), col('value', 'Value'), col('unit', 'Unit'), col('year', 'Year'), col('source', 'Source')]} rows={q.data.map((x) => ({ ...x, unit: unit(x.unit), year: x.year === null ? null : String(x.year) }))} /></Panel>
+  return <Panel title="Emission factors" flush><DataTable columns={[col('name', 'Name'), col('scope', 'Scope'), col('value', 'Value'), col('unit', 'Unit'), col('source', 'Source')]} rows={q.data.map((x) => ({ ...x, name: x.year ? `${x.name}, ${x.year}` : x.name, unit: unit(x.unit) }))} /></Panel>
 }
 
 interface Doc { id: string; name: string; media_type: string; size: number; author: string; created_at: string }

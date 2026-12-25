@@ -25,7 +25,7 @@ export function ControlPage() {
 const Head = ({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) => <header className="page-head"><div><h1>Energy Control Centre</h1><p>Observation only. GENII Energy has no connection to any control system.</p></div><Segments label="Kind of values" value={mode} onChange={setMode} options={MODES} /></header>
 
 function Gauge({ label, value, unit: u, values, i, note, tone, to }: { label: string; value: number | string | null | undefined; unit?: string; values?: (number | null)[]; i?: number; note?: ReactNode; tone?: 'warning' | 'critical'; to?: string }) {
-  const body = <><span className="tile-label">{label}</span><span className="value big">{num(value, 3)}{u && value !== null && value !== undefined && <small>{unit(u)}</small>}</span>{note && <span className="tile-note">{note}</span>}{values && <Spark values={values} cursor={i} label={`${label} over the period`} />}</>
+  const body = <><span className="tile-label">{label}</span><span className="value big">{num(value, u === 'Hz' ? 5 : 3)}{u && value !== null && value !== undefined && <small>{unit(u)}</small>}</span>{note && <span className="tile-note">{note}</span>}{values && <Spark values={values} cursor={i} label={`${label} over the period`} />}</>
   return to ? <Link className={`tile gauge ${tone ?? ''}`} to={to}>{body}</Link> : <div className={`tile gauge ${tone ?? ''}`}>{body}</div>
 }
 
@@ -132,6 +132,15 @@ function curveOf(c: Curve, f: Frames, s: Simulation, all: Record<string, Compone
 
 const NAMES: Record<string, string> = { demand: 'Demand', generation: 'Generation', frequency: 'Frequency', carbon_intensity: 'Carbon intensity', price: 'Prices', interconnector_flow: 'Interconnectors', generation_share: 'Share of generation', imbalance: 'Imbalance', wind_speed: 'Wind', irradiance: 'Sunshine', temperature: 'Temperature' }
 
+/** Series of one unit and the same times share a chart. Others get their own, so that no value is filled in between. */
+function together(quantity: string, rows: Measured['series']): ChartData[] {
+  const sets = Object.groupBy(rows.filter((r) => r.points.length > 1), (r) => `${r.unit} ${r.points.length} ${r.points[0][0]} ${r.points.at(-1)![0]}`)
+  return Object.entries(sets).map(([k, list]) => ({
+    key: `${quantity} ${k}`, title: NAMES[quantity] ?? words(quantity), x_label: 'Time', x_unit: '', x: list![0].points.map((p) => new Date(p[0]).toISOString()), y_label: NAMES[quantity] ?? words(quantity), y_unit: list![0].unit, limits: [], note: '',
+    traces: list!.map((r) => ({ key: r.id, label: r.name, values: r.points.map((p) => p[1]), style: 'line' as const, stack: false })),
+  }))
+}
+
 /** Measurements as they were stored, by source. Results of simulations never appear here. */
 function MeasuredView({ mode }: { mode: 'live' | 'historical' }) {
   const [at, setAt] = useState('')
@@ -147,13 +156,14 @@ function MeasuredView({ mode }: { mode: 'live' | 'historical' }) {
       <ModeLine mode={mode}>{mode === 'live' ? 'Only values that a source published recently. Each shows its age.' : 'Stored measurements of a past period, not the state of the network now.'}</ModeLine>
       {mode === 'historical' && <div className="filters"><label>Period ends<input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></label><label>Length<select value={hours} onChange={(e) => setHours(Number(e.target.value))}>{[6, 24, 72, 168, 336].map((h) => <option key={h} value={h}>{h < 48 ? `${h} hours` : `${h / 24} days`}</option>)}</select></label></div>}
       {q.isLoading ? <Loading what="Reading measurements" /> : list.length === 0 ? (
-        <Empty title={mode === 'live' ? 'No live data' : 'No measurements in this period'} action={<Link className="btn primary" to="/data">Set up a data source</Link>}>{mode === 'live' ? (q.data?.connected.length ? 'The connected sources have not delivered a recent value. Import one of their feeds.' : 'No source is connected. Nothing is shown here until one delivers measurements, and simulated values are never used in their place.') : 'Choose another period, import a feed of a source, or upload measurements as a file.'}</Empty>
+        <Empty title={mode === 'live' ? 'No live data' : 'No measurements in this period'} action={<div className="actions"><Link className="btn primary" to="/data">Set up a data source</Link>{mode !== 'live' && <Link className="btn" to="/data?tab=series">Upload measurements</Link>}</div>}>{mode === 'live' ? (q.data?.connected.length ? 'The connected sources have not delivered a recent value. Import one of their feeds.' : 'No source is connected. Nothing is shown here until one delivers measurements, and simulated values are never used in their place.') : 'Choose another period, import a feed of a source, or upload measurements as a file.'}</Empty>
       ) : (
         <>
           {mode === 'historical' && index.length > 1 && <Clock index={index} frame={frame} />}
           {groups.map(([quantity, rows]) => (
             <Panel key={quantity} title={NAMES[quantity] ?? words(quantity)}>
               <div className="tiles">{rows!.map((x) => { const past = mode === 'historical' && moment ? x.points.filter((p) => new Date(p[0]).toISOString() <= moment).at(-1) : null; const k = past ? x.points.indexOf(past) : x.points.length - 1; return <Gauge key={x.id} label={x.name} value={past ? past[1] : x.value} unit={x.unit} values={x.points.map((p) => p[1])} i={k} note={`${x.source}, ${mode === 'live' ? `${minutes(x.age_minutes)} old` : localTime(past ? past[0] : x.at)}`} /> })}</div>
+              {together(quantity, rows!).map((c) => <Chart key={c.key} data={c} height={210} title={false} cursor={mode === 'historical' && moment ? c.x.findLastIndex((x) => String(x) <= moment) : undefined} />)}
             </Panel>
           ))}
         </>

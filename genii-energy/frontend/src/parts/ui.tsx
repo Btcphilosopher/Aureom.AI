@@ -71,7 +71,7 @@ export function DataTable({ columns, rows, onRow, marked, max = 200 }: { columns
         <thead><tr>{columns.map((c) => <th key={c.key} className={numeric(c) ? 'n' : ''} aria-sort={sort?.key === c.key ? (sort.down ? 'descending' : 'ascending') : undefined}>
           <button type="button" onClick={() => setSort({ key: c.key, down: sort?.key === c.key ? !sort.down : numeric(c) })}>{c.label}{c.unit && <small>{unit(c.unit)}</small>}</button></th>)}</tr></thead>
         <tbody>{seen.map((r, i) => <tr key={i} className={`${onRow ? 'pick' : ''} ${marked && r.id === marked ? 'on' : ''}`} tabIndex={onRow ? 0 : undefined} onClick={onRow && (() => onRow(r))} onKeyDown={onRow && ((e) => e.key === 'Enter' && onRow(r))}>
-          {columns.map((c) => { const v = r[c.key]; const above = c.limit !== null && typeof v === 'number' && v > c.limit; return <td key={c.key} className={`${numeric(c) ? 'n' : ''} ${above ? 'above' : ''}`} title={above ? `Above the limit of ${num(c.limit)}` : undefined}>{above && <CircleAlert size={12} />}{cell(v)}</td> })}</tr>)}</tbody>
+          {columns.map((c) => { const v = r[c.key]; const above = c.limit !== null && typeof v === 'number' && v > c.limit; return <td key={c.key} className={`${numeric(c) ? 'n' : ''} ${above ? 'above' : ''} ${typeof v === 'string' && v.length > 60 ? 'wrap' : ''}`} title={above ? `Above the limit of ${num(c.limit)}` : undefined}>{above && <CircleAlert size={12} />}{cell(v)}</td> })}</tr>)}</tbody>
       </table>
       {rows.length === 0 && <p className="muted pad">No rows</p>}
       {seen.length < rows.length && <Button kind="quiet" onClick={() => setAll(true)}>Show all {rows.length.toLocaleString('en-GB')} rows</Button>}
