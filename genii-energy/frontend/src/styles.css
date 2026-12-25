@@ -289,7 +289,7 @@ input[type=range] { accent-color: var(--cyan) }
 .toast .icon-btn { width: 24px; height: 24px }
 .toast.good { border-left-color: var(--good) } .toast.critical { border-left-color: var(--red) } .toast.warning { border-left-color: var(--amber) }
 .models { display: grid; grid-template-columns: 1fr 1fr; gap: 28px }
-.picks { display: grid; gap: 2px; align-content: start; margin-inline: -10px }
+.picks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; align-content: start; margin-inline: -10px }
 .picks li { display: flex; align-items: center; border-radius: var(--radius) }
 .picks li:hover { background: var(--raised) } .picks li.on { background: var(--raised); box-shadow: inset 2px 0 var(--cyan) }
 .picks li > button:first-child { flex: 1; min-width: 0; padding: 8px 10px; text-align: left; background: none; border: 0 }

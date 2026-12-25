@@ -291,7 +291,8 @@ def frequency_response(ctx: Context, p: FrequencyInput) -> StudyResult:
     if shed:
         text += f"{fmt(shed)} MW of demand is disconnected automatically. "
     if without:
-        text += f"Without the batteries it would fall to {float(without['f'].min()):.2f} Hz."
+        bare = float(without["f"].min())
+        text += f"Without the batteries it would fall to {bare:.2f} Hz." if nadir - bare >= 0.01 else "The batteries hardly change that: so small a deviation calls on little of their power."
     return StudyResult(
         engine=engine("genii-energy", "Swing equation of one equivalent mass, midpoint method at 10 ms"), summary=text,
         kpis=[Kpi(key="nadir_hz", label="Lowest frequency", value=nadir, unit="Hz", tone="critical" if nadir < f0 - 0.8 else "neutral"), Kpi(key="nadir_s", label="Time of the lowest point", value=when, unit="s"), Kpi(key="rocof", label="Rate of change over half a second", value=r["rocof"], unit="Hz/s"), Kpi(key="settled_hz", label="Frequency after a minute", value=settled, unit="Hz"), Kpi(key="inertia_gws", label="Stored energy after the loss", value=energy / 1000, unit="GW s"), Kpi(key="shed_mw", label="Demand disconnected", value=shed, unit="MW")],

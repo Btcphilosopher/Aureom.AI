@@ -1,0 +1,2016 @@
+{
+ "name": "Demonstration region",
+ "description": "Synthetic system. It represents no real network, plant or company. A region of British character with 1,000 MW of peak demand",
+ "frequency_hz": 50.0,
+ "base_mva": 100.0,
+ "synthetic": true,
+ "components": {
+  "northmoor": {
+   "id": "northmoor",
+   "name": "Northmoor substation",
+   "status": "in_service",
+   "location": {
+    "lon": -1.95,
+    "lat": 55.02
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {},
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "substation",
+   "region": "Demonstration region"
+  },
+  "northmoor-275": {
+   "id": "northmoor-275",
+   "name": "Northmoor 275 kV",
+   "status": "in_service",
+   "location": {
+    "lon": -1.95,
+    "lat": 55.040000000000006
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "v_min_pu": "Usual planning limits for this voltage; confirm with the network operator",
+    "v_max_pu": "Usual planning limits for this voltage; confirm with the network operator"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "bus",
+   "substation": "northmoor",
+   "v_nom_kv": 275.0,
+   "v_min_pu": 0.9,
+   "v_max_pu": 1.1,
+   "current": "ac",
+   "switchgear": "",
+   "fault_rating_ka": 40.0
+  },
+  "northmoor-132": {
+   "id": "northmoor-132",
+   "name": "Northmoor 132 kV",
+   "status": "in_service",
+   "location": {
+    "lon": -1.95,
+    "lat": 55.0
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "v_min_pu": "Usual planning limits for this voltage; confirm with the network operator",
+    "v_max_pu": "Usual planning limits for this voltage; confirm with the network operator"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "bus",
+   "substation": "northmoor",
+   "v_nom_kv": 132.0,
+   "v_min_pu": 0.9,
+   "v_max_pu": 1.1,
+   "current": "ac",
+   "switchgear": "",
+   "fault_rating_ka": 31.5
+  },
+  "tr-northmoor": {
+   "id": "tr-northmoor",
+   "name": "Northmoor transformers",
+   "status": "in_service",
+   "location": {
+    "lon": -1.95,
+    "lat": 55.02
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "vk_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "vkr_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "pfe_kw": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "i0_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "tap_min": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "tap_max": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "tap_step_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "vector_group": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "transformer",
+   "bus_hv": "northmoor-275",
+   "bus_lv": "northmoor-132",
+   "sn_mva": 180.0,
+   "vk_percent": 20.0,
+   "vkr_percent": 0.32,
+   "pfe_kw": 63.75,
+   "i0_percent": 0.05,
+   "tap_pos": 0,
+   "tap_min": -12,
+   "tap_max": 12,
+   "tap_step_percent": 1.25,
+   "vector_group": "YNa0d1",
+   "units": 2,
+   "regulates_lv": true,
+   "v_target_pu": 1.01
+  },
+  "eastharbour": {
+   "id": "eastharbour",
+   "name": "Eastharbour substation",
+   "status": "in_service",
+   "location": {
+    "lon": -0.55,
+    "lat": 54.35
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {},
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "substation",
+   "region": "Demonstration region"
+  },
+  "eastharbour-275": {
+   "id": "eastharbour-275",
+   "name": "Eastharbour 275 kV",
+   "status": "in_service",
+   "location": {
+    "lon": -0.55,
+    "lat": 54.370000000000005
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "v_min_pu": "Usual planning limits for this voltage; confirm with the network operator",
+    "v_max_pu": "Usual planning limits for this voltage; confirm with the network operator"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "bus",
+   "substation": "eastharbour",
+   "v_nom_kv": 275.0,
+   "v_min_pu": 0.9,
+   "v_max_pu": 1.1,
+   "current": "ac",
+   "switchgear": "",
+   "fault_rating_ka": 40.0
+  },
+  "eastharbour-132": {
+   "id": "eastharbour-132",
+   "name": "Eastharbour 132 kV",
+   "status": "in_service",
+   "location": {
+    "lon": -0.55,
+    "lat": 54.33
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "v_min_pu": "Usual planning limits for this voltage; confirm with the network operator",
+    "v_max_pu": "Usual planning limits for this voltage; confirm with the network operator"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "bus",
+   "substation": "eastharbour",
+   "v_nom_kv": 132.0,
+   "v_min_pu": 0.9,
+   "v_max_pu": 1.1,
+   "current": "ac",
+   "switchgear": "",
+   "fault_rating_ka": 31.5
+  },
+  "tr-eastharbour": {
+   "id": "tr-eastharbour",
+   "name": "Eastharbour transformers",
+   "status": "in_service",
+   "location": {
+    "lon": -0.55,
+    "lat": 54.35
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "vk_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "vkr_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "pfe_kw": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "i0_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "tap_min": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "tap_max": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "tap_step_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "vector_group": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "transformer",
+   "bus_hv": "eastharbour-275",
+   "bus_lv": "eastharbour-132",
+   "sn_mva": 180.0,
+   "vk_percent": 20.0,
+   "vkr_percent": 0.32,
+   "pfe_kw": 63.75,
+   "i0_percent": 0.05,
+   "tap_pos": 0,
+   "tap_min": -12,
+   "tap_max": 12,
+   "tap_step_percent": 1.25,
+   "vector_group": "YNa0d1",
+   "units": 2,
+   "regulates_lv": true,
+   "v_target_pu": 1.01
+  },
+  "midvale": {
+   "id": "midvale",
+   "name": "Midvale substation",
+   "status": "in_service",
+   "location": {
+    "lon": -1.55,
+    "lat": 53.95
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {},
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "substation",
+   "region": "Demonstration region"
+  },
+  "midvale-275": {
+   "id": "midvale-275",
+   "name": "Midvale 275 kV",
+   "status": "in_service",
+   "location": {
+    "lon": -1.55,
+    "lat": 53.970000000000006
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "v_min_pu": "Usual planning limits for this voltage; confirm with the network operator",
+    "v_max_pu": "Usual planning limits for this voltage; confirm with the network operator"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "bus",
+   "substation": "midvale",
+   "v_nom_kv": 275.0,
+   "v_min_pu": 0.9,
+   "v_max_pu": 1.1,
+   "current": "ac",
+   "switchgear": "",
+   "fault_rating_ka": 40.0
+  },
+  "midvale-132": {
+   "id": "midvale-132",
+   "name": "Midvale 132 kV",
+   "status": "in_service",
+   "location": {
+    "lon": -1.55,
+    "lat": 53.93
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "v_min_pu": "Usual planning limits for this voltage; confirm with the network operator",
+    "v_max_pu": "Usual planning limits for this voltage; confirm with the network operator"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "bus",
+   "substation": "midvale",
+   "v_nom_kv": 132.0,
+   "v_min_pu": 0.9,
+   "v_max_pu": 1.1,
+   "current": "ac",
+   "switchgear": "",
+   "fault_rating_ka": 31.5
+  },
+  "tr-midvale": {
+   "id": "tr-midvale",
+   "name": "Midvale transformers",
+   "status": "in_service",
+   "location": {
+    "lon": -1.55,
+    "lat": 53.95
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "vk_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "vkr_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "pfe_kw": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "i0_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "tap_min": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "tap_max": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "tap_step_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "vector_group": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "transformer",
+   "bus_hv": "midvale-275",
+   "bus_lv": "midvale-132",
+   "sn_mva": 180.0,
+   "vk_percent": 20.0,
+   "vkr_percent": 0.32,
+   "pfe_kw": 63.75,
+   "i0_percent": 0.05,
+   "tap_pos": 0,
+   "tap_min": -12,
+   "tap_max": 12,
+   "tap_step_percent": 1.25,
+   "vector_group": "YNa0d1",
+   "units": 3,
+   "regulates_lv": true,
+   "v_target_pu": 1.01
+  },
+  "southfield": {
+   "id": "southfield",
+   "name": "Southfield substation",
+   "status": "in_service",
+   "location": {
+    "lon": -0.95,
+    "lat": 53.35
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {},
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "substation",
+   "region": "Demonstration region"
+  },
+  "southfield-275": {
+   "id": "southfield-275",
+   "name": "Southfield 275 kV",
+   "status": "in_service",
+   "location": {
+    "lon": -0.95,
+    "lat": 53.370000000000005
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "v_min_pu": "Usual planning limits for this voltage; confirm with the network operator",
+    "v_max_pu": "Usual planning limits for this voltage; confirm with the network operator"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "bus",
+   "substation": "southfield",
+   "v_nom_kv": 275.0,
+   "v_min_pu": 0.9,
+   "v_max_pu": 1.1,
+   "current": "ac",
+   "switchgear": "",
+   "fault_rating_ka": 40.0
+  },
+  "southfield-132": {
+   "id": "southfield-132",
+   "name": "Southfield 132 kV",
+   "status": "in_service",
+   "location": {
+    "lon": -0.95,
+    "lat": 53.33
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "v_min_pu": "Usual planning limits for this voltage; confirm with the network operator",
+    "v_max_pu": "Usual planning limits for this voltage; confirm with the network operator"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "bus",
+   "substation": "southfield",
+   "v_nom_kv": 132.0,
+   "v_min_pu": 0.9,
+   "v_max_pu": 1.1,
+   "current": "ac",
+   "switchgear": "",
+   "fault_rating_ka": 31.5
+  },
+  "tr-southfield": {
+   "id": "tr-southfield",
+   "name": "Southfield transformers",
+   "status": "in_service",
+   "location": {
+    "lon": -0.95,
+    "lat": 53.35
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "vk_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "vkr_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "pfe_kw": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "i0_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "tap_min": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "tap_max": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "tap_step_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "vector_group": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "transformer",
+   "bus_hv": "southfield-275",
+   "bus_lv": "southfield-132",
+   "sn_mva": 180.0,
+   "vk_percent": 20.0,
+   "vkr_percent": 0.32,
+   "pfe_kw": 63.75,
+   "i0_percent": 0.05,
+   "tap_pos": 0,
+   "tap_min": -12,
+   "tap_max": 12,
+   "tap_step_percent": 1.25,
+   "vector_group": "YNa0d1",
+   "units": 3,
+   "regulates_lv": true,
+   "v_target_pu": 1.01
+  },
+  "westbridge": {
+   "id": "westbridge",
+   "name": "Westbridge substation",
+   "status": "in_service",
+   "location": {
+    "lon": -2.45,
+    "lat": 53.75
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {},
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "substation",
+   "region": "Demonstration region"
+  },
+  "westbridge-275": {
+   "id": "westbridge-275",
+   "name": "Westbridge 275 kV",
+   "status": "in_service",
+   "location": {
+    "lon": -2.45,
+    "lat": 53.77
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "v_min_pu": "Usual planning limits for this voltage; confirm with the network operator",
+    "v_max_pu": "Usual planning limits for this voltage; confirm with the network operator"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "bus",
+   "substation": "westbridge",
+   "v_nom_kv": 275.0,
+   "v_min_pu": 0.9,
+   "v_max_pu": 1.1,
+   "current": "ac",
+   "switchgear": "",
+   "fault_rating_ka": 40.0
+  },
+  "westbridge-132": {
+   "id": "westbridge-132",
+   "name": "Westbridge 132 kV",
+   "status": "in_service",
+   "location": {
+    "lon": -2.45,
+    "lat": 53.73
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "v_min_pu": "Usual planning limits for this voltage; confirm with the network operator",
+    "v_max_pu": "Usual planning limits for this voltage; confirm with the network operator"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "bus",
+   "substation": "westbridge",
+   "v_nom_kv": 132.0,
+   "v_min_pu": 0.9,
+   "v_max_pu": 1.1,
+   "current": "ac",
+   "switchgear": "",
+   "fault_rating_ka": 31.5
+  },
+  "tr-westbridge": {
+   "id": "tr-westbridge",
+   "name": "Westbridge transformers",
+   "status": "in_service",
+   "location": {
+    "lon": -2.45,
+    "lat": 53.75
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "vk_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "vkr_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "pfe_kw": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "i0_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "tap_min": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "tap_max": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "tap_step_percent": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data",
+    "vector_group": "275/132 kV, 240 MVA. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "transformer",
+   "bus_hv": "westbridge-275",
+   "bus_lv": "westbridge-132",
+   "sn_mva": 180.0,
+   "vk_percent": 20.0,
+   "vkr_percent": 0.32,
+   "pfe_kw": 63.75,
+   "i0_percent": 0.05,
+   "tap_pos": 0,
+   "tap_min": -12,
+   "tap_max": 12,
+   "tap_step_percent": 1.25,
+   "vector_group": "YNa0d1",
+   "units": 2,
+   "regulates_lv": true,
+   "v_target_pu": 1.01
+  },
+  "l1": {
+   "id": "l1",
+   "name": "Northmoor–Midvale 275 kV",
+   "status": "in_service",
+   "location": null,
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "line_type": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c_nf_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r0_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x0_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c0_nf_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "max_i_ka": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "line",
+   "bus_from": "northmoor-275",
+   "bus_to": "midvale-275",
+   "length_km": 122.0,
+   "construction": "overhead",
+   "line_type": "ohl_275_twin",
+   "r_ohm_per_km": 0.036,
+   "x_ohm_per_km": 0.32,
+   "c_nf_per_km": 11.6,
+   "r0_ohm_per_km": 0.186,
+   "x0_ohm_per_km": 0.96,
+   "c0_nf_per_km": 6.96,
+   "max_i_ka": 1.9,
+   "circuits": 2,
+   "transfer_limit_mw": null
+  },
+  "l2": {
+   "id": "l2",
+   "name": "Northmoor–Eastharbour 275 kV",
+   "status": "in_service",
+   "location": null,
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "line_type": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c_nf_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r0_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x0_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c0_nf_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "max_i_ka": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "line",
+   "bus_from": "northmoor-275",
+   "bus_to": "eastharbour-275",
+   "length_km": 118.0,
+   "construction": "overhead",
+   "line_type": "ohl_275_twin",
+   "r_ohm_per_km": 0.036,
+   "x_ohm_per_km": 0.32,
+   "c_nf_per_km": 11.6,
+   "r0_ohm_per_km": 0.186,
+   "x0_ohm_per_km": 0.96,
+   "c0_nf_per_km": 6.96,
+   "max_i_ka": 1.9,
+   "circuits": 1,
+   "transfer_limit_mw": null
+  },
+  "l3": {
+   "id": "l3",
+   "name": "Eastharbour–Midvale 275 kV",
+   "status": "in_service",
+   "location": null,
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "line_type": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c_nf_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r0_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x0_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c0_nf_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "max_i_ka": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "line",
+   "bus_from": "eastharbour-275",
+   "bus_to": "midvale-275",
+   "length_km": 79.0,
+   "construction": "overhead",
+   "line_type": "ohl_275_twin",
+   "r_ohm_per_km": 0.036,
+   "x_ohm_per_km": 0.32,
+   "c_nf_per_km": 11.6,
+   "r0_ohm_per_km": 0.186,
+   "x0_ohm_per_km": 0.96,
+   "c0_nf_per_km": 6.96,
+   "max_i_ka": 1.9,
+   "circuits": 2,
+   "transfer_limit_mw": null
+  },
+  "l4": {
+   "id": "l4",
+   "name": "Midvale–Southfield 275 kV",
+   "status": "in_service",
+   "location": null,
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "line_type": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c_nf_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r0_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x0_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c0_nf_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "max_i_ka": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "line",
+   "bus_from": "midvale-275",
+   "bus_to": "southfield-275",
+   "length_km": 78.0,
+   "construction": "overhead",
+   "line_type": "ohl_275_twin",
+   "r_ohm_per_km": 0.036,
+   "x_ohm_per_km": 0.32,
+   "c_nf_per_km": 11.6,
+   "r0_ohm_per_km": 0.186,
+   "x0_ohm_per_km": 0.96,
+   "c0_nf_per_km": 6.96,
+   "max_i_ka": 1.9,
+   "circuits": 2,
+   "transfer_limit_mw": null
+  },
+  "l5": {
+   "id": "l5",
+   "name": "Midvale–Westbridge 275 kV",
+   "status": "in_service",
+   "location": null,
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "line_type": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c_nf_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r0_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x0_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c0_nf_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "max_i_ka": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "line",
+   "bus_from": "midvale-275",
+   "bus_to": "westbridge-275",
+   "length_km": 63.0,
+   "construction": "overhead",
+   "line_type": "ohl_275_twin",
+   "r_ohm_per_km": 0.036,
+   "x_ohm_per_km": 0.32,
+   "c_nf_per_km": 11.6,
+   "r0_ohm_per_km": 0.186,
+   "x0_ohm_per_km": 0.96,
+   "c0_nf_per_km": 6.96,
+   "max_i_ka": 1.9,
+   "circuits": 1,
+   "transfer_limit_mw": null
+  },
+  "l6": {
+   "id": "l6",
+   "name": "Southfield–Eastharbour 275 kV",
+   "status": "in_service",
+   "location": null,
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "line_type": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c_nf_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r0_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x0_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c0_nf_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "max_i_ka": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "line",
+   "bus_from": "southfield-275",
+   "bus_to": "eastharbour-275",
+   "length_km": 114.0,
+   "construction": "overhead",
+   "line_type": "ohl_275_twin",
+   "r_ohm_per_km": 0.036,
+   "x_ohm_per_km": 0.32,
+   "c_nf_per_km": 11.6,
+   "r0_ohm_per_km": 0.186,
+   "x0_ohm_per_km": 0.96,
+   "c0_nf_per_km": 6.96,
+   "max_i_ka": 1.9,
+   "circuits": 1,
+   "transfer_limit_mw": null
+  },
+  "l7": {
+   "id": "l7",
+   "name": "Southfield–Westbridge 275 kV",
+   "status": "in_service",
+   "location": null,
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "line_type": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c_nf_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r0_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x0_ohm_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c0_nf_per_km": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data",
+    "max_i_ka": "275 kV overhead, 2 x 400 mm2. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "line",
+   "bus_from": "southfield-275",
+   "bus_to": "westbridge-275",
+   "length_km": 108.0,
+   "construction": "overhead",
+   "line_type": "ohl_275_twin",
+   "r_ohm_per_km": 0.036,
+   "x_ohm_per_km": 0.32,
+   "c_nf_per_km": 11.6,
+   "r0_ohm_per_km": 0.186,
+   "x0_ohm_per_km": 0.96,
+   "c0_nf_per_km": 6.96,
+   "max_i_ka": 1.9,
+   "circuits": 1,
+   "transfer_limit_mw": null
+  },
+  "l8": {
+   "id": "l8",
+   "name": "Midvale–Westbridge 132 kV",
+   "status": "in_service",
+   "location": null,
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "line_type": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r_ohm_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x_ohm_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c_nf_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r0_ohm_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x0_ohm_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c0_nf_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "max_i_ka": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "line",
+   "bus_from": "midvale-132",
+   "bus_to": "westbridge-132",
+   "length_km": 63.0,
+   "construction": "overhead",
+   "line_type": "ohl_132_single",
+   "r_ohm_per_km": 0.178,
+   "x_ohm_per_km": 0.4,
+   "c_nf_per_km": 9.2,
+   "r0_ohm_per_km": 0.32799999999999996,
+   "x0_ohm_per_km": 1.2000000000000002,
+   "c0_nf_per_km": 5.52,
+   "max_i_ka": 0.49,
+   "circuits": 1,
+   "transfer_limit_mw": null
+  },
+  "l9": {
+   "id": "l9",
+   "name": "Midvale–Southfield 132 kV",
+   "status": "in_service",
+   "location": null,
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "line_type": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r_ohm_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x_ohm_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c_nf_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r0_ohm_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x0_ohm_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c0_nf_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "max_i_ka": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "line",
+   "bus_from": "midvale-132",
+   "bus_to": "southfield-132",
+   "length_km": 78.0,
+   "construction": "overhead",
+   "line_type": "ohl_132_single",
+   "r_ohm_per_km": 0.178,
+   "x_ohm_per_km": 0.4,
+   "c_nf_per_km": 9.2,
+   "r0_ohm_per_km": 0.32799999999999996,
+   "x0_ohm_per_km": 1.2000000000000002,
+   "c0_nf_per_km": 5.52,
+   "max_i_ka": 0.49,
+   "circuits": 1,
+   "transfer_limit_mw": null
+  },
+  "l10": {
+   "id": "l10",
+   "name": "Northmoor–Westbridge 132 kV",
+   "status": "in_service",
+   "location": null,
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "line_type": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r_ohm_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x_ohm_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c_nf_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "r0_ohm_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "x0_ohm_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "c0_nf_per_km": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data",
+    "max_i_ka": "132 kV overhead, 1 x 175 mm2. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "line",
+   "bus_from": "northmoor-132",
+   "bus_to": "westbridge-132",
+   "length_km": 146.0,
+   "construction": "overhead",
+   "line_type": "ohl_132_single",
+   "r_ohm_per_km": 0.178,
+   "x_ohm_per_km": 0.4,
+   "c_nf_per_km": 9.2,
+   "r0_ohm_per_km": 0.32799999999999996,
+   "x0_ohm_per_km": 1.2000000000000002,
+   "c0_nf_per_km": 5.52,
+   "max_i_ka": 0.49,
+   "circuits": 1,
+   "transfer_limit_mw": null
+  },
+  "national-grid": {
+   "id": "national-grid",
+   "name": "Connection to the national grid",
+   "status": "in_service",
+   "location": {
+    "lon": -0.8,
+    "lat": 53.22
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {},
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "external_grid",
+   "bus": "southfield-275",
+   "vm_pu": 1.01,
+   "s_sc_max_mva": 15000.0,
+   "s_sc_min_mva": 9000.0,
+   "rx_max": 0.1,
+   "import_max_mw": 450.0,
+   "export_max_mw": 450.0,
+   "price_gbp_per_mwh": 88.0
+  },
+  "osw-skerry": {
+   "id": "osw-skerry",
+   "name": "Skerry Bank offshore wind farm",
+   "status": "in_service",
+   "location": {
+    "lon": 0.55,
+    "lat": 54.62
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "turbines": "120 MW divided by 15 MW turbines",
+    "mean_wind_ms": "Typical site; replace with a measured or modelled wind climate",
+    "weibull_k": "Typical site; replace with a measured or modelled wind climate",
+    "availability": "Illustrative planning assumption, not from a published table; replace with project data",
+    "spacing_d": "Usual spacing",
+    "electrical_loss": "Illustrative planning assumption, not from a published table; replace with project data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "wind_farm",
+   "bus": "eastharbour-275",
+   "offshore": true,
+   "p_max_mw": 120.0,
+   "p_mw": null,
+   "turbine": "offshore_15",
+   "turbines": 8,
+   "spacing_d": 8.0,
+   "mean_wind_ms": 9.8,
+   "weibull_k": 2.2,
+   "availability": 0.95,
+   "electrical_loss": 0.035,
+   "export_limit_mw": null,
+   "power_factor": 1.0
+  },
+  "osw-haven": {
+   "id": "osw-haven",
+   "name": "Haven Reach offshore wind farm",
+   "status": "in_service",
+   "location": {
+    "lon": 0.42,
+    "lat": 54.18
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "turbines": "100 MW divided by 10 MW turbines",
+    "mean_wind_ms": "Typical site; replace with a measured or modelled wind climate",
+    "weibull_k": "Typical site; replace with a measured or modelled wind climate",
+    "availability": "Illustrative planning assumption, not from a published table; replace with project data",
+    "spacing_d": "Usual spacing",
+    "electrical_loss": "Illustrative planning assumption, not from a published table; replace with project data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "wind_farm",
+   "bus": "eastharbour-275",
+   "offshore": true,
+   "p_max_mw": 100.0,
+   "p_mw": null,
+   "turbine": "offshore_10",
+   "turbines": 10,
+   "spacing_d": 8.0,
+   "mean_wind_ms": 9.8,
+   "weibull_k": 2.2,
+   "availability": 0.95,
+   "electrical_loss": 0.035,
+   "export_limit_mw": null,
+   "power_factor": 1.0
+  },
+  "osw-north": {
+   "id": "osw-north",
+   "name": "Coldstream Deep offshore wind farm",
+   "status": "in_service",
+   "location": {
+    "lon": -0.95,
+    "lat": 55.3
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "turbines": "80 MW divided by 10 MW turbines",
+    "mean_wind_ms": "Typical site; replace with a measured or modelled wind climate",
+    "weibull_k": "Typical site; replace with a measured or modelled wind climate",
+    "availability": "Illustrative planning assumption, not from a published table; replace with project data",
+    "spacing_d": "Usual spacing",
+    "electrical_loss": "Illustrative planning assumption, not from a published table; replace with project data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "wind_farm",
+   "bus": "northmoor-275",
+   "offshore": true,
+   "p_max_mw": 80.0,
+   "p_mw": null,
+   "turbine": "offshore_10",
+   "turbines": 8,
+   "spacing_d": 8.0,
+   "mean_wind_ms": 9.8,
+   "weibull_k": 2.2,
+   "availability": 0.95,
+   "electrical_loss": 0.035,
+   "export_limit_mw": null,
+   "power_factor": 1.0
+  },
+  "onw-fell": {
+   "id": "onw-fell",
+   "name": "High Fell wind farm",
+   "status": "in_service",
+   "location": {
+    "lon": -2.35,
+    "lat": 55.12
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "turbine": "Generic turbine for this size of farm",
+    "turbines": "60 MW divided by 5 MW turbines",
+    "mean_wind_ms": "Typical site; replace with a measured or modelled wind climate",
+    "weibull_k": "Typical site; replace with a measured or modelled wind climate",
+    "availability": "Illustrative planning assumption, not from a published table; replace with project data",
+    "spacing_d": "Usual spacing",
+    "electrical_loss": "Illustrative planning assumption, not from a published table; replace with project data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "wind_farm",
+   "bus": "northmoor-132",
+   "offshore": false,
+   "p_max_mw": 60.0,
+   "p_mw": null,
+   "turbine": "onshore_5",
+   "turbines": 12,
+   "spacing_d": 6.0,
+   "mean_wind_ms": 7.6,
+   "weibull_k": 2.0,
+   "availability": 0.97,
+   "electrical_loss": 0.02,
+   "export_limit_mw": null,
+   "power_factor": 1.0
+  },
+  "onw-moor": {
+   "id": "onw-moor",
+   "name": "Long Moor wind farm",
+   "status": "in_service",
+   "location": {
+    "lon": -2.3,
+    "lat": 54.1
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "turbine": "Generic turbine for this size of farm",
+    "turbines": "50 MW divided by 5 MW turbines",
+    "mean_wind_ms": "Typical site; replace with a measured or modelled wind climate",
+    "weibull_k": "Typical site; replace with a measured or modelled wind climate",
+    "availability": "Illustrative planning assumption, not from a published table; replace with project data",
+    "spacing_d": "Usual spacing",
+    "electrical_loss": "Illustrative planning assumption, not from a published table; replace with project data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "wind_farm",
+   "bus": "westbridge-132",
+   "offshore": false,
+   "p_max_mw": 50.0,
+   "p_mw": null,
+   "turbine": "onshore_5",
+   "turbines": 10,
+   "spacing_d": 6.0,
+   "mean_wind_ms": 7.6,
+   "weibull_k": 2.0,
+   "availability": 0.97,
+   "electrical_loss": 0.02,
+   "export_limit_mw": null,
+   "power_factor": 1.0
+  },
+  "onw-ridge": {
+   "id": "onw-ridge",
+   "name": "Ridge Top wind farm",
+   "status": "in_service",
+   "location": {
+    "lon": -1.85,
+    "lat": 54.12
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "turbine": "Generic turbine for this size of farm",
+    "turbines": "40 MW divided by 5 MW turbines",
+    "mean_wind_ms": "Typical site; replace with a measured or modelled wind climate",
+    "weibull_k": "Typical site; replace with a measured or modelled wind climate",
+    "availability": "Illustrative planning assumption, not from a published table; replace with project data",
+    "spacing_d": "Usual spacing",
+    "electrical_loss": "Illustrative planning assumption, not from a published table; replace with project data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "wind_farm",
+   "bus": "midvale-132",
+   "offshore": false,
+   "p_max_mw": 40.0,
+   "p_mw": null,
+   "turbine": "onshore_5",
+   "turbines": 8,
+   "spacing_d": 6.0,
+   "mean_wind_ms": 7.6,
+   "weibull_k": 2.0,
+   "availability": 0.97,
+   "electrical_loss": 0.02,
+   "export_limit_mw": null,
+   "power_factor": 1.0
+  },
+  "pv-south": {
+   "id": "pv-south",
+   "name": "Southfield solar farm",
+   "status": "in_service",
+   "location": {
+    "lon": -0.7,
+    "lat": 53.28
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "p_dc_mw": "DC to AC ratio of 1.25",
+    "tilt_deg": "Near the best fixed tilt for Britain",
+    "azimuth_deg": "Facing south"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "solar_farm",
+   "bus": "southfield-132",
+   "p_ac_mw": 45.0,
+   "p_dc_mw": 56.25,
+   "p_mw": null,
+   "tilt_deg": 30.0,
+   "azimuth_deg": 180.0,
+   "tracking": false,
+   "temperature_coefficient": -0.0035,
+   "inverter_efficiency": 0.97,
+   "system_loss": 0.1,
+   "degradation_per_year": 0.005,
+   "export_limit_mw": null,
+   "power_factor": 1.0
+  },
+  "pv-vale": {
+   "id": "pv-vale",
+   "name": "Midvale solar farm",
+   "status": "in_service",
+   "location": {
+    "lon": -1.35,
+    "lat": 53.82
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "p_dc_mw": "DC to AC ratio of 1.25",
+    "tilt_deg": "Near the best fixed tilt for Britain",
+    "azimuth_deg": "Facing south"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "solar_farm",
+   "bus": "midvale-132",
+   "p_ac_mw": 30.0,
+   "p_dc_mw": 37.5,
+   "p_mw": null,
+   "tilt_deg": 30.0,
+   "azimuth_deg": 180.0,
+   "tracking": false,
+   "temperature_coefficient": -0.0035,
+   "inverter_efficiency": 0.97,
+   "system_loss": 0.1,
+   "degradation_per_year": 0.005,
+   "export_limit_mw": null,
+   "power_factor": 1.0
+  },
+  "pv-west": {
+   "id": "pv-west",
+   "name": "Westbridge solar farm",
+   "status": "in_service",
+   "location": {
+    "lon": -2.6,
+    "lat": 53.62
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "p_dc_mw": "DC to AC ratio of 1.25",
+    "tilt_deg": "Near the best fixed tilt for Britain",
+    "azimuth_deg": "Facing south"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "solar_farm",
+   "bus": "westbridge-132",
+   "p_ac_mw": 25.0,
+   "p_dc_mw": 31.25,
+   "p_mw": null,
+   "tilt_deg": 30.0,
+   "azimuth_deg": 180.0,
+   "tracking": false,
+   "temperature_coefficient": -0.0035,
+   "inverter_efficiency": 0.97,
+   "system_loss": 0.1,
+   "degradation_per_year": 0.005,
+   "export_limit_mw": null,
+   "power_factor": 1.0
+  },
+  "ccgt": {
+   "id": "ccgt",
+   "name": "Southfield combined-cycle station",
+   "status": "in_service",
+   "location": {
+    "lon": -1.12,
+    "lat": 53.24
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "p_min_mw": "Combined-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "efficiency": "Combined-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "ramp_mw_per_h": "Combined-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "min_up_h": "Combined-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "min_down_h": "Combined-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "start_cost_gbp": "Combined-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "start_hours": "Combined-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "availability": "Combined-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "fuel": "Combined-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "variable_opex_gbp_per_mwh": "Combined-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "inertia_h_s": "Combined-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "q_min_mvar": "About 0.95 power factor leading. Representative of the equipment class; replace with manufacturer data",
+    "q_max_mvar": "About 0.9 power factor lagging. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "generator",
+   "bus": "southfield-275",
+   "technology": "ccgt",
+   "p_max_mw": 200.0,
+   "p_min_mw": 90.0,
+   "p_mw": null,
+   "efficiency": 0.58,
+   "ramp_mw_per_h": 120.0,
+   "min_up_h": 4,
+   "min_down_h": 4,
+   "start_cost_gbp": 9000.0,
+   "start_hours": 2.5,
+   "availability": 0.93,
+   "outages": [],
+   "fuel": "natural_gas",
+   "fuel_price_gbp_per_mwh": null,
+   "variable_opex_gbp_per_mwh": 3.0,
+   "vm_pu": 1.01,
+   "voltage_control": true,
+   "condenser": false,
+   "q_min_mvar": -60.0,
+   "q_max_mvar": 100.0,
+   "inertia_h_s": 5.0,
+   "xdss_pu": 0.2,
+   "xd_transient_pu": 0.3,
+   "power_factor": 0.9
+  },
+  "ocgt": {
+   "id": "ocgt",
+   "name": "Westbridge peaking station",
+   "status": "in_service",
+   "location": {
+    "lon": -2.62,
+    "lat": 53.84
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "p_min_mw": "Open-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "efficiency": "Open-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "ramp_mw_per_h": "Open-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "min_up_h": "Open-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "min_down_h": "Open-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "start_cost_gbp": "Open-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "start_hours": "Open-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "availability": "Open-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "fuel": "Open-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "variable_opex_gbp_per_mwh": "Open-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "inertia_h_s": "Open-cycle gas turbine. Illustrative planning assumption, not from a published table; replace with project data",
+    "q_min_mvar": "About 0.95 power factor leading. Representative of the equipment class; replace with manufacturer data",
+    "q_max_mvar": "About 0.9 power factor lagging. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "generator",
+   "bus": "westbridge-132",
+   "technology": "ocgt",
+   "p_max_mw": 100.0,
+   "p_min_mw": 20.0,
+   "p_mw": null,
+   "efficiency": 0.38,
+   "ramp_mw_per_h": 100.0,
+   "min_up_h": 1,
+   "min_down_h": 1,
+   "start_cost_gbp": 2500.0,
+   "start_hours": 0.3,
+   "availability": 0.95,
+   "outages": [],
+   "fuel": "natural_gas",
+   "fuel_price_gbp_per_mwh": null,
+   "variable_opex_gbp_per_mwh": 5.0,
+   "vm_pu": 1.01,
+   "voltage_control": true,
+   "condenser": false,
+   "q_min_mvar": -30.0,
+   "q_max_mvar": 50.0,
+   "inertia_h_s": 4.0,
+   "xdss_pu": 0.2,
+   "xd_transient_pu": 0.3,
+   "power_factor": 0.9
+  },
+  "nuclear": {
+   "id": "nuclear",
+   "name": "Eastharbour nuclear station",
+   "status": "in_service",
+   "location": {
+    "lon": -0.42,
+    "lat": 54.42
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "p_min_mw": "Nuclear fission. Illustrative planning assumption, not from a published table; replace with project data",
+    "efficiency": "Nuclear fission. Illustrative planning assumption, not from a published table; replace with project data",
+    "ramp_mw_per_h": "Nuclear fission. Illustrative planning assumption, not from a published table; replace with project data",
+    "min_up_h": "Nuclear fission. Illustrative planning assumption, not from a published table; replace with project data",
+    "min_down_h": "Nuclear fission. Illustrative planning assumption, not from a published table; replace with project data",
+    "start_cost_gbp": "Nuclear fission. Illustrative planning assumption, not from a published table; replace with project data",
+    "start_hours": "Nuclear fission. Illustrative planning assumption, not from a published table; replace with project data",
+    "availability": "Nuclear fission. Illustrative planning assumption, not from a published table; replace with project data",
+    "fuel": "Nuclear fission. Illustrative planning assumption, not from a published table; replace with project data",
+    "variable_opex_gbp_per_mwh": "Nuclear fission. Illustrative planning assumption, not from a published table; replace with project data",
+    "inertia_h_s": "Nuclear fission. Illustrative planning assumption, not from a published table; replace with project data",
+    "q_min_mvar": "About 0.95 power factor leading. Representative of the equipment class; replace with manufacturer data",
+    "q_max_mvar": "About 0.9 power factor lagging. Representative of the equipment class; replace with manufacturer data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "generator",
+   "bus": "eastharbour-275",
+   "technology": "nuclear",
+   "p_max_mw": 150.0,
+   "p_min_mw": 90.0,
+   "p_mw": null,
+   "efficiency": 0.36,
+   "ramp_mw_per_h": 22.5,
+   "min_up_h": 24,
+   "min_down_h": 24,
+   "start_cost_gbp": 18000.0,
+   "start_hours": 24.0,
+   "availability": 0.9,
+   "outages": [],
+   "fuel": "uranium",
+   "fuel_price_gbp_per_mwh": null,
+   "variable_opex_gbp_per_mwh": 5.0,
+   "vm_pu": 1.01,
+   "voltage_control": true,
+   "condenser": false,
+   "q_min_mvar": -45.0,
+   "q_max_mvar": 75.0,
+   "inertia_h_s": 6.0,
+   "xdss_pu": 0.2,
+   "xd_transient_pu": 0.3,
+   "power_factor": 0.9
+  },
+  "bess-vale": {
+   "id": "bess-vale",
+   "name": "Midvale battery",
+   "status": "in_service",
+   "location": {
+    "lon": -1.62,
+    "lat": 53.88
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "p_charge_mw": "Same as the discharge power",
+    "charge_efficiency": "Lithium-ion. Illustrative planning assumption, not from a published table; replace with project data",
+    "discharge_efficiency": "Lithium-ion. Illustrative planning assumption, not from a published table; replace with project data",
+    "soc_min": "Lithium-ion. Illustrative planning assumption, not from a published table; replace with project data",
+    "soc_max": "Lithium-ion. Illustrative planning assumption, not from a published table; replace with project data",
+    "self_discharge_per_day": "Lithium-ion. Illustrative planning assumption, not from a published table; replace with project data",
+    "auxiliary_mw": "Lithium-ion. Illustrative planning assumption, not from a published table; replace with project data",
+    "soc_initial": "Half full at the start"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "storage",
+   "bus": "midvale-132",
+   "technology": "lithium_ion",
+   "p_discharge_mw": 60.0,
+   "p_charge_mw": 60.0,
+   "e_mwh": 240.0,
+   "p_mw": null,
+   "charge_efficiency": 0.94,
+   "discharge_efficiency": 0.94,
+   "soc_min": 0.05,
+   "soc_max": 0.95,
+   "soc_initial": 0.5,
+   "self_discharge_per_day": 0.001,
+   "auxiliary_mw": 0.3,
+   "grid_forming": true,
+   "power_factor": 0.95
+  },
+  "bess-harbour": {
+   "id": "bess-harbour",
+   "name": "Eastharbour battery",
+   "status": "in_service",
+   "location": {
+    "lon": -0.62,
+    "lat": 54.28
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "p_charge_mw": "Same as the discharge power",
+    "charge_efficiency": "Lithium-ion. Illustrative planning assumption, not from a published table; replace with project data",
+    "discharge_efficiency": "Lithium-ion. Illustrative planning assumption, not from a published table; replace with project data",
+    "soc_min": "Lithium-ion. Illustrative planning assumption, not from a published table; replace with project data",
+    "soc_max": "Lithium-ion. Illustrative planning assumption, not from a published table; replace with project data",
+    "self_discharge_per_day": "Lithium-ion. Illustrative planning assumption, not from a published table; replace with project data",
+    "auxiliary_mw": "Lithium-ion. Illustrative planning assumption, not from a published table; replace with project data",
+    "soc_initial": "Half full at the start"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "storage",
+   "bus": "eastharbour-132",
+   "technology": "lithium_ion",
+   "p_discharge_mw": 40.0,
+   "p_charge_mw": 40.0,
+   "e_mwh": 160.0,
+   "p_mw": null,
+   "charge_efficiency": 0.94,
+   "discharge_efficiency": 0.94,
+   "soc_min": 0.05,
+   "soc_max": 0.95,
+   "soc_initial": 0.5,
+   "self_discharge_per_day": 0.001,
+   "auxiliary_mw": 0.2,
+   "grid_forming": false,
+   "power_factor": 0.95
+  },
+  "pumped": {
+   "id": "pumped",
+   "name": "Glen Water pumped storage",
+   "status": "in_service",
+   "location": {
+    "lon": -2.15,
+    "lat": 55.22
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "p_charge_mw": "Same as the discharge power",
+    "charge_efficiency": "Pumped hydro. Illustrative planning assumption, not from a published table; replace with project data",
+    "discharge_efficiency": "Pumped hydro. Illustrative planning assumption, not from a published table; replace with project data",
+    "soc_min": "Pumped hydro. Illustrative planning assumption, not from a published table; replace with project data",
+    "soc_max": "Pumped hydro. Illustrative planning assumption, not from a published table; replace with project data",
+    "self_discharge_per_day": "Pumped hydro. Illustrative planning assumption, not from a published table; replace with project data",
+    "auxiliary_mw": "Pumped hydro. Illustrative planning assumption, not from a published table; replace with project data",
+    "soc_initial": "Half full at the start"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "storage",
+   "bus": "northmoor-132",
+   "technology": "pumped_hydro",
+   "p_discharge_mw": 90.0,
+   "p_charge_mw": 90.0,
+   "e_mwh": 720.0,
+   "p_mw": null,
+   "charge_efficiency": 0.88,
+   "discharge_efficiency": 0.89,
+   "soc_min": 0.05,
+   "soc_max": 1.0,
+   "soc_initial": 0.5,
+   "self_discharge_per_day": 0.0,
+   "auxiliary_mw": 0.18,
+   "grid_forming": false,
+   "power_factor": 0.95
+  },
+  "h2-harbour": {
+   "id": "h2-harbour",
+   "name": "Eastharbour hydrogen works",
+   "status": "in_service",
+   "location": {
+    "lon": -0.48,
+    "lat": 54.27
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {},
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "hydrogen_node",
+   "demand_kg_per_h": 0.0,
+   "p_min_bar": 30.0,
+   "p_max_bar": 80.0,
+   "use": "Production"
+  },
+  "h2-steel": {
+   "id": "h2-steel",
+   "name": "Midvale steelworks hydrogen intake",
+   "status": "in_service",
+   "location": {
+    "lon": -1.42,
+    "lat": 54.02
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {},
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "hydrogen_node",
+   "demand_kg_per_h": 360.0,
+   "p_min_bar": 20.0,
+   "p_max_bar": 80.0,
+   "use": "Industry"
+  },
+  "electrolyser": {
+   "id": "electrolyser",
+   "name": "Eastharbour electrolyser",
+   "status": "in_service",
+   "location": {
+    "lon": -0.5,
+    "lat": 54.3
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "kwh_per_kg": "PEM. Illustrative planning assumption, not from a published table; replace with project data",
+    "min_load": "PEM. Illustrative planning assumption, not from a published table; replace with project data",
+    "pressure_bar": "PEM. Illustrative planning assumption, not from a published table; replace with project data",
+    "water_l_per_kg": "PEM. Illustrative planning assumption, not from a published table; replace with project data",
+    "availability": "PEM. Illustrative planning assumption, not from a published table; replace with project data"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "electrolyser",
+   "bus": "eastharbour-132",
+   "node": "h2-harbour",
+   "technology": "pem",
+   "p_max_mw": 40.0,
+   "p_mw": null,
+   "kwh_per_kg": 53.0,
+   "min_load": 0.1,
+   "pressure_bar": 30.0,
+   "water_l_per_kg": 12.0,
+   "availability": 0.96
+  },
+  "h2-store": {
+   "id": "h2-store",
+   "name": "Eastharbour salt cavern",
+   "status": "in_service",
+   "location": {
+    "lon": -0.4,
+    "lat": 54.22
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {},
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "hydrogen_store",
+   "node": "h2-harbour",
+   "technology": "salt_cavern",
+   "capacity_kg": 60000.0,
+   "p_max_bar": 200.0,
+   "p_min_bar": 20.0,
+   "level_initial": 0.5,
+   "max_rate_kg_per_h": 1500.0
+  },
+  "h2-pipe": {
+   "id": "h2-pipe",
+   "name": "Hydrogen pipeline Eastharbour–Midvale",
+   "status": "in_service",
+   "location": null,
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {},
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "hydrogen_pipeline",
+   "node_from": "h2-harbour",
+   "node_to": "h2-steel",
+   "length_km": 70.0,
+   "diameter_mm": 200.0,
+   "roughness_mm": 0.02,
+   "p_max_bar": 80.0
+  },
+  "ind-steel": {
+   "id": "ind-steel",
+   "name": "Midvale steelworks",
+   "status": "in_service",
+   "location": {
+    "lon": -1.4,
+    "lat": 54.05
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "power_factor": "Usual for this kind of demand",
+    "load_factor": "Usual for this kind of demand"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "load",
+   "bus": "midvale-132",
+   "p_mw": 140.0,
+   "q_mvar": null,
+   "power_factor": 0.95,
+   "sector": "industrial",
+   "industry": "steel_eaf",
+   "load_factor": 0.8,
+   "flexible_share": 0.08,
+   "growth_per_year": 0.0
+  },
+  "ind-chem": {
+   "id": "ind-chem",
+   "name": "Eastharbour chemicals",
+   "status": "in_service",
+   "location": {
+    "lon": -0.68,
+    "lat": 54.38
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "power_factor": "Usual for this kind of demand",
+    "load_factor": "Usual for this kind of demand"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "load",
+   "bus": "eastharbour-132",
+   "p_mw": 90.0,
+   "q_mvar": null,
+   "power_factor": 0.95,
+   "sector": "industrial",
+   "industry": "chemicals",
+   "load_factor": 0.8,
+   "flexible_share": 0.08,
+   "growth_per_year": 0.0
+  },
+  "ind-data": {
+   "id": "ind-data",
+   "name": "Southfield data centre",
+   "status": "in_service",
+   "location": {
+    "lon": -0.88,
+    "lat": 53.45
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "power_factor": "Usual for this kind of demand",
+    "load_factor": "Usual for this kind of demand"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "load",
+   "bus": "southfield-132",
+   "p_mw": 80.0,
+   "q_mvar": null,
+   "power_factor": 0.98,
+   "sector": "data_centre",
+   "industry": "data_centre",
+   "load_factor": 0.85,
+   "flexible_share": 0.0,
+   "growth_per_year": 0.0
+  },
+  "dno-west": {
+   "id": "dno-west",
+   "name": "Westbridge distribution network",
+   "status": "in_service",
+   "location": {
+    "lon": -2.72,
+    "lat": 53.72
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {},
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "distribution_network",
+   "bus": "westbridge-132",
+   "p_peak_mw": 230.0,
+   "v_primary_kv": 11.0,
+   "v_low_kv": 0.4,
+   "primary_substations": 6,
+   "primary_mva": 60.0,
+   "feeders": 8,
+   "feeder_length_km": 4.0,
+   "substations_per_feeder": 9,
+   "feeder_type": "cable_11_300",
+   "transformer_kva": 800.0,
+   "lv_type": "cable_04_185",
+   "lv_length_m": 200.0,
+   "customers": 115000,
+   "power_factor": 0.97,
+   "load_factor": 0.55,
+   "phase_split": [
+    0.36,
+    0.33,
+    0.31
+   ],
+   "pv_mw": 22.0,
+   "ev_chargers": 9000,
+   "battery_mw": 0.0,
+   "battery_mwh": 0.0
+  },
+  "city-south": {
+   "id": "city-south",
+   "name": "Southfield city",
+   "status": "in_service",
+   "location": {
+    "lon": -1.02,
+    "lat": 53.42
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "power_factor": "Usual for this kind of demand",
+    "load_factor": "Usual for this kind of demand"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "load",
+   "bus": "southfield-132",
+   "p_mw": 230.0,
+   "q_mvar": null,
+   "power_factor": 0.97,
+   "sector": "mixed",
+   "industry": "",
+   "load_factor": 0.6,
+   "flexible_share": 0.0,
+   "growth_per_year": 0.0
+  },
+  "city-mid": {
+   "id": "city-mid",
+   "name": "Midvale towns",
+   "status": "in_service",
+   "location": {
+    "lon": -1.7,
+    "lat": 53.98
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "power_factor": "Usual for this kind of demand",
+    "load_factor": "Usual for this kind of demand"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "load",
+   "bus": "midvale-132",
+   "p_mw": 150.0,
+   "q_mvar": null,
+   "power_factor": 0.97,
+   "sector": "mixed",
+   "industry": "",
+   "load_factor": 0.6,
+   "flexible_share": 0.0,
+   "growth_per_year": 0.0
+  },
+  "city-north": {
+   "id": "city-north",
+   "name": "Northmoor towns",
+   "status": "in_service",
+   "location": {
+    "lon": -1.8,
+    "lat": 55.08
+   },
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {
+    "power_factor": "Usual for this kind of demand",
+    "load_factor": "Usual for this kind of demand"
+   },
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "load",
+   "bus": "northmoor-132",
+   "p_mw": 80.0,
+   "q_mvar": null,
+   "power_factor": 0.97,
+   "sector": "mixed",
+   "industry": "",
+   "load_factor": 0.6,
+   "flexible_share": 0.0,
+   "growth_per_year": 0.0
+  },
+  "cap-south": {
+   "id": "cap-south",
+   "name": "Southfield capacitor bank",
+   "status": "in_service",
+   "location": null,
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {},
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "shunt",
+   "bus": "southfield-132",
+   "q_mvar": 60.0,
+   "steps": 1
+  },
+  "cap-west": {
+   "id": "cap-west",
+   "name": "Westbridge capacitor bank",
+   "status": "in_service",
+   "location": null,
+   "provenance": {
+    "source": "synthetic",
+    "reference": ""
+   },
+   "assumed": {},
+   "protection": null,
+   "tags": [],
+   "notes": "",
+   "kind": "shunt",
+   "bus": "westbridge-132",
+   "q_mvar": 60.0,
+   "steps": 1
+  }
+ }
+}

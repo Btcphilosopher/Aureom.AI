@@ -88,6 +88,7 @@ async def live(ws: WebSocket) -> None:
     hub: Hub = app.state.hub
     queue = hub.join(org)
     reader = asyncio.create_task(ws.receive_text())
+    getter: asyncio.Task[dict[str, Any]] | None = None
     quiet = 0
     try:
         await ws.send_json({"topic": "hello"})
@@ -111,4 +112,6 @@ async def live(ws: WebSocket) -> None:
         pass
     finally:
         reader.cancel()
+        if getter:
+            getter.cancel()
         hub.leave(queue)

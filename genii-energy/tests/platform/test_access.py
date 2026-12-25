@@ -6,6 +6,7 @@ import base64
 import time
 
 import pytest
+from fastapi.testclient import TestClient
 
 from genii_energy.api import auth
 from genii_energy.api.deps import Throttle
@@ -215,3 +216,9 @@ def test_audit_chain(admin, app, model_id):
     with app.state.db.session() as s:
         s.execute(text("UPDATE audit_records SET actor = 'Mallory' WHERE number = 1"))
     assert admin.get("/audit/verify").json()["first_broken"] == 1
+
+
+def test_a_monitor_may_ask_for_the_headers_only(app):
+    with TestClient(app) as c:
+        assert c.head("/api/health").status_code == 200 and c.head("/api/health").content == b""
+        assert c.head("/api/models").status_code in (401, 404, 405)

@@ -1,4 +1,4 @@
-import { Background, BackgroundVariant, BaseEdge, ConnectionMode, Controls, EdgeLabelRenderer, Handle, MiniMap, Position, ReactFlow, ReactFlowProvider, useNodesState, useOnViewportChange, useReactFlow, type Connection, type Edge, type EdgeProps, type Node, type NodeProps } from '@xyflow/react'
+import { Background, BackgroundVariant, BaseEdge, ConnectionMode, Controls, EdgeLabelRenderer, Handle, MiniMap, Position, ReactFlow, ReactFlowProvider, useInternalNode, useNodesState, useOnViewportChange, useReactFlow, type Connection, type Edge, type EdgeProps, type Node, type NodeProps } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { RotateCcw } from 'lucide-react'
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
@@ -45,9 +45,11 @@ const DeviceNode = memo(({ data: { c, power, loading, on } }: NodeProps<Node<Dev
   </div>
 ))
 const TYPES = { site: SiteNode, bar: BarNode, device: DeviceNode }
+const SYMBOL = 40
+const BAR = 5
 
 /** Symbols in the manner of IEC 60617. */
-export function Symbol({ c, colour = 'var(--text)', size = 40 }: { c: Component; colour?: string; size?: number }) {
+export function Symbol({ c, colour = 'var(--text)', size = SYMBOL }: { c: Component; colour?: string; size?: number }) {
   const body = () => {
     switch (c.kind) {
       case 'transformer': return <><path d="M20 0V6M20 34V40" /><circle cx="20" cy="14.5" r="8.5" /><circle cx="20" cy="25.5" r="8.5" /></>
@@ -176,14 +178,21 @@ const WireEdge = memo(({ id, data, style }: EdgeProps<Edge<WireData>>) => {
     </>
   )
 })
-const EDGES = { wire: WireEdge }
+/** From the metal of the busbar to the end of the symbol. The handles are larger than both and would leave a gap. */
+const JointEdge = memo(({ id, source, target, sourceX, style }: EdgeProps) => {
+  const [from, to] = [useInternalNode(source), useInternalNode(target)]
+  if (!from || !to) return null
+  const above = from.internals.positionAbsolute.y + (from.type === 'device' ? SYMBOL : BAR / 2)
+  return <BaseEdge id={id} path={`M${sourceX} ${above}V${to.internals.positionAbsolute.y + (to.type === 'bar' ? BAR / 2 : 0)}`} style={style} interactionWidth={0} />
+})
+const EDGES = { wire: WireEdge, joint: JointEdge }
 
 /** The short joints inside a substation: devices and transformers on their busbars. */
 function joints(doc: SystemDoc, column: Record<string, number>): Edge[] {
   const all = doc.components
   const out: Edge[] = []
   const kv = (id: unknown) => Number(all[String(id)]?.v_nom_kv ?? 0)
-  const one = (c: Component, id: string, source: string, sourceHandle: string, target: string, targetHandle: string, colour: string): Edge => ({ id: `${c.id}|${id}`, source, sourceHandle, target, targetHandle, type: 'straight', style: { stroke: colour, strokeWidth: 1.8, opacity: c.status === 'in_service' ? 1 : 0.35 }, focusable: false })
+  const one = (c: Component, id: string, source: string, sourceHandle: string, target: string, targetHandle: string, colour: string): Edge => ({ id: `${c.id}|${id}`, source, sourceHandle, target, targetHandle, type: 'joint', style: { stroke: colour, strokeWidth: 1.8, opacity: c.status === 'in_service' ? 1 : 0.35 }, focusable: false })
   for (const c of Object.values(all)) {
     const at = busOf(c)
     if (isDevice(c) && all[at]) out.push(one(c, 'to', at, `down${column[c.id]}`, c.id, 'top', all[at].kind === 'hydrogen_node' ? '#63c7d9' : voltageColour(kv(at))))

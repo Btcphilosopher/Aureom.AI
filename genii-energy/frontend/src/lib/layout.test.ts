@@ -28,6 +28,12 @@ describe('single-line diagram', () => {
     expect(sites.flatMap((s) => s.devices).length).toBe(12)
     for (const a of sites) for (const b of sites) if (a !== b) expect(a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height).toBe(false)
   })
+  it('keeps circuits clear of the name of the substation', () => {
+    const long = { ...region, s_a: { ...region.s_a, name: 'Upper Northmoor and Westbridge substation' } }
+    const a = layout(long).find((s) => s.id === 's_a')!
+    expect(a.name).toBe('Upper Northmoor and Westbridge')
+    for (const e of a.exits.filter((x) => x.way === 'up')) expect(e.x).toBeGreaterThan(a.name.length * 10)
+  })
   it('gives both ends of every circuit a place on their busbar', () => {
     const { wires } = drawn()
     for (const w of wires) expect([w.id, Boolean(w.from), Boolean(w.to)]).toEqual([w.id, true, true])

@@ -7,8 +7,9 @@ system and the column name carries the unit (`p_max_mw`, `length_km`); time seri
 |---|---|
 | Identity | `organisations`, `users`, `memberships` (role per organisation), `sessions`, `audit_records` |
 | Models | `energy_models`, `model_versions` (immutable document, SHA-256, parent, author), `approvals`, `scenarios` |
-| Assets | `assets` with one row per component of each model's current version, and a typed table for each kind: `substations`, `buses`, `transmission_lines`, `transformers`, `interconnectors`, `generators`, `wind_farms`, `solar_arrays`, `storage_units`, `electrolysers`, `hydrogen_stores`, `pipelines`, `loads`, `industrial_consumers`, `distribution_networks`, `grid_connections`, `shunts`, `switches` |
-| Studies | `study_runs` (queue state, inputs, model version and hash, engine, result, checks, timing, lease) |
+| Assets | `assets` with one row per component of each model's current version, and a typed table for each kind: `substations`, `buses`, `transmission_lines`, `transformers`, `interconnectors`, `generators`, `wind_farms`, `solar_arrays`, `storage_units`, `electrolysers`, `hydrogen_stores`, `pipelines`, `loads` (industrial sites are loads with a sector and an industry), `hydrogen_nodes`, `distribution_networks`, `grid_connections`, `shunts`, `switches` |
+| Studies | `study_runs` (state, inputs, model version and hash, engine, result, checks, timing), `demonstrations` |
+| Work | `jobs` (what a worker has to do, with lease and attempts), `changes` (what open pages should read again) |
 | Series | `series` (quantity, unit, mode, source, model, asset), `measurements` (series, time, value, quality) |
 | Market and weather | rows in `series`, with `market_products` for region, currency, delivery period and product |
 | Operations | `maintenance_records`, `operational_events`, `emission_factors`, `documents`, `reports` |

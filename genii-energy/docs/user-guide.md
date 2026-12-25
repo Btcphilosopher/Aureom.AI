@@ -13,6 +13,8 @@ same operation is made, a new version is stored, and every page shows it.
 4. **Change something.** *Add a 40 MW battery at Midvale*, then *Assume four hours of storage*. The reply lists what was
    assumed. The model now has two more versions; *Undo* goes back.
 
+![The single-line diagram with calculated voltages and flows](images/diagram.png)
+
 ## Talking to it
 
 Write what you want in ordinary words. Several things in one sentence are fine.
@@ -50,6 +52,8 @@ without one.
 **Digital Twin.** Site view, map and single-line diagram, driven by the same results and the same moment. In the diagram you
 can add, connect, move and delete components. The key says what the colours stand for.
 
+![Site view of the digital twin](images/digital-twin.png)
+
 **The sections from Grid to Carbon.** Each lists its studies on the left; the form of the chosen one and earlier results are on
 the right. A field shows its unit and a default, and *More settings* holds the rarer ones. *Or say* shows how to ask for the
 same in words. A result has key figures, charts with a table behind each, checks, assumptions and limits, and can be saved as
@@ -66,7 +70,7 @@ runs with a comparison side by side.
 ## Models and versions
 
 - The name of the model in the top bar opens the list: open, create, import (GENII JSON, MATPOWER), archive.
-- *Reports → Versions* lists every change with its author. Versions can be compared, exported, reviewed and made current again.
+- *Reports → Model versions* lists every change with its author. Versions can be compared, exported, reviewed and made current again.
 - If somebody else saves while you edit, your change is refused with a message. Load the newer version and repeat it.
 - Exports are GENII JSON, MATPOWER, pandapower, CSV and GeoJSON.
 

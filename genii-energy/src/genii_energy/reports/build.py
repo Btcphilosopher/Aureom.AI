@@ -55,7 +55,8 @@ def shown(v: Any, unit: str = "") -> str:
     if isinstance(v, int | float):
         if not math.isfinite(v):
             return "–"
-        return f"{v:.3f}" if unit == "pu" and abs(v) < 10 else fmt(v)
+        # Voltage and frequency stay close to their nominal value, so the decimals carry the message.
+        return f"{v:.3f}" if (unit == "pu" and abs(v) < 10) or unit == "Hz" else fmt(v)
     if isinstance(v, list):
         return ", ".join(shown(x) for x in v[:12]) + (" …" if len(v) > 12 else "")
     if isinstance(v, dict):
@@ -191,7 +192,17 @@ def as_pdf(r: ReportInput) -> bytes:
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import mm
-    from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    from reportlab.platypus import (
+        CondPageBreak,
+        Image,
+        KeepTogether,
+        Paragraph,
+        SimpleDocTemplate,
+        Spacer,
+        Table,
+        TableStyle,
+    )
 
     regular, bold = _fonts()
     ink, soft, rule = HexColor("#17202e"), HexColor("#5b6677"), HexColor("#d5dce6")
@@ -217,12 +228,12 @@ def as_pdf(r: ReportInput) -> bytes:
     body.append(p("Points that need attention", h2))
     body += [lead(f"{a}.", b) for a, b in findings(r)] or [p("All checks passed.")]
     if r.system:
-        body += [p("Model", h2), p(f"{r.system.name}{f', version {r.version}' if r.version else ''}. {r.system.description}"), grid([[p(a, cell), p(b, cell)] for a, b in model_rows(r.system)], [55 * mm, width - 55 * mm], header=False)]
+        body += [CondPageBreak(60 * mm), p("Model", h2), p(f"{r.system.name}{f', version {r.version}' if r.version else ''}. {r.system.description}"), grid([[p(a, cell), p(b, cell)] for a, b in model_rows(r.system)], [55 * mm, width - 55 * mm], header=False)]
     for caption, figure in r.figures:
         body.append(KeepTogether([Image(io.BytesIO(figure("png")), width=width, height=width * 5.2 / 7.2), p(caption, small)]))
     for n, part in enumerate(r.parts, 1):
         x = part.result
-        body.append(p(f"{n}. {part.title or x.title}", h2))
+        body += [CondPageBreak(60 * mm), p(f"{n}. {part.title or x.title}", h2)]
         if part.text:
             body.append(p(part.text))
         body.append(p(x.summary))
@@ -234,20 +245,23 @@ def as_pdf(r: ReportInput) -> bytes:
             body.append(KeepTogether([p(ch.title, h3), Image(io.BytesIO(draw(ch, "png")), width=width, height=width * 2.9 / 7.2), *([p(ch.note, small)] if ch.note else [])]))
         for t in x.tables[:4]:
             columns = t.columns[:9]
-            sizes = [max(1.25 * max(len(w) for w in f"{c.label},".split()), *(min(len(shown(row.get(c.key))), 34) for row in t.rows[:ROWS]), 6.5) for c in columns] if t.rows else [1.0] * len(columns)
-            widths = [width * s / sum(sizes) for s in sizes]
-            rows = [[p(f"{c.label}{f', {c.unit}' if c.unit else ''}", head) for c in columns], *([p(shown(row.get(c.key), c.unit), cell) for c in columns] for row in t.rows[:ROWS])]
-            body += [p(t.title, h3), grid(rows, widths)]
+            heads = [f"{c.label}{f', {c.unit}' if c.unit else ''}" for c in columns]
+            words = [[shown(row.get(c.key), c.unit) for row in t.rows[:ROWS]] for c in columns]
+            wide = lambda s, font: stringWidth(s, font, 7.2) + 7  # noqa: E731
+            least = [max(wide(w, f) for s, f in [(h, bold), *((v, regular) for v in col)] for w in s.split() or [""]) for h, col in zip(heads, words, strict=True)]
+            full = [max([wide(v, regular) for v in col], default=0.0) for col in words]
+            rows = [[p(h, head) for h in heads], *([p(v, cell) for v in line] for line in zip(*words, strict=True))]
+            body += [CondPageBreak(34 * mm), p(t.title, h3), grid(rows, share(least, full, width))]
             left = [f"the first {ROWS} of {len(t.rows)} rows" if len(t.rows) > ROWS else "", f"{len(columns)} of {len(t.columns)} columns" if len(t.columns) > 9 else ""]
             if any(left):
                 body.append(p("Shown: " + " and ".join(v for v in left if v) + ". The study record holds all of them.", small))
-        body.append(p("Checks", h3))
+        body += [CondPageBreak(24 * mm), p("Checks", h3)]
         body += [lead(f"{MARK[c.status]}.", f"{c.label}: {c.detail}" if c.detail else c.label, style(8, spaceAfter=1.5)) for c in x.checks]
         body += [Spacer(1, 4), p(provenance(part), small)]
     more = notes(r)
     for title, key in (("Assumptions", "assumptions"), ("Limits of the calculations", "limitations")):
         if more[key]:
-            body.append(p(title, h2))
+            body += [CondPageBreak(30 * mm), p(title, h2)]
             body += [p(f"– {a}", style(8.6, spaceAfter=2.5, leftIndent=8, firstLineIndent=-8)) for a in more[key]]
 
     def foot(canvas: Any, document: Any) -> None:
@@ -259,6 +273,18 @@ def as_pdf(r: ReportInput) -> bytes:
     out = io.BytesIO()
     SimpleDocTemplate(out, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=18 * mm, bottomMargin=20 * mm, title=r.title, author=r.author).build(body, onFirstPage=foot, onLaterPages=foot)
     return out.getvalue()
+
+
+def share(least: list[float], full: list[float], width: float) -> list[float]:
+    """Column widths: room for the longest word of each first, and the rest to those whose text is longer than that."""
+    if sum(least) >= width:
+        return [width * v / sum(least) for v in least]
+    wish = [max(f - a, 0.0) for a, f in zip(least, full, strict=True)]
+    rest = width - sum(least)
+    if sum(wish) >= rest:
+        return [a + rest * w / sum(wish) for a, w in zip(least, wish, strict=True)]
+    spare = (rest - sum(wish)) / len(least)
+    return [a + w + spare for a, w in zip(least, wish, strict=True)]
 
 
 def _fonts() -> tuple[str, str]:

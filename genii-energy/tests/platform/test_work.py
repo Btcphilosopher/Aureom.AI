@@ -82,6 +82,16 @@ def test_formulas_stay_text():
     assert [_safe(x) for x in ("=1+1", "+cmd", "-2", "@x", "ok", 3, None, -2.5)] == ["'=1+1", "'+cmd", "'-2", "'@x", "ok", 3, None, -2.5]
 
 
+def test_report_columns_have_room_for_their_words():
+    from genii_energy.reports.build import share
+
+    least, full = [40.0, 55.0, 20.0], [160.0, 50.0, 22.0]
+    for width in (120.0, 180.0, 400.0):
+        got = share(least, full, width)
+        assert sum(got) == pytest.approx(width) and all(g >= a for g, a in zip(got, least, strict=True))
+    assert sum(share(least, full, 60.0)) == pytest.approx(60.0)
+
+
 def test_report(admin, model_id):
     r = run(admin, "grid.power_flow", model_id)
     made = admin.post("/reports", json={"title": "Report <script>alert(1)</script>", "run_ids": [r["id"]]}).json()

@@ -39,8 +39,8 @@ export function layout(all: Record<string, Component>): Site[] {
     members.sort((a, b) => Number(b.v_nom_kv ?? 0) - Number(a.v_nom_kv ?? 0) || a.name.localeCompare(b.name))
     const inside = new Set(members.map((m) => m.id))
     const trafos = list.filter((c) => c.kind === 'transformer' && inside.has(String(c.bus_hv)) && inside.has(String(c.bus_lv)))
-    const site: Site = { id, name: all[id].name, x: 0, y: 0, width: 0, height: 0, buses: [], devices: [], exits: [] }
-    // Transformers take the first columns, and the devices of a busbar stand beside them.
+    const site: Site = { id, name: all[id].name.replace(/ substation$/i, ''), x: 0, y: 0, width: 0, height: 0, buses: [], devices: [], exits: [] }
+    // The name stands to the left of the circuits. Transformers take the first columns, and the devices of a busbar stand beside them.
     const columns = members.map((m) => {
       const t = trafos.filter((c) => c.bus_hv === m.id || c.bus_lv === m.id)
       const d = list.filter((c) => isDevice(c) && busOf(c) === m.id).sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name))
@@ -53,7 +53,7 @@ export function layout(all: Record<string, Component>): Site[] {
     const widths = columns.map(({ m, d }, i) => ({ m, d, i })).reverse().map(({ m, d, i }) => {
       const n = wires.filter((w) => w.c.kind !== 'electrolyser' && w.e.includes(m.id)).length + wires.filter((w) => w.c.kind === 'electrolyser' && w.e[1] === m.id).length
       const own = Math.max(lead + d.length, 2) * STEP
-      if (i === 0) return { i, n, start: 0, width: Math.max(own, n * EXIT + 150) }
+      if (i === 0) return { i, n, start: 0, width: Math.max(own, n * EXIT + Math.max(150, site.name.length * 13)) }
       const start = Math.max(own, right + 14)
       right = n ? start + n * EXIT : Math.max(right, own)
       return { i, n, start, width: n ? start + n * EXIT : own }

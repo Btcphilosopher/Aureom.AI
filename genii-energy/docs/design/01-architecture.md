@@ -19,7 +19,7 @@
  ├─────────────────────────────────────────────────────────────────┤
  │ pandapower · OpenDSS · PyPSA/HiGHS · SciPy · CoolProp · pvlib   │
  └─────────────────────────────────────────────────────────────────┘
-   PostgreSQL or SQLite · Redis (optional) · workers · object files
+   PostgreSQL or SQLite · Redis (optional) · workers              
 ```
 
 ## Rules the code must keep
@@ -41,8 +41,8 @@
 
 | Process | Job | Needs |
 |---|---|---|
-| `genii-energy serve` | API and web interface; runs short studies itself | database |
-| `genii-energy worker` | Claims queued studies | database; Redis only to wake it sooner |
+| `genii-energy serve` | API, pages and live announcements. Starts workers beside it unless told not to | database |
+| `genii-energy worker` | Claims queued studies, instructions, reports and imports | database; Redis only to wake it sooner |
 
 With PostgreSQL a worker claims a run with `FOR UPDATE SKIP LOCKED`, so any number of workers can share the queue. A lost
 worker's run is returned to the queue when its lease expires.
