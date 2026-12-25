@@ -269,7 +269,12 @@ def power_flow(ctx: Context, p: PowerFlowInput) -> StudyResult:
             unit="MW",
         ),
     ]
-    text = f"{fmt(load)} MW of demand is supplied by {fmt(flow.generation_mw)} MW of local generation and {fmt(abs(flow.external_mw))} MW of {'import' if flow.external_mw >= 0 else 'export'}. "
+    if load == 0:
+        text = f"The plant generates {fmt(flow.generation_mw)} MW, of which {fmt(abs(flow.external_mw))} MW reaches the grid. " if flow.external_mw < 0 else f"The network carries no demand and takes {fmt(flow.external_mw)} MW from the grid. "
+    elif flow.external_mw >= 0:
+        text = f"{fmt(load)} MW of demand is supplied by {fmt(flow.generation_mw)} MW of local generation and {fmt(flow.external_mw)} MW of import. "
+    else:
+        text = f"Local generation of {fmt(flow.generation_mw)} MW supplies {fmt(load)} MW of demand and exports {fmt(-flow.external_mw)} MW. "
     if not dc:
         kpis += [
             Kpi(

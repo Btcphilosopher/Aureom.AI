@@ -150,7 +150,7 @@ TITLES = {
 
 
 @study("balance.scenario", "Operating scenario", agent="balance", input=ScenarioInput, needs_model=True, long=True,
-       patterns=(r"(prolonged|extended|long|low|calm) .*(low )?wind", r"\bdunkelflaute\b", r"wind (drought|lull)", r"(low|no) wind", r"(generation|generator|nuclear|interconnector|plant|unit) outage", r"(demand|load) (increase|rises|surge|grows)", r"what (happens )?if .*(demand|wind|solar|outage)", r"stress (test|the system)"),
+       patterns=(r"outage of (the |a )?(nuclear|gas|largest|interconnector|\w+ (plant|station|unit))", r"(prolonged|extended|long|low|calm) .*(low )?wind", r"\bdunkelflaute\b", r"wind (drought|lull)", r"(low|no) wind", r"(generation|generator|nuclear|interconnector|plant|unit) outage", r"(demand|load) (increase|rises|surge|grows)", r"what (happens )?if .*(demand|wind|solar|outage)", r"stress (test|the system)"),
        examples=("Simulate a prolonged period of low wind generation", "What happens over a week with an outage of the nuclear plant?"))  # fmt: skip
 def scenario(ctx: Context, p: ScenarioInput) -> StudyResult:
     """The same days dispatched twice, once as normal and once under a scenario: calm spell, high demand, outage of a unit or interconnector, or loss of sunshine. Reports what changes in cost, price, imports, storage, emissions and unserved demand."""

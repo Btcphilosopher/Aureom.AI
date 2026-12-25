@@ -262,7 +262,7 @@ class RecoveryInput(StudyInput):
     electricity_price: float = Q(90.0, "GBP/MWh", "Electricity price", ge=0, hints=("electricity",))
 
 
-@study("industrial.heat_recovery", "Waste heat recovery", agent="industrial", input=RecoveryInput, patterns=(r"waste heat", r"heat (recovery|exchanger)", r"\bheat pumps?\b", r"\borc\b|organic rankine"), examples=("How much heat can we recover from 30 kg/s of exhaust at 350 °C?",))  # fmt: skip
+@study("industrial.heat_recovery", "Waste heat recovery", agent="industrial", input=RecoveryInput, patterns=(r"recover\w* .*heat|heat .*recover\w*", r"waste heat", r"heat (recovery|exchanger)", r"\bheat pumps?\b", r"\borc\b|organic rankine"), examples=("How much heat can we recover from 30 kg/s of exhaust at 350 °C?",))  # fmt: skip
 def recovery(ctx: Context, p: RecoveryInput) -> StudyResult:
     """Heat and exchanger area by the logarithmic mean and effectiveness methods, and the best use of the heat: directly, upgraded by a heat pump, or turned into electricity."""
     if p.exit_c >= p.source_c:

@@ -105,7 +105,7 @@ class HarmonicInput(OperatingInput):
 
 
 @study("grid.harmonics", "Harmonic distortion", agent="grid", input=HarmonicInput, needs_model=True,
-       patterns=(r"harmonic", r"power quality", r"\bthd\b", r"resonance"), examples=("Analyse the harmonics on this network",))  # fmt: skip
+       patterns=(r"harmonics? .*(network|grid|busbar)", r"harmonic", r"power quality", r"\bthd\b", r"resonance"), examples=("Analyse the harmonics on this network",))  # fmt: skip
 def harmonics(ctx: Context, p: HarmonicInput) -> StudyResult:
     """Harmonic voltages from converter currents, by nodal analysis at each harmonic, with total distortion and the impedance scan that shows resonances."""
     system = ctx.model

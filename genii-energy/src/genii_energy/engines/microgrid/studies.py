@@ -265,7 +265,7 @@ def simulate(ctx: Context, p: SimulateInput) -> StudyResult:
             by_id[ids[k]] = f[key]
     if "battery" in ids:
         by_id[ids["battery"]] = f["discharge"] - f["charge"]
-    when = f"The site is off the grid for all {p.hours} hours." if off_grid else f"The grid is lost for {length} hours from {iso[start].replace('T', ' ')}." if length else "The grid stays connected."
+    when = f"The site is off the grid for all {p.hours} hours." if off_grid else f"The grid is lost for {length} hours from {iso[start][:16].replace('T', ' ')}." if length else "The grid stays connected."
     lost = "Critical demand stays on" if dark < 1e-6 else f"{fmt(dark)} MWh of critical demand is lost"
     return StudyResult(
         engine=eng, title="Microgrid operation" + (" and islanding" if length else ""),

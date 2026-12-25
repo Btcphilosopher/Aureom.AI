@@ -174,7 +174,7 @@ class AvoidedInput(StudyInput):
     years_to_clean: float = P(20, "Years until the grid is almost clean", gt=0, le=60)
 
 
-@study("carbon.avoided", "Lifecycle and avoided emissions of a project", agent="carbon", input=AvoidedInput, patterns=(r"avoided (emissions|carbon|co2)", r"(emissions?|carbon|co2) (saved|savings?|avoided)", r"life-?cycle (emissions|carbon|assessment)", r"carbon payback"), examples=("How much CO2 does a 400 MW offshore wind farm avoid?",))  # fmt: skip
+@study("carbon.avoided", "Lifecycle and avoided emissions of a project", agent="carbon", input=AvoidedInput, patterns=(r"(co2|carbon|emissions?) .*(avoid|save|displace)", r"(avoid|save|displace)\w* .*(co2|carbon|emissions?)", r"avoided (emissions|carbon|co2)", r"(emissions?|carbon|co2) (saved|savings?|avoided)", r"life-?cycle (emissions|carbon|assessment)", r"carbon payback"), examples=("How much CO2 does a 400 MW offshore wind farm avoid?",))  # fmt: skip
 def avoided(ctx: Context, p: AvoidedInput) -> StudyResult:
     """Lifecycle emissions of a plant, emissions avoided against the average and the marginal grid as the grid gets cleaner, and carbon payback."""
     t = cat.GENERATION[p.technology]

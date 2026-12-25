@@ -149,7 +149,7 @@ class FrequencyInput(StudyInput):
 
 
 @study("balance.frequency_response", "Frequency response", agent="balance", input=FrequencyInput,
-       patterns=(r"frequency (response|stability|nadir|after|drop)", r"(loss|trip) of (the |a )?(largest )?(generator|generation|unit|nuclear|interconnector|\d+ ?mw)", r"\brocof\b", r"\binertia\b", r"demand surge"),
+       patterns=(r"what happens (if|when) .*(trips?|fails|is lost|disconnects)\b", r"(trips?|fails) (suddenly|unexpectedly)", r"\bfrequency\b(?!.*(battery|market))", r"(lose|losing|lost|trip\w*) (the |a )?(largest |biggest )?(unit|generator|infeed|\d+)", r"frequency (response|stability|nadir|after|drop)", r"(loss|trip) of (the |a )?(largest )?(generator|generation|unit|nuclear|interconnector|\d+ ?mw)", r"\brocof\b", r"\binertia\b", r"demand surge"),
        examples=("What happens to frequency if we lose 150 MW?", "Simulate frequency after losing the largest unit without the external grid"))  # fmt: skip
 def frequency_response(ctx: Context, p: FrequencyInput) -> StudyResult:
     """Frequency over a minute after a sudden loss of generation or surge of demand, with inertia, governors, batteries, load damping and automatic demand disconnection."""

@@ -338,7 +338,7 @@ def peak_shave(net: np.ndarray, power: float, energy: float, efficiency: float =
 
 
 @study("distribution.daily", "Distribution network over a day", agent="distribution", input=DailyInput, long=True,
-       patterns=(r"(ev|electric vehicle) charging", r"smart charging", r"flexible demand", r"(local|community) battery"), examples=("What do 5000 EV chargers do to the local network?",))  # fmt: skip
+       patterns=(r"(\d|many|more|new) ?(evs?|ev chargers|electric vehicles?|heat pumps?)\b.*(network|grid|feeder)", r"(ev|electric vehicle) charging", r"smart charging", r"flexible demand", r"(local|community) battery"), examples=("What do 5000 EV chargers do to the local network?",))  # fmt: skip
 def daily(ctx: Context, p: DailyInput) -> StudyResult:
     """24 three-phase power flows over a day with vehicle charging, solar, a local battery and flexible demand. Managed charging fills the valley; the battery lowers the peak."""
     spec, d, n = spec_for(

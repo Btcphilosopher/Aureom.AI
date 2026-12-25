@@ -30,6 +30,11 @@ class Builder:
         self.operations.append(op)
         return op.id or ""
 
+    def add_plain(self, op: ModelOperation) -> None:
+        """Apply an operation as it is, for removals."""
+        self.system = self.system.apply([op])
+        self.operations.append(op)
+
     def raw(self, kind: str, id_: str, name: str, **values: Any) -> str:
         id_ = self.system.free_id(id_)
         return self.add(ModelOperation(op="add", kind=kind, id=id_, values={"name": name}), **values)

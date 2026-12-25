@@ -119,7 +119,7 @@ class BatteryDesignInput(StudyInput):
 
 
 @study("storage.battery_design", "Storage facility design", agent="storage", input=BatteryDesignInput,
-       patterns=(r"(design|build|size|model|create) .*(battery|storage)( storage| energy storage)?( facility| system| plant| park)?", r"\bbess\b", r"battery (degradation|life|lifetime)", r"cycle life", r"lcos", r"cost of storage"),
+       patterns=(r"battery .*(degrad|ag(e|ing)|wear)", r"(design|build|size|model|create) .*(battery|storage)( storage| energy storage)?( facility| system| plant| park)?", r"\bbess\b", r"battery (degradation|life|lifetime)", r"cycle life", r"lcos", r"cost of storage"),
        examples=("Design a battery storage facility with 250 MW of power and 1 GWh of capacity", "How does a 50 MW, 100 MWh battery degrade at two cycles a day?"))  # fmt: skip
 def battery_design(ctx: Context, p: BatteryDesignInput) -> StudyResult:
     """Size, efficiency, equipment, degradation, replacement and levelised cost of a storage facility. Power in MW and energy in MWh are separate inputs."""
@@ -520,7 +520,7 @@ class ApplicationInput(StudyInput):
 
 
 @study("storage.applications", "Storage for peak shaving, smoothing, congestion or backup", agent="storage", input=ApplicationInput,
-       patterns=(r"peak[- ]shav\w+", r"smooth\w* .*(wind|solar|renewable)", r"congestion relief", r"battery .*(backup|back-up)", r"(backup|back-up) (power|battery|storage)"), examples=("Size a battery for peak shaving of a 20 MW site to 16 MW",))  # fmt: skip
+       patterns=(r"battery .*(peak[- ]shav|smooth)", r"peak[- ]shav\w+", r"smooth\w* .*(wind|solar|renewable)", r"congestion relief", r"battery .*(backup|back-up)", r"(backup|back-up) (power|battery|storage)"), examples=("Size a battery for peak shaving of a 20 MW site to 16 MW",))  # fmt: skip
 def applications(ctx: Context, p: ApplicationInput) -> StudyResult:
     """Smallest storage power in MW and energy in MWh that does the job, by linear programme over a synthetic year or outage."""
     from genii_energy.engines.profiles import demand_shape, year_weather
@@ -756,8 +756,8 @@ class PhysicalInput(StudyInput):
     kind: Literal["pumped_hydro", "compressed_air", "thermal"] = P("pumped_hydro", "Store")
     p_mw: float = Q(300.0, "MW", "Discharge power", gt=0, primary=True)
     head_m: float = Q(350.0, "m", "Pumped hydro: head", gt=10, le=1500, hints=("head",), primary=True)
-    volume_million_m3: float = P(6.0, "Pumped hydro: upper reservoir, million m³", gt=0, le=1000)
-    cavern_m3: float = Q(500000.0, "m3", "Compressed air: cavern volume", gt=0, primary=True)
+    volume_million_m3: float = P(6.0, "Pumped hydro: upper reservoir, million m³", gt=0, le=1000, hints=("million m3", "reservoir", "water"))
+    cavern_m3: float = Q(500000.0, "m3", "Compressed air: cavern volume", gt=0, hints=("cavern",))
     p_low_bar: float = Q(45.0, "bar", "Compressed air: lowest pressure", gt=1, hints=("lowest", "minimum"))
     p_high_bar: float = Q(75.0, "bar", "Compressed air: highest pressure", gt=2, hints=("highest", "maximum"))
     mass_t: float = Q(20000.0, "t", "Thermal: mass of the store", gt=0, primary=True)

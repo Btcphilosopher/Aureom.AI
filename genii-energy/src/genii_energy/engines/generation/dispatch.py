@@ -393,6 +393,7 @@ def solve(system: EnergySystem, series: Series, options: Options | None = None) 
             solver_options=settings,
             log_to_console=False,
             include_objective_constant=False,
+            progress=False,
         )
         if status != "ok" and n.model.objective.value is None:
             return Dispatch(False, f"The dispatch problem has no solution ({condition})", series.index, demand=demand)
@@ -406,7 +407,7 @@ def solve(system: EnergySystem, series: Series, options: Options | None = None) 
                 v.lower, v.upper = fixed, fixed
                 v.attrs["binary"] = False
                 v.attrs["integer"] = False
-            n.model.solve(solver_name="highs", output_flag=False, threads=2, log_to_console=False)
+            n.model.solve(solver_name="highs", output_flag=False, threads=2, log_to_console=False, progress=False)
     balance = n.model.constraints["Bus-nodal_balance"].dual.to_pandas()
     _collect(system, result, frames, balance, series, o, net, units, committed, trades, reserve_need, n)
     return result

@@ -262,7 +262,7 @@ class RevenueInput(StudyInput):
     gas_efficiency: float = P(0.55, "Gas plant efficiency", gt=0.2, lt=0.7, advanced=True)
 
 
-@study("trading.revenue", "Expected market revenue", agent="trading", input=RevenueInput, patterns=(r"(expected|forecast|market) revenue", r"(revenue|income|earnings) (of|from|for) .*(wind|solar|battery|gas|nuclear|plant)"), examples=("What revenue does a 50 MW battery earn in the market in a year?",))  # fmt: skip
+@study("trading.revenue", "Expected market revenue", agent="trading", input=RevenueInput, patterns=(r"revenue .*(battery|wind|solar|gas|nuclear|plant|farm)", r"\bearns?\b .*(market|year)", r"(expected|forecast|market) revenue", r"(revenue|income|earnings) (of|from|for) .*(wind|solar|battery|gas|nuclear|plant)"), examples=("What revenue does a 50 MW battery earn in the market in a year?",))  # fmt: skip
 def revenue(ctx: Context, p: RevenueInput) -> StudyResult:
     """Revenue and margin of a plant over a synthetic year of hourly prices, by month."""
     m = simulate(Fleet())

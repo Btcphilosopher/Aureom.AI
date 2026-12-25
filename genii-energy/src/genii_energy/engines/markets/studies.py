@@ -139,7 +139,7 @@ CHANGES = {
 
 
 @study("markets.simulate", "Price simulation for a year", agent="markets", input=SimulateInput,
-       patterns=(r"(simulate|model|project) .*(electricity |power |wholesale )?(prices?|market)", r"(effect|impact) of .*(price|market|storage|carbon price|gas price|wind) on .*(price|market)", r"price (simulation|curve|impact|duration)", r"(gas|carbon) price .*(rise|increase|double|shock)", r"capture (price|rate)s?", r"negative prices?"),
+       patterns=(r"(higher|lower|rising|falling|doubl\w+) .*(gas|carbon) price", r"(simulate|model|project) .*(electricity |power |wholesale )?(prices?|market)", r"(effect|impact) of .*(price|market|storage|carbon price|gas price|wind) on .*(price|market)", r"price (simulation|curve|impact|duration)", r"(gas|carbon) price .*(rise|increase|double|shock)", r"capture (price|rate)s?", r"negative prices?"),
        examples=("Simulate the effect of 5 GW more offshore wind on electricity prices", "What does a higher gas price do to the power market?"))  # fmt: skip
 def simulate_market(ctx: Context, p: SimulateInput) -> StudyResult:
     """8,760 hourly prices from the merit order of a synthetic national fleet, with storage and interconnectors, before and after a change: new wind, solar, storage or interconnection, nuclear outage, fuel, carbon or demand."""
@@ -277,7 +277,7 @@ class CouplingInput(StudyInput):
     wind_north_mw: float = Q(6000.0, "MW", "Wind output in the north", ge=0, hints=("wind",))
 
 
-@study("markets.coupling", "Price differences between zones", agent="markets", input=CouplingInput, patterns=(r"(locational|zonal|nodal) pric\w+", r"market coupling", r"congestion (price|rent|difference)s?", r"price difference between"), examples=("How does congestion split prices between north and south with 2 GW of capacity?",))  # fmt: skip
+@study("markets.coupling", "Price differences between zones", agent="markets", input=CouplingInput, patterns=(r"(split|separate|different|divide)\w* .*prices? .*(between|zones|north|south)", r"(locational|zonal|nodal) pric\w+", r"market coupling", r"congestion (price|rent|difference)s?", r"price difference between"), examples=("How does congestion split prices between north and south with 2 GW of capacity?",))  # fmt: skip
 def coupling(ctx: Context, p: CouplingInput) -> StudyResult:
     """Two zones cleared together with limited transfer: zone prices, flow, congestion rent and the value of more capacity."""
 
