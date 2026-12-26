@@ -1,0 +1,37 @@
+cmake_minimum_required(VERSION 3.20)
+project(@{dist} C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+option(NN_SANITIZE "Stop at memory errors and undefined behaviour" ON)
+
+add_library(nn src/network.c src/random.c)
+target_include_directories(nn PUBLIC include)
+target_link_libraries(nn PUBLIC m)
+target_compile_options(nn PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Werror)
+
+add_executable(train src/train.c)
+target_link_libraries(train PRIVATE nn)
+
+# The tests use their own copy of the library, built with sanitizers.
+enable_testing()
+add_library(nn_checked src/network.c src/random.c)
+target_include_directories(nn_checked PUBLIC include)
+target_link_libraries(nn_checked PUBLIC m)
+target_compile_options(nn_checked PUBLIC -g -O1)
+if(NN_SANITIZE)
+  target_compile_options(nn_checked PUBLIC -fsanitize=address,undefined -fno-sanitize-recover=all)
+  target_link_options(nn_checked PUBLIC -fsanitize=address,undefined)
+endif()
+foreach(name gradient learning storage limits)
+  add_executable(test_${name} tests/test_${name}.c)
+  target_link_libraries(test_${name} PRIVATE nn_checked)
+  target_compile_options(test_${name} PRIVATE -UNDEBUG)
+  add_test(NAME ${name} COMMAND test_${name})
+endforeach()
+
+add_executable(verify tools/verify.c)
+target_link_libraries(verify PRIVATE nn)
+add_executable(bench tools/bench.c)
+target_link_libraries(bench PRIVATE nn)

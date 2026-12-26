@@ -1,0 +1,8 @@
+{
+  "name": "@{dist}",
+  "version": "0.1.0",
+  "description": "@{title}",
+  "type": "module",
+  "scripts": { "build": "tsc -p .", "test": "tsc -p . && node --test dist" },
+  "devDependencies": { "@types/node": "^22.10.0", "typescript": "^5.7.0" }
+}

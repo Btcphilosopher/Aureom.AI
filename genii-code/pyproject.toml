@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "genii-code"
+version = "0.1.0"
+description = "GENII CODE: natural-language software engineering environment with real builds, tests and evidence."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "AUREOM.AI" }]
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pydantic>=2.8",
+  "sqlalchemy>=2.0.30",
+  "jinja2>=3.1",
+  "psutil>=5.9",
+  "typer>=0.12",
+  "rich>=13.7",
+]
+
+[project.optional-dependencies]
+claude = ["anthropic>=2.25,<3"]
+gemini = ["google-genai>=3.0,<4"]
+postgres = ["psycopg[binary]>=3.2"]
+dev = ["pytest>=8.2", "httpx>=0.27", "ruff>=0.6"]
+
+[project.scripts]
+genii-code = "genii_code.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["genii_code*"]
+
+[tool.setuptools.package-data]
+genii_code = ["generation/blueprints/**/files/**/*", "generation/blueprints/**/files/**/.*", "api/web/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+  "toolchain: builds real software; needs the named compilers and the sandbox",
+  "network: downloads packages from public registries",
+  "postgres: needs GENII_TEST_POSTGRES_URL",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["genii_code/generation/blueprints", "examples", "apps"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "S", "RUF"]
+ignore = ["E501", "S101", "S603", "S607", "RUF001", "RUF002", "RUF003", "RUF012", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "B"]
