@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from genii_code.architecture.graph import build as build_graph
 from genii_code.architecture.graph import hotspots
 from genii_code.core.models import Intent, Mode, now
+from genii_code.core.text import count
 from genii_code.editor.symbols import extract
 from genii_code.export.exporter import export, rebuild
 from genii_code.nlp.parser import parse
@@ -91,7 +92,7 @@ class Inspections:
         for component in manifest.components:
             files = [n for n in graph.nodes if n.parent == f"component:{component.name}"]
             needs = "".join(f" It uses {d}{f' ({component.interface[d]})' if d in component.interface else ''}." for d in component.depends_on)
-            rows.append(f"- **{component.name}** ({component.language}, `{component.path}/`, {len(files)} source files, {sum(f.detail['lines'] for f in files)} lines): {component.role}.{needs}")
+            rows.append(f"- **{component.name}** ({component.language}, `{component.path}/`, {count(len(files), 'source file')}, {sum(f.detail['lines'] for f in files)} lines): {component.role}.{needs}")
         lines.append("\n".join(rows))
         central = hotspots(graph)["central_files"]
         if central:
@@ -115,7 +116,7 @@ class Inspections:
         weak = [f"{row['component']}: {level} is {info['state']}" for row in evidence for level, info in row["levels"].items() if info["state"] in ("stale", "failed", "none") and level != "benchmarked"]
         parts = [
             f"{len(facts['cycles'])} import cycles" if facts["cycles"] else "No import cycles",
-            f"{len(facts['large_files'])} files over 500 lines" if facts["large_files"] else "no file over 500 lines",
+            f"{count(len(facts['large_files']), 'file')} over 500 lines" if facts["large_files"] else "no file over 500 lines",
             f"components without tests: {', '.join(facts['components_without_tests'])}" if facts["components_without_tests"] else "every component has tests",
             f"{len(findings)} security findings",
         ]
@@ -132,7 +133,7 @@ class Inspections:
         with self.run.step("audit", "Check dependencies for known vulnerabilities", "security") as step:
             audits = audit_dependencies(self.project, self.pipeline.builder)
             checked = [a for a in audits if a["status"] in ("clean", "vulnerable")]
-            step["detail"] = f"{len(checked)} of {len(audits)} components checked"
+            step["detail"] = f"{len(checked)} of {count(len(audits), 'component')} checked"
         report = {"at": now(), "findings": findings, "dependencies": audits, "scope": SCAN_SCOPE}
         self.run.result["security"] = report
         self.store.add_record("scan", self.project.slug, report)
@@ -176,17 +177,17 @@ class Inspections:
             raise NeedsInput("Exports are available as a ZIP file with the complete source, or as a git bundle. Container images and installers are not built.")
         with self.run.step("export", "Write the archive", "release") as step:
             made = export(self.project, self.run.settings.home / "exports", kind)
-            step["detail"] = f"{made.files} files, {made.size / 1024:.0f} KB"
+            step["detail"] = f"{count(made.files, 'file')}, {made.size / 1024:.0f} KB"
         if kind == "zip" and re.search(r"\b(verif\w+|clean(?:ly)?|reproduc\w+|rebuild|from scratch|check(?:ed)? it)\b", self.text, re.I):
             with self.run.step("rebuild", "Build the export in an empty environment", "release") as step:
                 made.rebuild = rebuild(self.run.settings.home / "exports" / f"{self.project.slug}.zip", self.project, self.run.emit, self.run.cancelled)
                 self.run.check()
                 counts = made.rebuild["counts"]
-                step["detail"] = f"{counts['passed']} tests passed, {counts['failed']} failed, {counts['skipped']} skipped"
+                step["detail"] = f"{count(counts['passed'], 'test')} passed, {counts['failed']} failed, {counts['skipped']} skipped"
                 step["state"] = "done" if made.rebuild["green"] else "failed"
         self.run.result["export"] = made.model_dump()
         self.store.add_record("export", self.project.slug, made)
-        parts = [f"Exported {made.files} files to {made.path}."]
+        parts = [f"Exported {count(made.files, 'file')} to {made.path}."]
         if made.rebuild:
             parts.append("The archive was unpacked, built and tested in an empty environment: " + ("all tests passed." if made.rebuild["green"] else "it did not pass."))
         elif kind == "zip":
@@ -221,7 +222,7 @@ class Inspections:
         self.run.result["commit"] = facts
         areas = ", ".join(f"{n} in {a}" for a, n in facts["areas"].items())
         added, removed = facts["symbols"]["added"], facts["symbols"]["removed"]
-        self.job.summary = f"{facts['id'][:8]} “{facts['subject']}”: {len(facts['files'])} files ({areas})." + (f" New: {', '.join(added[:12])}." if added else "") + (f" Removed: {', '.join(removed[:12])}." if removed else "")
+        self.job.summary = f"{facts['id'][:8]} “{facts['subject']}”: {count(len(facts['files']), 'file')} ({areas})." + (f" New: {', '.join(added[:12])}." if added else "") + (f" Removed: {', '.join(removed[:12])}." if removed else "")
 
     def _commit(self) -> None:
         git = self.project.git
@@ -233,10 +234,10 @@ class Inspections:
             raise NeedsInput("Not committed, because credentials were found: " + "; ".join(f"{f.path}:{f.line}" for f in secrets) + ". Remove them first.")
         given = re.search(r"[“\"'](?P<message>[^”\"']{3,})[”\"']", self.text) or re.search(r"\bmessage\s*:?\s*(?P<message>.+)$", self.text, re.I)
         message = given["message"].strip() if given else self._message(status)
-        self.run.ask("commit", f"Commit {len(status)} files to {git.branch()}", message, message=message, files=[f"{s.state} {s.path}" for s in status])
+        self.run.ask("commit", f"Commit {count(len(status), 'file')} to {git.branch()}", message, message=message, files=[f"{s.state} {s.path}" for s in status])
         commit = git.commit(message)
         self.run.result["commit"] = git.describe()
-        self.job.summary = f"Committed {len(status)} files as {commit[:8]}: {message.splitlines()[0]}"
+        self.job.summary = f"Committed {count(len(status), 'file')} as {commit[:8]}: {message.splitlines()[0]}"
 
     def _message(self, status) -> str:
         """Built from what happened since the last commit, not from an impression of it."""
@@ -249,7 +250,7 @@ class Inspections:
         done = [h for h in done if parse(h.instruction, has_project=start is not None).intent in changing]
         titles = [h.instruction.rstrip(".") for h in done]
         wanted = [t for t in titles if parse(t, has_project=True).intent is not Intent.DEBUG]
-        subject = f"Add {self.project.manifest.title}" if start is None else (wanted or [f"Update {len(status)} files"])[-1].splitlines()[0]
+        subject = f"Add {self.project.manifest.title}" if start is None else (wanted or [f"Update {count(len(status), 'file')}"])[-1].splitlines()[0]
         lines = [subject if len(subject) <= 72 else subject[:69] + "...", ""]
         if len(titles) > 1:
             lines += [*(f"- {t.splitlines()[0][:200]}" for t in dict.fromkeys(titles)), ""]

@@ -22,7 +22,7 @@ from genii_code.core.models import Event, Job, Mode
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="GENII CODE: describe software in your own words; get a repository that was really built and tested.")
 console = Console(highlight=False)
-MARK = {"done": "[green]✓[/]", "failed": "[red]✗[/]", "stopped": "[yellow]■[/]"}
+MARK = {"done": "[green]✓[/]", "failed": "[red]✗[/]", "warning": "[yellow]![/]", "stopped": "[yellow]■[/]"}
 STATE = {"proven": "[green]✓ proven[/]", "failed": "[red]✗ failed[/]", "stale": "[yellow]↻ stale[/]", "none": "–", "not_applicable": "[dim]n/a[/]"}
 
 

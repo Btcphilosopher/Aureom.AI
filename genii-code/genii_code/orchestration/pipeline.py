@@ -21,6 +21,7 @@ from genii_code.core.models import (
     Specification,
     now,
 )  # fmt: skip
+from genii_code.core.text import count
 from genii_code.debugging.localise import Culprit, Localiser, compose, hunks_between
 from genii_code.debugging.repair import propose
 from genii_code.editor.symbols import extract
@@ -122,19 +123,19 @@ class Pipeline:
             manifest.name = spec.slug
             self._show_spec(spec)
             source = "a built-in blueprint" if blueprint.id != "starter" else "a starter skeleton"
-            step["detail"] = f"{len(spec.requirements)} requirements, {len(spec.components)} components, from {source}"
+            step["detail"] = f"{count(len(spec.requirements), 'requirement')}, {count(len(spec.components), 'component')}, from {source}"
             self.run.result["source"] = {"blueprint": blueprint.describe(), "score": round(score, 2), "model": self.provider.model if planned else None}
         gaps = [r.text for r in spec.requirements if r.status is RequirementStatus.NOT_IMPLEMENTED]
         with self.run.step("plan", "Plan the work") as step:
             regeneration = initial(blueprint, spec, manifest)
             plan = self._plan(manifest, regeneration.changes, gaps, model=planned is not None)
             self.run.result["plan"] = plan.model_dump(mode="json")
-            step["detail"] = f"{len(regeneration.changes.changes)} files, {len(plan.steps)} steps" + (f"; {len(gaps)} requirements are not covered" if gaps else "")
+            step["detail"] = f"{count(len(regeneration.changes.changes), 'file')}, {count(len(plan.steps), 'step')}" + (f"; {len(gaps)} requirements are not covered" if gaps else "")
         if self.job.mode is Mode.PLAN:
-            self.job.summary = f"Plan for {spec.title}: {len(spec.components)} components, {len(regeneration.changes.changes)} files. Nothing was written."
+            self.job.summary = f"Plan for {spec.title}: {count(len(spec.components), 'component')}, {count(len(regeneration.changes.changes), 'file')}. Nothing was written."
             return "completed"
         warning = f"\n\nNot covered: {'; '.join(gaps)}" if gaps and not planned else ""
-        self.run.ask("apply_changes", f"Create the project “{spec.title}”", f"{len(regeneration.changes.changes)} files in {len(spec.components)} components.{warning}", spec=spec.model_dump(mode="json"), files=regeneration.changes.paths)
+        self.run.ask("apply_changes", f"Create the project “{spec.title}”", f"{count(len(regeneration.changes.changes), 'file')} in {count(len(spec.components), 'component')}.{warning}", spec=spec.model_dump(mode="json"), files=regeneration.changes.paths)
         project = Project.create(spec.slug, self.run.settings)
         self.run.project = project
         self.store.add_project(spec.slug, spec.title)
@@ -148,7 +149,7 @@ class Pipeline:
                 self._apply(regeneration.changes, f"before|{self.job.id}")
                 project.git.record_generated(regeneration.generated)
                 project.write_manifest(manifest)
-                step["detail"] = f"{len(regeneration.changes.changes)} files written"
+                step["detail"] = f"{count(len(regeneration.changes.changes), 'file')} written"
             if planned:
                 self._model_builds(spec)
             return self._finish(spec, manifest)
@@ -175,7 +176,7 @@ class Pipeline:
             mine = by_component.get(component.name, [])
             if mine:
                 needs = [f"write-{d}" for d in component.depends_on if d in by_component]
-                steps.append(PlanStep(id=f"write-{component.name}", title=f"Write {component.name}: {component.role}", agent=component.agent, phase="generate", depends_on=needs, detail=f"{len(mine)} files in {component.path}/"))
+                steps.append(PlanStep(id=f"write-{component.name}", title=f"Write {component.name}: {component.role}", agent=component.agent, phase="generate", depends_on=needs, detail=f"{count(len(mine), 'file')} in {component.path}/"))
         if "" in by_component:
             steps.append(PlanStep(id="write-docs", title="Write project documents", agent="documentation", phase="generate", detail=", ".join(c.path for c in by_component[""][:6])))
         affected = dependents(manifest, set(by_component) - {""})
@@ -199,9 +200,9 @@ class Pipeline:
         rows = [{"path": c.path, "action": c.action, "agent": c.agent} for c in changes.changes]
         self.run.result.setdefault("changes", []).extend(rows)
         self.run.result.setdefault("checkpoints", []).append(checkpoint)
-        self.run.emit("changes.applied", f"{len(rows)} files", files=rows, checkpoint=checkpoint)
-        for agent, count in Counter(c.agent for c in changes.changes).items():
-            self.run.bus.send(agent, "testing", "handoff", f"{count} files ready for testing", paths=[c.path for c in changes.changes if c.agent == agent][:100])
+        self.run.emit("changes.applied", f"{count(len(rows), 'file')}", files=rows, checkpoint=checkpoint)
+        for agent, files in Counter(c.agent for c in changes.changes).items():
+            self.run.bus.send(agent, "testing", "handoff", f"{count(files, 'file')} ready for testing", paths=[c.path for c in changes.changes if c.agent == agent][:100])
         return checkpoint
 
     def _propose(self, changes: ChangeSet, title: str, detail: str = "") -> None:
@@ -210,10 +211,10 @@ class Pipeline:
         self.run.result["diff"] = rows
         added, removed = sum(r["added"] for r in rows), sum(r["removed"] for r in rows)
         merged = sum(1 for r in rows if r["merge"] == "merged")
-        note = f"{len(rows)} files, +{added} −{removed}." + (f" {merged} of them were merged with your edits." if merged else "")
+        note = f"{count(len(rows), 'file')}, +{added} −{removed}." + (f" {merged} of them were merged with your edits." if merged else "")
         deletions = [c.path for c in changes.changes if c.action == "delete"]
         if deletions:
-            self.run.ask("delete_files", f"{title}: delete {len(deletions)} files", ", ".join(deletions), diff=rows)
+            self.run.ask("delete_files", f"{title}: delete {count(len(deletions), 'file')}", ", ".join(deletions), diff=rows)
         else:
             self.run.ask("apply_changes", title, "\n\n".join(filter(None, [note, detail])), diff=rows)
 
@@ -244,10 +245,10 @@ class Pipeline:
             manifest = self._merge_manifest(blueprint.manifest(spec), blueprint.manifest(amendment.spec))
             self.run.result["plan"] = self._plan(manifest, regeneration.changes, amendment.gaps).model_dump(mode="json")
             unchanged = len(self.project.workspace.files()) - sum(c.action != "create" for c in regeneration.changes.changes)
-            step["detail"] = f"{len(regeneration.changes.changes)} files change, {unchanged} stay as they are"
+            step["detail"] = f"{count(len(regeneration.changes.changes), 'file')} change, {unchanged} stay as they are"
         if self.job.mode is Mode.PLAN:
             self.run.result["diff"] = diff(self.project, regeneration.changes)
-            self.job.summary = f"{amendment.summary}: {len(regeneration.changes.changes)} files would change. Nothing was written."
+            self.job.summary = f"{amendment.summary}: {count(len(regeneration.changes.changes), 'file')} would change. Nothing was written."
             return "completed"
         self._propose(regeneration.changes, amendment.summary, f"Not covered: {'; '.join(amendment.gaps)}" if amendment.gaps else "")
         before = self._benchmark_before(amendment)
@@ -255,7 +256,7 @@ class Pipeline:
             checkpoint = self._apply(regeneration.changes, f"before|{self.job.id}")
             old_manifest = self.project.manifest
             self.project.write_manifest(manifest)
-            step["detail"] = f"{len(regeneration.changes.changes)} files written; checkpoint {checkpoint[:8]} taken first"
+            step["detail"] = f"{count(len(regeneration.changes.changes), 'file')} written; checkpoint {checkpoint[:8]} taken first"
         accepted = lambda: self.project.git.record_generated(regeneration.generated)  # noqa: E731
         if before is None:
             accepted()
@@ -284,7 +285,7 @@ class Pipeline:
         favoured = regenerate(self.project, blueprint, old, new, favour_update=True)
         touched = {c.path for c in found.conflicts}
         rows = diff(self.project, ChangeSet(summary="", changes=[c for c in favoured.changes.changes if c.path in touched]))
-        self.run.ask("overwrite_edits", f"Replace your edits in {len(found.conflicts)} files where they overlap with this change", listing, diff=rows)
+        self.run.ask("overwrite_edits", f"Replace your edits in {count(len(found.conflicts), 'file')} where they overlap with this change", listing, diff=rows)
         return favoured
 
     def _merge_manifest(self, old: Manifest, new: Manifest) -> Manifest:
@@ -308,7 +309,7 @@ class Pipeline:
             if measured is None or measured.error:
                 step["state"], step["detail"] = "failed", measured.error if measured and measured.error else "The current version does not build."
                 raise Declined(f"Nothing was changed: the current speed could not be measured, so an improvement could not be shown. {step['detail']}")
-            step["detail"] = summary(compare(measured.seconds, measured.seconds), None) if not measured.seconds else f"{len(measured.seconds)} measurements"
+            step["detail"] = summary(compare(measured.seconds, measured.seconds), None) if not measured.seconds else f"{count(len(measured.seconds), 'measurement')}"
             return measured.seconds
 
     def _benchmark_after(self, amendment: Amendment, before: dict[str, float], checkpoint: str, old_manifest: Manifest, status: str, accepted) -> str:
@@ -435,9 +436,9 @@ class Pipeline:
                 for component in chosen:
                     if phase == "bench":
                         measured = measure(self.builder, component)
-                        ledger.record(component, Level.BENCHMARKED, not measured.error, execution_id=measured.records[-1].id, summary=measured.error or f"{len(measured.seconds)} measurements", data={"seconds": measured.seconds})
+                        ledger.record(component, Level.BENCHMARKED, not measured.error, execution_id=measured.records[-1].id, summary=measured.error or f"{count(len(measured.seconds), 'measurement')}", data={"seconds": measured.seconds})
                         self.store.add_record("benchmark", self.project.slug, {"at": now(), "component": component.name, "seconds": measured.seconds})
-                        details.append(f"{component.name}: {measured.error or f'{len(measured.seconds)} measurements'}")
+                        details.append(f"{component.name}: {measured.error or f'{count(len(measured.seconds), 'measurement')}'}")
                         continue
                     records = [self.builder.execute(component, phase, command) for command in component.commands[phase]]
                     ok = all(r.ok for r in records)
@@ -451,7 +452,8 @@ class Pipeline:
                     else:
                         details.append(f"{component.name}: {'passed' if ok else 'reported problems'}")
                     if not ok:
-                        step["state"] = "failed"
+                        # Style is advice; a result that disagrees with a known answer is a fault.
+                        step["state"] = "warning" if phase == "lint" else "failed"
                         findings.append({"phase": phase, "component": component.name, "text": records[-1].output[-1500:]})
                 step["detail"] = "; ".join(details)
 
@@ -667,11 +669,11 @@ class Pipeline:
                 updated = rename_identifier(text, old, new)
                 if updated != text:
                     changes.append(FileChange(path=path, action="modify", content=updated, base_sha=workspace.sha(path), agent=toolchain.agent, reason=f"rename {old} to {new}"))
-            step["detail"] = f"defined in {', '.join(sorted(defined))}; {len(changes)} files change"
+            step["detail"] = f"defined in {', '.join(sorted(defined))}; {count(len(changes), 'file')} change"
         change_set = ChangeSet(summary=f"Rename {old} to {new}", changes=changes)
         if self.job.mode is Mode.PLAN:
             self.run.result["diff"] = diff(self.project, change_set)
-            self.job.summary = f"{len(changes)} files would change. Nothing was written."
+            self.job.summary = f"{count(len(changes), 'file')} would change. Nothing was written."
             return "completed"
         with self.run.step("before", "Run the tests before the change", "testing") as step:
             before = self._build()
@@ -688,7 +690,7 @@ class Pipeline:
             self.run.result["rolled_back"] = True
             self.job.summary = f"The renaming was undone because the results changed: {_outcome(after)}."
             return "failed"
-        self.job.summary = f"Renamed {old} to {new} in {len(changes)} files. {_outcome(after)}."
+        self.job.summary = f"Renamed {old} to {new} in {count(len(changes), 'file')}. {_outcome(after)}."
         self._diagrams(self.project.manifest.title)
         self._remember_spec()
         self.project.git.checkpoint(f"green|{self.job.id}")
@@ -740,7 +742,7 @@ class Pipeline:
         tasks.append(Task("documentation", "Write the README", "Write README.md for this project: what it does, its parts, how to build, test and use it. Read the code first. Describe only what exists."))
         with self.run.step("agents", "Agents write the components") as step:
             work = self._workers().run(tasks, spec.title)
-            step["detail"] = f"{len(work.changes.changes)} files by {len(tasks)} agents"
+            step["detail"] = f"{count(len(work.changes.changes), 'file')} by {len(tasks)} agents"
         self._accept(work, spec, f"Implementation of {spec.title}")
 
     def _accept(self, work, spec: Specification | None, title: str) -> None:
@@ -782,7 +784,7 @@ class Pipeline:
             return "completed"
         with self.run.step("agents", "Agents write the change", lead) as step:
             work = self._workers().run([Task(lead, self.job.instruction[:80], text, acting_for={"testing"} if lead != "architect" else set())], self.job.instruction[:80])
-            step["detail"] = f"{len(work.changes.changes)} files"
+            step["detail"] = f"{count(len(work.changes.changes), 'file')}"
         if not work.changes.changes:
             self.job.summary = "The agents changed nothing. " + " ".join(work.summaries.values())[-800:]
             return "failed"
@@ -802,7 +804,7 @@ def _outcome(result: BuildResult, names: set[str] | None = None) -> str:
     chosen = [r for r in result.components.values() if names is None or r.component in names]
     ran = [r for r in chosen if r.status in ("passed", "failed")]
     counts = {k: sum(getattr(r.report, k) for r in ran if r.report) for k in ("passed", "failed", "skipped")}
-    parts = [f"{counts['passed']} tests passed"]
+    parts = [f"{count(counts['passed'], 'test')} passed"]
     if counts["failed"]:
         parts.append(f"{counts['failed']} failed")
     if counts["skipped"]:

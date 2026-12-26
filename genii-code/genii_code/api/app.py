@@ -5,8 +5,7 @@ The server listens on this computer only. Every request needs the access token f
 the same browser cannot reach it.
 """
 
-from __future__ import annotations
-
+# Without `from __future__ import annotations`: FastAPI could not resolve the dependencies that `create_app` defines.
 import asyncio
 import contextlib
 import hmac
@@ -28,7 +27,7 @@ from genii_code.agents.roster import ROSTER
 from genii_code.architecture.graph import build as build_graph
 from genii_code.architecture.graph import mermaid
 from genii_code.config import Settings
-from genii_code.core.models import ChangeSet, Event, FileChange, Mode
+from genii_code.core.models import ChangeSet, Event, FileChange, Intent, Mode
 from genii_code.editor.lsp import LanguageServers, LspError, server_for
 from genii_code.editor.symbols import extract, language_of
 from genii_code.execution.sandbox import SandboxUnavailable, isolation_backend
@@ -120,9 +119,33 @@ def create_app(settings: Settings, engine: Engine | None = None) -> FastAPI:
     servers = LanguageServers()
     terminals: set[Terminal] = set()
 
+    # Language servers read compile commands and installed packages once, so a build makes them out of date.
+    rebuilt: set[str] = set()
+
+    def refresh(event: Event) -> None:
+        if event.type == "exec.finished" and event.data.get("phase") in ("resolve", "compile") and event.project:
+            rebuilt.add(event.project)
+        elif event.type == "job.finished" and event.project in rebuilt:
+            rebuilt.discard(event.project)
+            servers.stop(event.project)
+
+    unsubscribe = engine.bus.subscribe(refresh)
+
+    def checkpoints(found: Project) -> list[dict]:
+        """With the instruction that each one belongs to. The empty state before the project existed is left out."""
+        jobs = {j.id: j for j in engine.store.jobs(found.slug, limit=500)}
+        rows = []
+        for checkpoint in found.git.checkpoints()[:50]:
+            kind, _, name = checkpoint["label"].partition("|")
+            job = jobs.get(name)
+            if not (kind == "before" and job and job.intent is Intent.CREATE_PROJECT):
+                rows.append({**checkpoint, "instruction": job.instruction if job else None})
+        return rows
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         yield
+        unsubscribe()
         for terminal in list(terminals):
             terminal.close()
         servers.stop()
@@ -269,7 +292,7 @@ def create_app(settings: Settings, engine: Engine | None = None) -> FastAPI:
         memory = found.memory
         return {
             "slug": slug, "manifest": found.manifest.model_dump(mode="json"), "memory": memory.model_dump(mode="json"), "evidence": Ledger(found, engine.store).status(),
-            "git": found.git.status_dict(), "checkpoints": found.git.checkpoints()[:50], "busy": engine.busy(slug), "policy": engine.store.policy(slug), "location": str(found.repo),
+            "git": found.git.status_dict(), "checkpoints": checkpoints(found), "busy": engine.busy(slug), "policy": engine.store.policy(slug), "location": str(found.repo),
         }  # fmt: skip
 
     @app.delete("/api/projects/{slug}")
@@ -410,7 +433,7 @@ def create_app(settings: Settings, engine: Engine | None = None) -> FastAPI:
 
     @app.get("/api/projects/{slug}/git")
     def git_state(found: Opened) -> dict:
-        return {**found.git.status_dict(), "log": found.git.log(50), "checkpoints": found.git.checkpoints()[:50]}
+        return {**found.git.status_dict(), "log": found.git.log(50), "checkpoints": checkpoints(found)}
 
     @app.get("/api/projects/{slug}/git/file")
     def git_file(path: str, found: Opened, revision: Annotated[str, Field(pattern=r"^(HEAD|[0-9a-f]{40})$")] = "HEAD") -> dict:
@@ -435,7 +458,7 @@ def create_app(settings: Settings, engine: Engine | None = None) -> FastAPI:
     @app.post("/api/projects/{slug}/git/restore", dependencies=[Free])
     def restore(body: Restore, found: Opened) -> dict:
         """Return to a checkpoint. The present state is kept as a checkpoint first, so this can be undone."""
-        if body.checkpoint not in {c["id"] for c in found.git.checkpoints()}:
+        if body.checkpoint not in {c["id"] for c in checkpoints(found)}:
             raise HTTPException(404, "No such checkpoint.")
         kept = found.git.checkpoint("before|restore")
         paths = found.git.restore(body.checkpoint)

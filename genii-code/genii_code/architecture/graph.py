@@ -206,28 +206,61 @@ def _go(texts: dict[str, str]) -> set[Edge]:
 
 
 def _tables(texts: dict[str, str]) -> tuple[list[Node], set[Edge]]:
+    """Tables and foreign keys from the CREATE and ALTER statements of the migrations."""
     nodes: dict[str, Node] = {}
-    edges = set()
-    for path, text in texts.items():
+    edges: set[Edge] = set()
+    for path, text in sorted(texts.items()):
         # The same schema often exists once per database; one is enough for a picture.
         if not path.endswith(".sql") or is_test(path) or ("/sqlite/" in path and any("/postgresql/" in p for p in texts)):
             continue
-        for m in re.finditer(r"CREATE TABLE (?:IF NOT EXISTS )?\"?(?P<name>\w+)\"?\s*\((?P<body>.*?)\n?\)[^;]*;", text, re.S | re.I):
+        text = re.sub(r"--[^\n]*", "", text)
+        for m in re.finditer(r"CREATE TABLE (?:IF NOT EXISTS )?\"?(?P<name>\w+)\"?\s*\(", text, re.I):
             columns = []
-            for line in m["body"].split(",\n"):
-                line = line.strip()
-                parts = line.split()
-                if len(parts) < 2 or parts[0].upper() in {"CHECK", "PRIMARY", "FOREIGN", "UNIQUE", "CONSTRAINT"}:
+            for entry in _entries(text, m.end()):
+                parts = entry.split()
+                if foreign := re.match(r"(?:CONSTRAINT\s+\w+\s+)?FOREIGN KEY\s*\(\"?(\w+)\"?\)\s*REFERENCES\s+\"?(\w+)", entry, re.I):
+                    edges.add(Edge(f"table:{m['name']}", f"table:{foreign[2]}", "foreign_key", foreign[1]))
+                    for column in columns:
+                        if column["name"] == foreign[1]:
+                            column["key"] = "foreign"
                     continue
-                reference = re.search(r"REFERENCES\s+\"?(\w+)", line, re.I)
-                columns.append({"name": parts[0], "type": parts[1], "key": "primary" if "PRIMARY KEY" in line.upper() else "foreign" if reference else None})
+                if len(parts) < 2 or parts[0].upper() in ("CHECK", "UNIQUE", "PRIMARY", "CONSTRAINT", "EXCLUDE", "FOREIGN"):
+                    continue
+                name = parts[0].strip('"')
+                reference = re.search(r"REFERENCES\s+\"?(\w+)", entry, re.I)
+                columns.append({"name": name, "type": parts[1], "key": "primary" if "PRIMARY KEY" in entry.upper() else "foreign" if reference else None})
                 if reference:
-                    edges.add(Edge(f"table:{m['name']}", f"table:{reference[1]}", "foreign_key", parts[0]))
+                    edges.add(Edge(f"table:{m['name']}", f"table:{reference[1]}", "foreign_key", name))
             nodes[m["name"]] = Node(f"table:{m['name']}", m["name"], "table", language="sql", detail={"columns": columns, "path": path})
-        for m in re.finditer(r"ALTER TABLE (\w+) ADD COLUMN (\w+) (\w+)", text, re.I):
-            if m[1] in nodes:
-                nodes[m[1]].detail["columns"].append({"name": m[2], "type": m[3], "key": None})
-    return list(nodes.values()), edges
+        for m in re.finditer(r"ALTER TABLE \"?(\w+)\"? ADD (?:COLUMN )?(?:IF NOT EXISTS )?\"?(\w+)\"? (\w+)([^;]*)", text, re.I):
+            if m[1] not in nodes or m[2].upper() == "CONSTRAINT" or any(c["name"] == m[2] for c in nodes[m[1]].detail["columns"]):
+                continue
+            reference = re.search(r"REFERENCES\s+\"?(\w+)", m[4], re.I)
+            nodes[m[1]].detail["columns"].append({"name": m[2], "type": m[3], "key": "foreign" if reference else None})
+            if reference:
+                edges.add(Edge(f"table:{m[1]}", f"table:{reference[1]}", "foreign_key", m[2]))
+    return list(nodes.values()), {e for e in edges if e.target.removeprefix("table:") in nodes}
+
+
+def _entries(text: str, start: int) -> list[str]:
+    """The comma-separated parts of a parenthesis that was opened just before `start`."""
+    depth, quoted, entries, begin = 1, False, [], start
+    for i in range(start, len(text)):
+        c = text[i]
+        if c == "'":
+            quoted = not quoted
+        elif quoted:
+            continue
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+        if depth == 0 or (c == "," and depth == 1):
+            entries.append(text[begin:i].strip())
+            begin = i + 1
+        if depth == 0:
+            break
+    return [e for e in entries if e]
 
 
 # --------------------------------------------------------------------------- output

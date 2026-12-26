@@ -13,6 +13,7 @@ from genii_code.core.models import (
     RequirementStatus,
     TestReport,
 )
+from genii_code.core.text import count
 from genii_code.execution.builder import BuildResult
 from genii_code.project.project import Project
 from genii_code.project.store import Store
@@ -98,9 +99,9 @@ def evaluate(requirements: list[Requirement], reports: dict[str, TestReport], ma
             if not ran:
                 unproven.append(target)
         if failed:
-            requirement.status, requirement.note = RequirementStatus.FAILING, f"{failed} of {passed + failed} tests fail."
+            requirement.status, requirement.note = RequirementStatus.FAILING, f"{failed} of {count(passed + failed, 'test')} {'fails' if failed == 1 else 'fail'}."
         elif passed and not unproven:
-            requirement.status, requirement.note = RequirementStatus.TESTED, f"{passed} tests passed."
+            requirement.status, requirement.note = RequirementStatus.TESTED, f"{count(passed, 'test')} passed."
         else:
             requirement.status = RequirementStatus.IMPLEMENTED
-            requirement.note = f"{passed} tests passed; not run: {', '.join(unproven)}." if passed else "No test of this requirement has run yet."
+            requirement.note = f"{count(passed, 'test')} passed; not run: {', '.join(unproven)}." if passed else "No test of this requirement has run yet."
