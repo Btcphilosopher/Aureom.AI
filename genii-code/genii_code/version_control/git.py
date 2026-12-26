@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import re
+import secrets
 import subprocess
 from collections import Counter
 from dataclasses import asdict, dataclass
@@ -17,6 +18,7 @@ from pathlib import Path
 AUTHOR = {"GIT_AUTHOR_NAME": "GENII CODE", "GIT_AUTHOR_EMAIL": "genii-code@localhost",
           "GIT_COMMITTER_NAME": "GENII CODE", "GIT_COMMITTER_EMAIL": "genii-code@localhost"}  # fmt: skip
 _BRANCH = re.compile(r"^(?!-)(?!.*(?:\.\.|//|@\{|\.lock$))[A-Za-z0-9][A-Za-z0-9._/-]{0,120}(?<![/.])$")
+GENERATED = "refs/genii/generated"
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
 
@@ -95,7 +97,7 @@ class Git:
     # ------------------------------------------------------------------ checkpoints
 
     def _snapshot_tree(self) -> str:
-        index = self.root / ".git" / "genii-index"
+        index = self.root / ".git" / f"genii-index-{secrets.token_hex(4)}"
         env = {"GIT_INDEX_FILE": str(index)}
         index.unlink(missing_ok=True)
         try:
@@ -103,6 +105,30 @@ class Git:
             return self.run("write-tree", env=env).strip()
         finally:
             index.unlink(missing_ok=True)
+
+    def snapshot(self) -> str:
+        """Tree id of the working files as they are now, including untracked ones."""
+        return self._snapshot_tree()
+
+    def record_generated(self, files: dict[str, str]) -> None:
+        """Keep the generator's own output, so later changes to a file can be told apart from the user's edits."""
+        index = self.root / ".git" / f"genii-index-{secrets.token_hex(4)}"
+        env = {"GIT_INDEX_FILE": str(index)}
+        index.unlink(missing_ok=True)
+        try:
+            entries = [f"100644 {self.run('hash-object', '-w', '--stdin', stdin=content).strip()}\t{path}" for path, content in sorted(files.items())]
+            self.run("update-index", "--add", "--index-info", env=env, stdin="\n".join(entries) + "\n")
+            tree = self.run("write-tree", env=env).strip()
+        finally:
+            index.unlink(missing_ok=True)
+        commit = self.run("commit-tree", tree, "-m", "generated files", env=AUTHOR).strip()
+        self.run("update-ref", GENERATED, commit)
+
+    def generated(self, path: str) -> str | None:
+        return self.show(path, GENERATED)
+
+    def generated_files(self) -> list[str]:
+        return [p for p in self.run("ls-tree", "-r", "--name-only", "-z", GENERATED, check=False).split("\0") if p]
 
     def checkpoint(self, label: str) -> str:
         """Record the working tree as it is now. Returns the checkpoint's commit id."""

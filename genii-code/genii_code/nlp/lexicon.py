@@ -129,6 +129,7 @@ CUES: list[tuple[str, float, str]] = [
     ("add_feature", 1.0, rf"\b(?:to|into) (?:the|this|my|our|it)\b.*$|{PART}\b"),
     ("add_feature", 1.5, r"\bcontaineri[sz]e\b|\bdockeri[sz]e\b|\bkubernetes\b|\bci/?cd\b|\bgithub actions\b"),
     ("optimise", 3.0, r"\b(?:optimi[sz]e|speed(?:ing)?[\s-]?up|accelerate|tune|vectori[sz]e|paralleli[sz]e)\b|\b(?:cut|halve|lower|less|fewer)\b.*\b(?:time|ram|memory|latency|cpu|allocations?)\b|\btoo slow\b|\bmake\b.*\bfaster\b|\b(?:improve|increase|boost)\b.*\b(?:performance|speed|throughput|latency|efficiency)\b|\breduce\b.*\b(?:latency|memory|time|allocations?)\b"),
+    ("refactor", 4.0, r"^\s*(?:please\s+)?rename\b.+\b(?:to|as|into)\b"),
     ("refactor", 3.0, r"\b(?:refactor|restructure|modulari[sz]e|de-?duplicate|reorgani[sz]e|clean up|simplify)\b|\bsplit\b.*\binto\b|\b(?:remove|eliminate|extract|merge)\b.*\b(?:duplicat\w+|dead code|repetition)\b|\b(?:rewrite|convert|translate|port|migrate|move)\b.*\b(?:to|in|into)\b"),
     ("refactor", 3.0, r"^make (?:the|this|my) [\w\s-]+? (?:python|rust|go|c|c\+\+|kotlin|java|typescript|julia)\.?$"),
     ("debug", 3.0, r"\bdebug\b|\bfix\b|\btrack down\b|\bhangs?\b|\bfreez(?:es|ing)\b|\bblank (?:screen|page)\b|\bwhy (?:is|does|do|are|did|has)\b|\bmemory leak\b|\bsegmentation fault\b|\bsegfault\b|\bdeadlock\b|\brace condition\b|\bstack ?trace\b|\btraceback\b|\bcrash(?:es|ing|ed)?\b"),

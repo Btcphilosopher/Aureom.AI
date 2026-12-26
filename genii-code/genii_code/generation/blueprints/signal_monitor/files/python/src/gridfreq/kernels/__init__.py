@@ -8,13 +8,13 @@ from __future__ import annotations
 
 from types import ModuleType
 
-from gridfreq.kernels import reference
-
 #% if native
-from gridfreq.kernels import native
+from gridfreq.kernels import native, reference
 
 _active: ModuleType = native if native.available() else reference
 #% else
+from gridfreq.kernels import reference
+
 _active: ModuleType = reference
 #% endif
 

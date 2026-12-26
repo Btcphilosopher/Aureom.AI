@@ -66,7 +66,7 @@ class RelationalService(Blueprint):
     def _requirement(number: int, table: Table) -> Requirement:
         links = ", ".join(link.column[:-3].replace("_", " ") for link in table.links)
         text = f"Store {table.name.replace('_', ' ')}" + (f", linked to {links}" if links else "")
-        return Requirement(id=f"R{number}", text=text, feature=table.name, tests=[f"service:[sqlite-{table.name}]", f"service:[postgresql-{table.name}]", f"service:[{table.name}-"])
+        return Requirement(id=f"R{number}", text=text, feature=table.name, tests=[f"service:[sqlite-{table.name}", f"service:[postgresql-{table.name}"])
 
     def amend(self, spec: Specification, parsed: Parsed) -> Amendment | None:
         if parsed.intent not in {Intent.ADD_FEATURE, Intent.CREATE_PROJECT, Intent.UNKNOWN}:

@@ -137,8 +137,11 @@ class Workspace:
         return []
 
 
-def three_way_merge(base: str, current: str, updated: str) -> tuple[str, bool]:
-    """Merge a regenerated file with edits made since it was generated. Returns (text, clean)."""
+def three_way_merge(base: str, current: str, updated: str, *, favour_update: bool = False) -> tuple[str, bool]:
+    """Merge a regenerated file with edits made since it was generated. Returns (text, clean).
+
+    With `favour_update`, lines that both sides changed take the regenerated form; all other edits are kept.
+    """
     if current == base:
         return updated, True
     if updated in (base, current):
@@ -150,7 +153,7 @@ def three_way_merge(base: str, current: str, updated: str) -> tuple[str, bool]:
             path.write_text(text)
             paths.append(str(path))
         result = subprocess.run(
-            ["git", "merge-file", "-p", "-L", "your version", "-L", "generated earlier", "-L", "this change", *paths],
+            ["git", "merge-file", "-p", *(["--theirs"] if favour_update else []), "-L", "your version", "-L", "generated earlier", "-L", "this change", *paths],
             capture_output=True, text=True, timeout=30,
         )  # fmt: skip
     if result.returncode < 0 or result.returncode > 127:

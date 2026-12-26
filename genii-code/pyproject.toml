@@ -33,7 +33,7 @@ genii-code = "genii_code.cli:main"
 include = ["genii_code*"]
 
 [tool.setuptools.package-data]
-genii_code = ["generation/blueprints/**/files/**/*", "generation/blueprints/**/files/**/.*", "api/web/**/*"]
+genii_code = ["generation/blueprints/**/*", "generation/blueprints/**/.*", "api/web/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -51,7 +51,7 @@ extend-exclude = ["genii_code/generation/blueprints", "examples", "apps"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "S", "RUF"]
-ignore = ["E501", "S101", "S603", "S607", "RUF001", "RUF002", "RUF003", "RUF012", "B008"]
+ignore = ["E501", "RUF028", "S101", "S603", "S607", "RUF001", "RUF002", "RUF003", "RUF012", "B008"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "B"]

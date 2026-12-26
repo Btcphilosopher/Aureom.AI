@@ -62,7 +62,7 @@ def _gradle(results_dir: str = "{path}/build/test-results/test") -> dict:
         "commands": {
             "resolve": ["gradle -p {path} --console=plain --no-daemon testClasses resolveDependencies"],
             "compile": ["gradle -p {path} --console=plain --no-daemon --offline testClasses"],
-            "test": ["gradle -p {path} --console=plain --no-daemon --offline test"],
+            "test": ["gradle -p {path} --console=plain --no-daemon --offline test --rerun"],
         },
         "results": ResultsSpec(format="junit", path=results_dir),
         "network": ("resolve",),
@@ -128,7 +128,7 @@ TOOLCHAINS: tuple[Toolchain, ...] = (
     ),
     Toolchain(
         "go", "Go", "systems", (".go",), (("go", "go version"),),
-        {"compile": ["go -C {path} build ./..."], "test": ["go -C {path} test -json ./..."]},
+        {"compile": ["go -C {path} build ./..."], "test": ["go -C {path} test -count=1 -json ./..."]},
         ResultsSpec(format="gotest"), (), ("about.go", '"probe', '"broken'),
     ),
     Toolchain(

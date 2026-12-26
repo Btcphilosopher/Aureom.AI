@@ -117,7 +117,14 @@ def _host_roots() -> tuple[tuple[str, ...], tuple[str, ...]]:
             if location.startswith(("/usr/", "/bin/", "/sbin/", "/lib/")):
                 continue
             parts = Path(location).parts
-            if location.startswith(home + os.sep):
+            if "uv" in parts and "tools" in parts:
+                # A tool in its own environment (uv, pipx): the environment and the interpreter it was made with.
+                environment = os.path.join(*parts[: parts.index("tools") + 2])
+                roots.add(environment)
+                interpreter = os.path.realpath(os.path.join(environment, "bin", "python"))
+                if not interpreter.startswith(("/usr/", environment)):
+                    roots.add(os.path.dirname(os.path.dirname(interpreter)))
+            elif location.startswith(home + os.sep):
                 # Only the executables themselves: ~/.cargo also holds registry credentials.
                 roots.add(os.path.dirname(location) if ".cargo" in parts else location)
             elif parts[1] == "opt":
@@ -210,6 +217,7 @@ beforeSettings {{
             "GOFLAGS": "-mod=mod",
             "GOTOOLCHAIN": "local",
             "R_LIBS_USER": f"{cache}/r-library",
+            "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
             "CI": "true",
             "GENII_SANDBOX": self.backend,
         }
@@ -228,7 +236,7 @@ beforeSettings {{
                 "--uid", "1000", "--gid", "1000"]  # fmt: skip
         if network:
             args.append("--share-net")
-        args += ["--ro-bind", "/usr", "/usr", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--tmpfs", "/run"]
+        args += ["--ro-bind", "/usr", "/usr", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--tmpfs", "/run"]  # noqa: S108 - inside the sandbox
         for name in ("bin", "sbin", "lib", "lib64", "lib32"):
             host = Path("/") / name
             if host.is_symlink():

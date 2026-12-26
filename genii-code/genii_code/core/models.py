@@ -337,6 +337,26 @@ class AgentMessage(Model):
     reply_to: str | None = None
 
 
+class Job(Model):
+    id: str = Field(default_factory=lambda: new_id("job"))
+    project: str | None = None
+    instruction: str
+    mode: Mode = Mode.ASSISTED
+    intent: Intent | None = None
+    #: queued | running | waiting (for an approval) | completed | failed | cancelled | needs_input | interrupted
+    status: str = "queued"
+    created_at: str = Field(default_factory=now)
+    started_at: str | None = None
+    finished_at: str | None = None
+    #: The process running it, so that another one can tell whether it is still alive.
+    worker: str | None = None
+    #: One or two sentences on the outcome.
+    summary: str = ""
+    error: str | None = None
+    #: Everything the user interface shows for this job: analysis, plan, changes, build, tests.
+    result: dict[str, Any] = Field(default_factory=dict)
+
+
 class Approval(Model):
     id: str = Field(default_factory=lambda: new_id("apr"))
     job_id: str

@@ -56,6 +56,11 @@ _PATTERNS["cpp"] = _PATTERNS["c"]
 _COMPILED = {language: [(kind, re.compile(p)) for kind, p in patterns] for language, patterns in _PATTERNS.items()}
 
 
+def language_of(path: str) -> str | None:
+    toolchain = for_path(path)
+    return toolchain.id if toolchain else None
+
+
 def extract(path: str, text: str) -> list[Symbol]:
     toolchain = for_path(path)
     if toolchain is None:
