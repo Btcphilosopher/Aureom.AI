@@ -15,6 +15,8 @@ from collections import Counter
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from genii_code.core.files import link_inside, remove_inside, write_inside
+
 AUTHOR = {"GIT_AUTHOR_NAME": "GENII CODE", "GIT_AUTHOR_EMAIL": "genii-code@localhost",
           "GIT_COMMITTER_NAME": "GENII CODE", "GIT_COMMITTER_EMAIL": "genii-code@localhost"}  # fmt: skip
 _BRANCH = re.compile(r"^(?!-)(?!.*(?:\.\.|//|@\{|\.lock$))[A-Za-z0-9][A-Za-z0-9._/-]{0,120}(?<![/.])$")
@@ -151,19 +153,19 @@ class Git:
         """Make the working tree equal a checkpoint. The caller takes a checkpoint first and holds the approval."""
         current = self._snapshot_tree()
         changed = self.run("diff-tree", "-r", "--no-renames", "--name-status", "-z", current, checkpoint).split("\0")
-        paths = []
-        for state, path in zip(changed[::2], changed[1::2], strict=False):
-            target = self.root / path
+        rows = list(zip(changed[::2], changed[1::2], strict=False))
+        # Deletions first: a file may have to make room for a directory of the same name.
+        for state, path in sorted(rows, key=lambda row: row[0] != "D"):
             if state == "D":
-                target.unlink(missing_ok=True)
+                remove_inside(self.root, path)
+                continue
+            blob = subprocess.run(["git", "cat-file", "blob", f"{checkpoint}:{path}"], cwd=self.root, capture_output=True, check=True, timeout=30).stdout
+            mode = self.run("ls-tree", checkpoint, "--", path)[:6]
+            if mode == "120000":
+                link_inside(self.root, path, blob.decode())
             else:
-                blob = subprocess.run(["git", "cat-file", "blob", f"{checkpoint}:{path}"], cwd=self.root, capture_output=True, check=True, timeout=30)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(blob.stdout)
-                mode = self.run("ls-tree", checkpoint, "--", path)[:6]
-                target.chmod(0o755 if mode == "100755" else 0o644)
-            paths.append(path)
-        return paths
+                write_inside(self.root, path, blob, executable=mode == "100755")
+        return [path for _, path in rows]
 
     # ------------------------------------------------------------------ history (approval required)
 

@@ -60,15 +60,17 @@ def _tool_fixes(project: Project, component: ComponentManifest, diagnostics: lis
     from pathlib import Path
 
     from genii_code.execution.sandbox import Sandbox
+    from genii_code.project.workspace import Workspace
 
     with tempfile.TemporaryDirectory(prefix="genii-fix-") as tmp:
         copy = Path(tmp) / "repo"
-        shutil.copytree(project.repo, copy, ignore=shutil.ignore_patterns(".git", "target", "node_modules", "build"))
+        shutil.copytree(project.repo, copy, ignore=shutil.ignore_patterns(".git", "target", "node_modules", "build"), symlinks=True)
+        fixed_files = Workspace(copy)
         sandbox = Sandbox(copy, project.cache, project.settings)
         sandbox.run(f"cargo fix --offline --allow-no-vcs --broken-code --lib --tests --manifest-path {component.path}/Cargo.toml", phase=Phase.LINT)
         changes = []
         for path in project.workspace.files(f"{component.path}/"):
-            fixed = (copy / path).read_text(encoding="utf-8", errors="replace") if (copy / path).is_file() else None
-            if fixed is not None and path.endswith(".rs") and fixed != project.workspace.read(path):
+            fixed = fixed_files.read(path) if path.endswith(".rs") and fixed_files.exists(path) else None
+            if fixed is not None and fixed != project.workspace.read(path):
                 changes.append(FileChange(path=path, action="modify", content=fixed, base_sha=project.workspace.sha(path), agent=component.agent, reason="correction suggested by rustc"))
         return ChangeSet(summary="Apply the corrections rustc suggests", changes=changes)

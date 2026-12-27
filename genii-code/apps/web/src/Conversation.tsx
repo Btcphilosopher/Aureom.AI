@@ -162,6 +162,7 @@ export function JobCard({ id, agents, onOpen, onJob }: { id: string; agents: Ins
   if (!job) return null;
   const name = (agent: string) => agents.find((a) => a.id === agent)?.name ?? agent;
   const active = ACTIVE.includes(job.status);
+  const gaps = job.result.specification?.requirements.some((r) => r.status === "not_implemented" || r.status === "failing") && job.result.build;
   const pending = job.approvals?.filter((a) => a.status === "pending") ?? [];
   return (
     <article className="job">
@@ -185,7 +186,7 @@ export function JobCard({ id, agents, onOpen, onJob }: { id: string; agents: Ins
       {pending.map((a) => <ApprovalCard key={a.id} item={a} />)}
       {!active && (
         <div className={`outcome ${tone(job.status)}`}>
-          <p><Icon state={job.status === "completed" ? "done" : job.status === "failed" ? "failed" : "stopped"} label={words(job.status)} /> <span>{job.result.answer ? "" : job.summary}{job.result.answer && "Answered from the project's files."}</span></p>
+          <p><Icon state={job.status === "completed" ? (gaps ? "warning" : "done") : job.status === "failed" ? "failed" : "stopped"} label={words(job.status)} /> <span>{job.result.answer ? "" : job.summary}{job.result.answer && "Answered from the project's files."}</span></p>
           <Outcome result={job.result} onOpen={onOpen} />
           {job.error && job.error !== job.summary && <details><summary>Technical details</summary><pre>{job.error}</pre></details>}
         </div>

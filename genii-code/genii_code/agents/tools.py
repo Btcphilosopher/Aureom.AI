@@ -125,9 +125,7 @@ class Session:
     def write_file(self, args: dict) -> str:
         path = args["path"]
         self._may_write(path)
-        target = self.scratch.workspace.resolve(path)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(args["content"], encoding="utf-8")
+        self.scratch.workspace.write(path, args["content"])
         self._wrote(path)
         return f"Wrote {path}, {args['content'].count(chr(10)) + 1} lines."
 
@@ -138,7 +136,7 @@ class Session:
         count = text.count(old) if old else 0
         if count != 1:
             raise ToolError("old_text does not occur in the file." if count == 0 else f"old_text occurs {count} times. Include more surrounding lines.")
-        self.scratch.workspace.resolve(path).write_text(text.replace(old, new), encoding="utf-8")
+        self.scratch.workspace.write(path, text.replace(old, new))
         self._wrote(path)
         return f"Changed {path}."
 

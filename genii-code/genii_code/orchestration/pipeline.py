@@ -26,7 +26,7 @@ from genii_code.debugging.localise import Culprit, Localiser, compose, hunks_bet
 from genii_code.debugging.repair import propose
 from genii_code.editor.symbols import extract
 from genii_code.execution.builder import Builder, BuildResult, ComponentResult, dependents, order
-from genii_code.execution.toolchains import BY_ID, versions
+from genii_code.execution.toolchains import BY_ID, TOOLCHAINS, versions
 from genii_code.generation.blueprints import by_id, select
 from genii_code.generation.blueprints.base import Amendment, Blueprint, gap, next_number
 from genii_code.generation.changes import Regeneration, diff, initial, regenerate
@@ -105,6 +105,10 @@ class Pipeline:
     # ------------------------------------------------------------------ new project
 
     def _create(self) -> str:
+        named = [BY_ID[n].name if n in BY_ID else n for n in self.parsed.languages]
+        if named and not any(n in BY_ID and BY_ID[n].integrated for n in self.parsed.languages):
+            usable = ", ".join(t.name for t in TOOLCHAINS if t.integrated)
+            raise NeedsInput(f"GENII CODE cannot build or test {' or '.join(named)}; the editor only highlights it. Nothing was written. It can build {usable}.")
         blueprint, score = select(self.parsed)
         with self.run.step("specify", "Write the specification") as step:
             planned = None
@@ -516,11 +520,10 @@ class Pipeline:
             self.project.write_manifest(manifest)
 
     def _diagrams(self, title: str) -> None:
-        path = self.project.repo / DIAGRAMS
-        path.parent.mkdir(exist_ok=True)
-        text = document(build_graph(self.project.workspace, self.project.manifest), title)
-        if not path.exists() or path.read_text(encoding="utf-8") != text:
-            path.write_text(text, encoding="utf-8")
+        workspace = self.project.workspace
+        text = document(build_graph(workspace, self.project.manifest), title)
+        if not workspace.exists(DIAGRAMS) or workspace.read(DIAGRAMS) != text:
+            workspace.write(DIAGRAMS, text)
 
     # ------------------------------------------------------------------ tests and debugging
 

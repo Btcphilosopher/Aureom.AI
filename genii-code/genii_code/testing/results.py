@@ -53,7 +53,7 @@ def _fresh(path: Path, record: ExecutionRecord) -> bool:
 
 
 def _junit(path: Path, record: ExecutionRecord) -> list[TestCase]:
-    files = sorted(path.glob("*.xml")) if path.is_dir() else [path] if path.exists() else []
+    files = sorted(path.glob("*.xml")) if path.is_dir() else [path] if path.is_file() else []
     cases: list[TestCase] = []
     for file in files:
         if not _fresh(file, record):
@@ -80,7 +80,7 @@ def _junit(path: Path, record: ExecutionRecord) -> list[TestCase]:
 
 
 def _testthat(path: Path, record: ExecutionRecord, component_path: str) -> list[TestCase]:
-    if not path.exists() or not _fresh(path, record):
+    if not path.is_file() or not _fresh(path, record):
         return []
     return [
         TestCase(name=row["name"], suite=row["file"], file=f"{component_path}/tests/testthat/{row['file']}",

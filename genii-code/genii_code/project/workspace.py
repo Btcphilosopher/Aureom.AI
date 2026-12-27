@@ -10,10 +10,12 @@ from __future__ import annotations
 import fnmatch
 import os
 import re
+import stat
 import subprocess
 import tempfile
 from pathlib import Path
 
+from genii_code.core.files import remove_inside, write_inside
 from genii_code.core.models import ChangeSet, Conflict, FileChange, sha256
 
 IGNORED_DIRS = {".git", "node_modules", "target", "build", "dist", ".gradle", ".kotlin", ".venv", "venv", "__pycache__",
@@ -72,15 +74,26 @@ class Workspace:
             dirs[:] = sorted(d for d in dirs if d not in IGNORED_DIRS and not d.endswith(".egg-info"))
             for name in names:
                 relative = os.path.relpath(os.path.join(directory, name), self.root).replace(os.sep, "/")
-                if relative.startswith(prefix) and not name.startswith("test-results."):
+                if relative.startswith(prefix) and not name.startswith("test-results.") and self._ordinary(os.path.join(directory, name)):
                     found.append(relative)
         return sorted(found)
+
+    def _ordinary(self, path: str) -> bool:
+        """Leaves out links to places outside the project, and pipes, which would block whoever reads them."""
+        try:
+            return stat.S_ISREG(os.stat(path).st_mode) and (not os.path.islink(path) or Path(path).resolve().is_relative_to(self.root))
+        except OSError:
+            return False
 
     def tree_hash(self, prefix: str) -> str:
         """Fingerprint of the files below a directory; evidence is tied to it."""
         directory = prefix.rstrip("/") + "/" if prefix not in ("", ".") else ""
         lines = [f"{path}\0{self.sha(path)}" for path in self.files(directory) if not path.startswith(".genii/")]
         return sha256("\n".join(lines))[:20]
+
+    def write(self, path: str, text: str) -> None:
+        """For files GENII CODE maintains itself. Everybody else's changes go through `apply`."""
+        write_inside(self.root, self.resolve(path).relative_to(self.root).as_posix(), text)
 
     # ------------------------------------------------------------------ search
 
@@ -123,17 +136,11 @@ class Workspace:
         if conflicts:
             return conflicts
         for change in changes.changes:
-            target = self.resolve(change.path)
+            target = self.resolve(change.path).relative_to(self.root).as_posix()
             if change.action == "delete":
-                target.unlink()
-                continue
-            target.parent.mkdir(parents=True, exist_ok=True)
-            descriptor, temporary = tempfile.mkstemp(dir=target.parent, prefix=".genii-")
-            with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as handle:
-                handle.write(change.content or "")
-            executable = change.executable or (target.exists() and os.access(target, os.X_OK))
-            os.chmod(temporary, 0o755 if executable else 0o644)
-            os.replace(temporary, target)
+                remove_inside(self.root, target)
+            else:
+                write_inside(self.root, target, change.content or "", executable=change.executable or None)
         return []
 
 

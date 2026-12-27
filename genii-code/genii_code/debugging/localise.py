@@ -15,11 +15,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from genii_code.core.files import remove_inside, write_inside
 from genii_code.core.models import ComponentManifest, Phase
 from genii_code.execution.sandbox import Sandbox
 from genii_code.execution.toolchains import BY_ID, missing_tools
 from genii_code.project.project import Project
-from genii_code.project.workspace import IGNORED_DIRS
+from genii_code.project.workspace import IGNORED_DIRS, Workspace
 from genii_code.testing.results import parse_results
 
 
@@ -119,7 +120,7 @@ class Localiser:
             # Build output comes along, so experiments are incremental builds.
             skip = {".git", ".genii"} | (IGNORED_DIRS - {"target", "build", "dist", "node_modules", ".gradle"})
             shutil.copytree(self.project.repo, copy, ignore=lambda _d, names: [n for n in names if n in skip], symlinks=True)
-            sandbox = Sandbox(copy, self.project.cache, self.project.settings)
+            sandbox, experiment = Sandbox(copy, self.project.cache, self.project.settings), Workspace(copy)
             count = 0
 
             def fails(subset: list[Hunk]) -> bool:
@@ -128,12 +129,10 @@ class Localiser:
                     return False
                 count += 1
                 for path, text in compose(good, subset).items():
-                    target = copy / path
                     if text is None:
-                        target.unlink(missing_ok=True)
-                    elif not target.is_file() or target.read_text(encoding="utf-8", errors="replace") != text:
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                        target.write_text(text, encoding="utf-8")
+                        remove_inside(copy, path)
+                    elif not experiment.exists(path) or experiment.read(path) != text:
+                        write_inside(copy, path, text)
                 broken = self._broken(sandbox, copy, failing)
                 self.emit("debug.experiment", number=count, edits=len(subset), of=len(hunks), fails=broken)
                 return broken

@@ -84,7 +84,7 @@ class Project:
             return Manifest(name=self.slug, title=self.slug)
 
     def write_manifest(self, manifest: Manifest) -> None:
-        (self.repo / MANIFEST).write_text(manifest_text(manifest), encoding="utf-8")
+        self.workspace.write(MANIFEST, manifest_text(manifest))
 
     def component(self, name: str) -> ComponentManifest:
         found = next((c for c in self.manifest.components if c.name == name), None)
@@ -115,19 +115,16 @@ class Project:
 
     @property
     def memory(self) -> Memory:
-        path = self.repo / MEMORY
-        if not path.is_file():
+        if not self.workspace.exists(MEMORY):
             return Memory()
         try:
-            return Memory.model_validate_json(path.read_text(encoding="utf-8"))
+            return Memory.model_validate_json(self.workspace.read(MEMORY))
         except ValidationError as exc:
             raise ProjectError(f"{MEMORY} is not valid: {exc.errors()[0]['msg']}") from exc
 
     def write_memory(self, memory: Memory) -> None:
-        path = self.repo / MEMORY
-        path.parent.mkdir(exist_ok=True)
         memory.history = memory.history[-200:]
-        path.write_text(memory.model_dump_json(indent=2) + "\n", encoding="utf-8")
+        self.workspace.write(MEMORY, memory.model_dump_json(indent=2) + "\n")
 
 
 def manifest_text(manifest: Manifest) -> str:

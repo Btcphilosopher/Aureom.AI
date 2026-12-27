@@ -53,7 +53,7 @@ class Parsed:
 _LIST_LEAD = re.compile(
     r"\b(?:include|including|includes|with support for|supporting|support|featuring|features?(?:\s*:)|must have|should have|needs?|comprising|consisting of|handling|provides?|providing|with)\s+(?P<list>[^.;\n]+)", re.I
 )  # fmt: skip
-_EXCLUDE = re.compile(r"\b(?:without|excluding|except(?: for)?|do(?:es)? not (?:include|need|want|add|use)|don'?t (?:include|need|want|add|use)|leave out|skip|no)\s+(?:any\s+|an?\s+|the\s+)?(?P<what>[^.;,\n]+)", re.I)
+_EXCLUDE = re.compile(r"\b(?:without|excluding|except(?: for)?|do(?:es)? not (?:include|need|want|add|use)|don'?t (?:include|need|want|add|use)|leave out|skip|no|not (?:in|with|using)|instead of|rather than|(?<=, )not)\s+(?:any\s+|an?\s+|the\s+)?(?P<what>(?:(?!\bbut\b)[^.;,\n])+)", re.I)
 _CONSTRAINT = re.compile(r"(?:^|(?<=[.;\n]))\s*(?P<sentence>[^.;\n]*\b(?:must|shall|should|has to|have to|at least|at most|no more than|within)\b[^.;\n]*)", re.I)
 _ARTICLE = re.compile(r"^(?:an?|the|some|its|their|our|my)\s+", re.I)
 

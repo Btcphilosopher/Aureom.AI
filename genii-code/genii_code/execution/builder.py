@@ -132,7 +132,7 @@ class Builder:
 
     def resolve(self, components: list[ComponentManifest]) -> dict[str, ComponentResult]:
         """Install dependencies where the files declaring them changed. This is the only phase with network access."""
-        state_path = self.project.cache / "resolved.json"
+        state_path = self.project.sandbox.state / "resolved.json"
         state = json.loads(state_path.read_text()) if state_path.exists() else {}
         needed = [c for c in components if c.commands.get("resolve") and state.get(c.name) != self._dependency_hash(c)]
         results: dict[str, ComponentResult] = {}

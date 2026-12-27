@@ -26,6 +26,7 @@ from pathlib import Path
 import psutil
 
 from genii_code.config import Settings
+from genii_code.core.files import write_inside
 from genii_code.core.models import ExecutionRecord, Phase
 
 WORKSPACE = "/workspace"
@@ -143,19 +144,20 @@ class Sandbox:
     def __init__(self, repo: Path, cache: Path, settings: Settings) -> None:
         self.repo = repo.resolve()
         self.cache = cache.resolve()
+        #: Written by GENII CODE only. Unlike the cache it cannot be changed from inside the sandbox.
+        self.state = self.cache.parent / "state"
         self.settings = settings
         self.backend = isolation_backend(settings)
-        for sub in ("home", "logs", "tmp"):
+        for sub in ("home", "tmp"):
             (self.cache / sub).mkdir(parents=True, exist_ok=True)
+        (self.state / "logs").mkdir(parents=True, exist_ok=True)
         if settings.maven_mirror:
             self._configure_maven_mirror(settings.maven_mirror)
 
     def _configure_maven_mirror(self, mirror: str) -> None:
         """Gradle reads this from its user home in every phase, so online and offline builds agree on repositories."""
-        script = self.cache / "gradle" / "init.d" / "genii-mirror.init.gradle.kts"
-        script.parent.mkdir(parents=True, exist_ok=True)
-        script.write_text(
-            f"""val mirror = "{mirror}"
+        write_inside(
+            self.cache, "gradle/init.d/genii-mirror.init.gradle.kts", f"""val mirror = "{mirror}"
 val central = setOf("https://repo.maven.apache.org/maven2", "https://repo1.maven.org/maven2")
 fun RepositoryHandler.useMirror() {{
     all {{ if (this is MavenArtifactRepository && url.toString().trimEnd('/') in central) setUrl(mirror) }}
@@ -267,7 +269,7 @@ beforeSettings {{
         return args
 
     def _identity_files(self) -> dict[str, Path]:
-        base = self.cache / "etc"
+        base = self.state / "etc"
         base.mkdir(exist_ok=True)
         content = {
             "passwd": f"root:x:0:0:root:/:/bin/sh\ngenii:x:1000:1000:GENII sandbox:{CACHE}/home:/bin/bash\n",
@@ -353,7 +355,7 @@ beforeSettings {{
         record.exit_code = process.returncode
         record.seconds = round(time.monotonic() - started, 3)
         record.output = b"".join(chunks).decode("utf-8", "replace")
-        log = self.cache / "logs" / f"{record.id}.log"
+        log = self.state / "logs" / f"{record.id}.log"
         log.write_text(record.output)
         record.log_path = str(log)
         return record
