@@ -218,6 +218,9 @@ def version() -> None:
 
 
 def main() -> None:
+    """`genii-code "Build ..."` is short for `genii-code ask "Build ..."`."""
+    if len(sys.argv) > 1 and " " in sys.argv[1].strip():
+        sys.argv.insert(1, "ask")
     app()
 
 

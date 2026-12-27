@@ -486,7 +486,9 @@ class Pipeline:
         counts, total = Counter(r.status for r in spec.requirements), len(spec.requirements)
         parts = [_outcome(result) + ".", f"{counts[RequirementStatus.TESTED]} of {total} requirements are proven by tests."]
         if open_points := counts[RequirementStatus.NOT_IMPLEMENTED]:
-            parts.append(f"{open_points} are not implemented.")
+            parts.append(f"{open_points} {'is' if open_points == 1 else 'are'} not implemented.")
+        if unproven := counts[RequirementStatus.SPECIFIED]:
+            parts.append(f"{unproven} {'has' if unproven == 1 else 'have'} no test that would show it.")
         if skipped:
             parts.append("Not run: " + "; ".join(f"{r.component} ({r.reason})" for r in skipped))
         self.job.summary = " ".join(parts)
@@ -791,6 +793,10 @@ class Pipeline:
         if not work.changes.changes:
             self.job.summary = "The agents changed nothing. " + " ".join(work.summaries.values())[-800:]
             return "failed"
+        weakened = [c.path for c in work.changes.changes if c.action != "create" and _is_test(c.path)]
+        if weakened:
+            rule = "A refactoring should leave them as they are. " if refactor else ""
+            work.unfinished.append(f"Existing tests were changed: {', '.join(weakened)}. {rule}Look at these changes before you rely on the results.")
         self._accept(work, spec, self.job.instruction[:80])
         return self._finish(spec, self.project.manifest, decision=self.job.instruction[:200])
 
@@ -798,8 +804,12 @@ class Pipeline:
 # --------------------------------------------------------------------------- helpers
 
 
+def _is_test(path: str) -> bool:
+    return bool(re.search(r"(^|/)(tests?|testthat)/|(^|/)test[_.][^/]*$|[._]test\.[^/]*$", path))
+
+
 def _outstanding(spec: Specification) -> list[str]:
-    return [f"{r.id} {r.text}: {r.status.value.replace('_', ' ')}" + (f". {r.note}" if r.note else "") for r in spec.requirements if r.status in (RequirementStatus.NOT_IMPLEMENTED, RequirementStatus.FAILING)]
+    return [f"{r.id} {r.text}: {r.status.value.replace('_', ' ')}" + (f". {r.note}" if r.note else "") for r in spec.requirements if r.status in (RequirementStatus.NOT_IMPLEMENTED, RequirementStatus.FAILING, RequirementStatus.SPECIFIED)]
 
 
 def _outcome(result: BuildResult, names: set[str] | None = None) -> str:

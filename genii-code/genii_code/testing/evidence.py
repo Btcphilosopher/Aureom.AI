@@ -86,6 +86,9 @@ def evaluate(requirements: list[Requirement], reports: dict[str, TestReport], ma
     for requirement in requirements:
         if requirement.status is RequirementStatus.NOT_IMPLEMENTED:
             continue
+        if not requirement.tests:
+            requirement.status, requirement.note = RequirementStatus.SPECIFIED, "No test is linked to this requirement, so nothing shows that it is met."
+            continue
         relevant = [t for t in requirement.tests if t.split(":", 1)[0] in present]
         passed = failed = 0
         unproven = []
