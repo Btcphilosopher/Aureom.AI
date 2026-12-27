@@ -46,3 +46,8 @@ def test_one_letter_languages_need_a_context(text):
 def test_an_instruction_never_crashes_the_parser():
     for text in ("", "?", "(((", "a" * 20_000, "\x00", "Füge ein Modul hinzu", "名前", "Build " * 500):
         parse(text)
+
+
+@pytest.mark.parametrize(("text", "status"), [("What is the state of the project?", True), ("What's the current status?", True), ("Save the state of the application when it closes.", False), ("Add the status of the project to the report.", False)])
+def test_asking_for_the_status_is_not_asking_for_a_status_feature(text, status):
+    assert (parse(text, has_project=True).intent.value == "status") is status

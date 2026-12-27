@@ -41,7 +41,7 @@ from genii_code.orchestration.policy import ACTIONS, validate_policy
 from genii_code.project.dependencies import sbom
 from genii_code.project.project import MANIFEST, Project, ProjectError
 from genii_code.project.workspace import WorkspaceError
-from genii_code.testing.evidence import Ledger
+from genii_code.testing.evidence import Ledger, as_of_now
 from genii_code.version_control.git import GitError
 
 WEB = Path(__file__).parent / "web"
@@ -289,9 +289,11 @@ def create_app(settings: Settings, engine: Engine | None = None) -> FastAPI:
 
     @app.get("/api/projects/{slug}")
     def project(slug: str, found: Opened) -> dict:
-        memory = found.memory
+        memory, evidence = found.memory, Ledger(found, engine.store).status()
+        if memory.specification:
+            memory.specification.requirements = as_of_now(memory.specification.requirements, evidence)
         return {
-            "slug": slug, "manifest": found.manifest.model_dump(mode="json"), "memory": memory.model_dump(mode="json"), "evidence": Ledger(found, engine.store).status(),
+            "slug": slug, "manifest": found.manifest.model_dump(mode="json"), "memory": memory.model_dump(mode="json"), "evidence": evidence,
             "git": found.git.status_dict(), "checkpoints": checkpoints(found), "busy": engine.busy(slug), "policy": engine.store.policy(slug), "location": str(found.repo),
         }  # fmt: skip
 

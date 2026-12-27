@@ -1,0 +1,19 @@
+[package]
+name = "gridfreq-kernel"
+version = "0.1.0"
+edition = "2021"
+description = "Numerical kernel for Electricity Network Frequency Monitor: spectra, filters, rate of change and chart envelopes"
+
+[lib]
+name = "gridfreq_kernel"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "bench"
+path = "src/bin/bench.rs"
+
+[dependencies]
+
+[profile.release]
+lto = true
+codegen-units = 1

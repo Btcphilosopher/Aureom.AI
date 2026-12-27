@@ -1,0 +1,438 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "electricity-network-frequency-monitor",
+      "bom-ref": "electricity-network-frequency-monitor"
+    },
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "GENII CODE"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "Pygments",
+      "version": "2.21.1",
+      "purl": "pkg:pypi/Pygments@2.21.1",
+      "bom-ref": "engine:pkg:pypi/Pygments@2.21.1",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "annotated-doc",
+      "version": "0.0.7",
+      "purl": "pkg:pypi/annotated-doc@0.0.7",
+      "bom-ref": "engine:pkg:pypi/annotated-doc@0.0.7",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "annotated-types",
+      "version": "0.8.0",
+      "purl": "pkg:pypi/annotated-types@0.8.0",
+      "bom-ref": "engine:pkg:pypi/annotated-types@0.8.0",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "anyio",
+      "version": "4.16.0",
+      "purl": "pkg:pypi/anyio@4.16.0",
+      "bom-ref": "engine:pkg:pypi/anyio@4.16.0",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "click",
+      "version": "8.5.1",
+      "purl": "pkg:pypi/click@8.5.1",
+      "bom-ref": "engine:pkg:pypi/click@8.5.1",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fastapi",
+      "version": "0.168.5",
+      "purl": "pkg:pypi/fastapi@0.168.5",
+      "bom-ref": "engine:pkg:pypi/fastapi@0.168.5",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "h11",
+      "version": "0.16.0",
+      "purl": "pkg:pypi/h11@0.16.0",
+      "bom-ref": "engine:pkg:pypi/h11@0.16.0",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "httpcore2",
+      "version": "2.18.2",
+      "purl": "pkg:pypi/httpcore2@2.18.2",
+      "bom-ref": "engine:pkg:pypi/httpcore2@2.18.2",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "httpx2",
+      "version": "2.18.2",
+      "purl": "pkg:pypi/httpx2@2.18.2",
+      "bom-ref": "engine:pkg:pypi/httpx2@2.18.2",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "idna",
+      "version": "3.22",
+      "purl": "pkg:pypi/idna@3.22",
+      "bom-ref": "engine:pkg:pypi/idna@3.22",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "iniconfig",
+      "version": "2.3.1",
+      "purl": "pkg:pypi/iniconfig@2.3.1",
+      "bom-ref": "engine:pkg:pypi/iniconfig@2.3.1",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "numpy",
+      "version": "2.5.5",
+      "purl": "pkg:pypi/numpy@2.5.5",
+      "bom-ref": "engine:pkg:pypi/numpy@2.5.5",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "opentelemetry-api",
+      "version": "1.46.2",
+      "purl": "pkg:pypi/opentelemetry-api@1.46.2",
+      "bom-ref": "engine:pkg:pypi/opentelemetry-api@1.46.2",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "packaging",
+      "version": "26.4",
+      "purl": "pkg:pypi/packaging@26.4",
+      "bom-ref": "engine:pkg:pypi/packaging@26.4",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pluggy",
+      "version": "1.7.0",
+      "purl": "pkg:pypi/pluggy@1.7.0",
+      "bom-ref": "engine:pkg:pypi/pluggy@1.7.0",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pydantic",
+      "version": "2.14.4",
+      "purl": "pkg:pypi/pydantic@2.14.4",
+      "bom-ref": "engine:pkg:pypi/pydantic@2.14.4",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pydantic_core",
+      "version": "2.50.5",
+      "purl": "pkg:pypi/pydantic_core@2.50.5",
+      "bom-ref": "engine:pkg:pypi/pydantic_core@2.50.5",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pytest",
+      "version": "9.2.0",
+      "purl": "pkg:pypi/pytest@9.2.0",
+      "bom-ref": "engine:pkg:pypi/pytest@9.2.0",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "ruff",
+      "version": "0.17.8",
+      "purl": "pkg:pypi/ruff@0.17.8",
+      "bom-ref": "engine:pkg:pypi/ruff@0.17.8",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "starlette",
+      "version": "1.11.2",
+      "purl": "pkg:pypi/starlette@1.11.2",
+      "bom-ref": "engine:pkg:pypi/starlette@1.11.2",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "truststore",
+      "version": "0.10.5",
+      "purl": "pkg:pypi/truststore@0.10.5",
+      "bom-ref": "engine:pkg:pypi/truststore@0.10.5",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "typing-inspection",
+      "version": "0.4.5",
+      "purl": "pkg:pypi/typing-inspection@0.4.5",
+      "bom-ref": "engine:pkg:pypi/typing-inspection@0.4.5",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "typing_extensions",
+      "version": "4.16.0",
+      "purl": "pkg:pypi/typing_extensions@4.16.0",
+      "bom-ref": "engine:pkg:pypi/typing_extensions@4.16.0",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "uvicorn",
+      "version": "0.58.0",
+      "purl": "pkg:pypi/uvicorn@0.58.0",
+      "bom-ref": "engine:pkg:pypi/uvicorn@0.58.0",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "engine"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jvm",
+      "version": "2.1.21",
+      "purl": "pkg:maven/jvm@2.1.21",
+      "bom-ref": "dashboard:pkg:maven/jvm@2.1.21",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "dashboard"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.jetbrains.compose",
+      "version": "1.8.2",
+      "purl": "pkg:maven/org.jetbrains.compose@1.8.2",
+      "bom-ref": "dashboard:pkg:maven/org.jetbrains.compose@1.8.2",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "dashboard"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.jetbrains.kotlin.plugin.compose",
+      "version": "2.1.21",
+      "purl": "pkg:maven/org.jetbrains.kotlin.plugin.compose@2.1.21",
+      "bom-ref": "dashboard:pkg:maven/org.jetbrains.kotlin.plugin.compose@2.1.21",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "dashboard"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.jetbrains.kotlinx:kotlinx-coroutines-swing",
+      "version": "1.10.2",
+      "purl": "pkg:maven/org.jetbrains.kotlinx/kotlinx-coroutines-swing@1.10.2",
+      "bom-ref": "dashboard:pkg:maven/org.jetbrains.kotlinx/kotlinx-coroutines-swing@1.10.2",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "dashboard"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.jetbrains.kotlinx:kotlinx-serialization-json",
+      "version": "1.8.1",
+      "purl": "pkg:maven/org.jetbrains.kotlinx/kotlinx-serialization-json@1.8.1",
+      "bom-ref": "dashboard:pkg:maven/org.jetbrains.kotlinx/kotlinx-serialization-json@1.8.1",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "dashboard"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "plugin.serialization",
+      "version": "2.1.21",
+      "purl": "pkg:maven/plugin.serialization@2.1.21",
+      "bom-ref": "dashboard:pkg:maven/plugin.serialization@2.1.21",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "dashboard"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jsonlite",
+      "version": "1.8.8",
+      "purl": "pkg:cran/jsonlite@1.8.8",
+      "bom-ref": "statistics:pkg:cran/jsonlite@1.8.8",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "statistics"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "testthat",
+      "version": "3.2.1",
+      "purl": "pkg:cran/testthat@3.2.1",
+      "bom-ref": "statistics:pkg:cran/testthat@3.2.1",
+      "properties": [
+        {
+          "name": "genii:component",
+          "value": "statistics"
+        }
+      ]
+    }
+  ]
+}

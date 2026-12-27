@@ -1,0 +1,1095 @@
+{
+ "components": {
+  "schemas": {
+   "Alarm": {
+    "properties": {
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "peak": {
+      "title": "Peak",
+      "type": "number"
+     },
+     "severity": {
+      "title": "Severity",
+      "type": "string"
+     },
+     "since": {
+      "title": "Since",
+      "type": "string"
+     },
+     "since_ns": {
+      "title": "Since Ns",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind",
+     "severity",
+     "since_ns",
+     "since",
+     "peak"
+    ],
+    "title": "Alarm",
+    "type": "object"
+   },
+   "Batch": {
+    "properties": {
+     "readings": {
+      "items": {
+       "$ref": "#/components/schemas/Reading"
+      },
+      "maxItems": 100000,
+      "minItems": 1,
+      "title": "Readings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "readings"
+    ],
+    "title": "Batch",
+    "type": "object"
+   },
+   "EventView": {
+    "properties": {
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "end": {
+      "title": "End",
+      "type": "string"
+     },
+     "end_ns": {
+      "title": "End Ns",
+      "type": "integer"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "peak": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Peak"
+     },
+     "seconds": {
+      "title": "Seconds",
+      "type": "number"
+     },
+     "severity": {
+      "enum": [
+       "info",
+       "warning",
+       "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+     },
+     "start": {
+      "title": "Start",
+      "type": "string"
+     },
+     "start_ns": {
+      "title": "Start Ns",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind",
+     "severity",
+     "start",
+     "end",
+     "start_ns",
+     "end_ns",
+     "seconds",
+     "peak",
+     "description"
+    ],
+    "title": "EventView",
+    "type": "object"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "ImportResult": {
+    "properties": {
+     "report": {
+      "additionalProperties": true,
+      "title": "Report",
+      "type": "object"
+     },
+     "stored": {
+      "title": "Stored",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "stored",
+     "report"
+    ],
+    "title": "ImportResult",
+    "type": "object"
+   },
+   "LiveUpdate": {
+    "description": "State after a batch. `readings` holds the accepted part of the batch, for live charts.",
+    "properties": {
+     "accepted": {
+      "default": 0,
+      "title": "Accepted",
+      "type": "integer"
+     },
+     "alarms": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Alarm"
+      },
+      "title": "Alarms",
+      "type": "array"
+     },
+     "cleared": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Alarm"
+      },
+      "title": "Cleared",
+      "type": "array"
+     },
+     "frequency": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Frequency"
+     },
+     "late": {
+      "default": 0,
+      "title": "Late",
+      "type": "integer"
+     },
+     "readings": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Reading"
+      },
+      "title": "Readings",
+      "type": "array"
+     },
+     "rejected": {
+      "default": 0,
+      "title": "Rejected",
+      "type": "integer"
+     },
+     "rocof": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rocof"
+     },
+     "sequence": {
+      "title": "Sequence",
+      "type": "integer"
+     },
+     "time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Time"
+     },
+     "time_ns": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Time Ns"
+     }
+    },
+    "required": [
+     "sequence"
+    ],
+    "title": "LiveUpdate",
+    "type": "object"
+   },
+   "PeakView": {
+    "properties": {
+     "amplitude": {
+      "title": "Amplitude",
+      "type": "number"
+     },
+     "frequency": {
+      "title": "Frequency",
+      "type": "number"
+     },
+     "prominence": {
+      "title": "Prominence",
+      "type": "number"
+     }
+    },
+    "required": [
+     "frequency",
+     "amplitude",
+     "prominence"
+    ],
+    "title": "PeakView",
+    "type": "object"
+   },
+   "Reading": {
+    "properties": {
+     "hz": {
+      "title": "Hz",
+      "type": "number"
+     },
+     "time_ns": {
+      "title": "Time Ns",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "time_ns",
+     "hz"
+    ],
+    "title": "Reading",
+    "type": "object"
+   },
+   "SeriesView": {
+    "description": "Chart data: one entry per bucket, null where the bucket holds no reading.",
+    "properties": {
+     "end_ns": {
+      "title": "End Ns",
+      "type": "integer"
+     },
+     "high": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "High",
+      "type": "array"
+     },
+     "low": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Low",
+      "type": "array"
+     },
+     "mean": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Mean",
+      "type": "array"
+     },
+     "rate": {
+      "title": "Rate",
+      "type": "number"
+     },
+     "start_ns": {
+      "title": "Start Ns",
+      "type": "integer"
+     },
+     "time_ns": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Time Ns",
+      "type": "array"
+     }
+    },
+    "required": [
+     "start_ns",
+     "end_ns",
+     "rate",
+     "time_ns",
+     "low",
+     "high",
+     "mean"
+    ],
+    "title": "SeriesView",
+    "type": "object"
+   },
+   "SpectrumView": {
+    "properties": {
+     "density": {
+      "items": {
+       "type": "number"
+      },
+      "title": "Density",
+      "type": "array"
+     },
+     "frequency": {
+      "items": {
+       "type": "number"
+      },
+      "title": "Frequency",
+      "type": "array"
+     },
+     "peaks": {
+      "items": {
+       "$ref": "#/components/schemas/PeakView"
+      },
+      "title": "Peaks",
+      "type": "array"
+     },
+     "resolution": {
+      "title": "Resolution",
+      "type": "number"
+     }
+    },
+    "required": [
+     "frequency",
+     "density",
+     "resolution",
+     "peaks"
+    ],
+    "title": "SpectrumView",
+    "type": "object"
+   },
+   "Status": {
+    "properties": {
+     "backend": {
+      "title": "Backend",
+      "type": "string"
+     },
+     "first": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First"
+     },
+     "first_ns": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Ns"
+     },
+     "last": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last"
+     },
+     "last_ns": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Ns"
+     },
+     "readings": {
+      "title": "Readings",
+      "type": "integer"
+     },
+     "thresholds": {
+      "additionalProperties": true,
+      "title": "Thresholds",
+      "type": "object"
+     },
+     "version": {
+      "title": "Version",
+      "type": "string"
+     }
+    },
+    "required": [
+     "version",
+     "backend",
+     "readings",
+     "first",
+     "last",
+     "first_ns",
+     "last_ns",
+     "thresholds"
+    ],
+    "title": "Status",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "Electricity Network Frequency Monitor",
+  "version": "0.1.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/v1/events": {
+   "get": {
+    "operationId": "events_api_v1_events_get",
+    "parameters": [
+     {
+      "description": "Start of the period, nanoseconds since 1970 (inclusive)",
+      "in": "query",
+      "name": "start_ns",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Start of the period, nanoseconds since 1970 (inclusive)",
+       "title": "Start Ns"
+      }
+     },
+     {
+      "description": "End of the period, nanoseconds since 1970 (exclusive)",
+      "in": "query",
+      "name": "end_ns",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "End of the period, nanoseconds since 1970 (exclusive)",
+       "title": "End Ns"
+      }
+     },
+     {
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/EventView"
+         },
+         "title": "Response Events Api V1 Events Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Events"
+   }
+  },
+  "/api/v1/import": {
+   "post": {
+    "description": "Store a CSV file sent as the request body.",
+    "operationId": "import_csv_api_v1_import_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Import Csv"
+   }
+  },
+  "/api/v1/live/readings": {
+   "post": {
+    "operationId": "ingest_api_v1_live_readings_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Batch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LiveUpdate"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ingest"
+   }
+  },
+  "/api/v1/live/state": {
+   "get": {
+    "operationId": "state_api_v1_live_state_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LiveUpdate"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "State"
+   }
+  },
+  "/api/v1/live/stream": {
+   "get": {
+    "operationId": "stream_api_v1_live_stream_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Stream"
+   }
+  },
+  "/api/v1/report": {
+   "get": {
+    "operationId": "get_report_api_v1_report_get",
+    "parameters": [
+     {
+      "description": "Start of the period, nanoseconds since 1970 (inclusive)",
+      "in": "query",
+      "name": "start_ns",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Start of the period, nanoseconds since 1970 (inclusive)",
+       "title": "Start Ns"
+      }
+     },
+     {
+      "description": "End of the period, nanoseconds since 1970 (exclusive)",
+      "in": "query",
+      "name": "end_ns",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "End of the period, nanoseconds since 1970 (exclusive)",
+       "title": "End Ns"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "markdown",
+       "enum": [
+        "markdown",
+        "html",
+        "json"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Report"
+   }
+  },
+  "/api/v1/series": {
+   "get": {
+    "operationId": "series_api_v1_series_get",
+    "parameters": [
+     {
+      "description": "Start of the period, nanoseconds since 1970 (inclusive)",
+      "in": "query",
+      "name": "start_ns",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Start of the period, nanoseconds since 1970 (inclusive)",
+       "title": "Start Ns"
+      }
+     },
+     {
+      "description": "End of the period, nanoseconds since 1970 (exclusive)",
+      "in": "query",
+      "name": "end_ns",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "End of the period, nanoseconds since 1970 (exclusive)",
+       "title": "End Ns"
+      }
+     },
+     {
+      "in": "query",
+      "name": "points",
+      "required": false,
+      "schema": {
+       "default": 800,
+       "maximum": 5000,
+       "minimum": 2,
+       "title": "Points",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SeriesView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Series"
+   }
+  },
+  "/api/v1/spectrum": {
+   "get": {
+    "operationId": "spectrum_api_v1_spectrum_get",
+    "parameters": [
+     {
+      "description": "Start of the period, nanoseconds since 1970 (inclusive)",
+      "in": "query",
+      "name": "start_ns",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Start of the period, nanoseconds since 1970 (inclusive)",
+       "title": "Start Ns"
+      }
+     },
+     {
+      "description": "End of the period, nanoseconds since 1970 (exclusive)",
+      "in": "query",
+      "name": "end_ns",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "End of the period, nanoseconds since 1970 (exclusive)",
+       "title": "End Ns"
+      }
+     },
+     {
+      "in": "query",
+      "name": "max_frequency",
+      "required": false,
+      "schema": {
+       "default": 2.0,
+       "title": "Max Frequency",
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SpectrumView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Spectrum"
+   }
+  },
+  "/api/v1/statistics": {
+   "get": {
+    "description": "Tail risk, persistence and distribution of the deviations, computed in R.",
+    "operationId": "statistics_api_v1_statistics_get",
+    "parameters": [
+     {
+      "description": "Start of the period, nanoseconds since 1970 (inclusive)",
+      "in": "query",
+      "name": "start_ns",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Start of the period, nanoseconds since 1970 (inclusive)",
+       "title": "Start Ns"
+      }
+     },
+     {
+      "description": "End of the period, nanoseconds since 1970 (exclusive)",
+      "in": "query",
+      "name": "end_ns",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "End of the period, nanoseconds since 1970 (exclusive)",
+       "title": "End Ns"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Statistics Api V1 Statistics Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Statistics"
+   }
+  },
+  "/api/v1/status": {
+   "get": {
+    "operationId": "status_api_v1_status_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Status"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Status"
+   }
+  },
+  "/api/v1/summary": {
+   "get": {
+    "operationId": "summary_api_v1_summary_get",
+    "parameters": [
+     {
+      "description": "Start of the period, nanoseconds since 1970 (inclusive)",
+      "in": "query",
+      "name": "start_ns",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Start of the period, nanoseconds since 1970 (inclusive)",
+       "title": "Start Ns"
+      }
+     },
+     {
+      "description": "End of the period, nanoseconds since 1970 (exclusive)",
+      "in": "query",
+      "name": "end_ns",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "End of the period, nanoseconds since 1970 (exclusive)",
+       "title": "End Ns"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Summary Api V1 Summary Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Summary"
+   }
+  }
+ }
+}

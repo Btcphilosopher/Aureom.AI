@@ -10,7 +10,7 @@ from conftest import NETWORK, edit
 from genii_code.config import Settings
 from genii_code.core.models import Job, Mode
 from genii_code.orchestration.engine import Engine
-from genii_code.testing.evidence import Ledger
+from genii_code.testing.evidence import Ledger, as_of_now
 
 pytestmark = pytest.mark.toolchain("gcc", "cmake", "ninja")
 
@@ -51,9 +51,16 @@ def test_what_cannot_be_built_is_said_and_not_pretended(ask, engine, text):
     assert job.summary and engine.store.projects() == []
 
 
-def test_evidence_expires_when_files_change(network, engine):
+def test_evidence_expires_when_files_change(network, engine, ask):
     edit(network, "c/src/random.c", "\n", "\n/* touched */\n")
     assert {levels(engine, network)[n] for n in ("compiled", "tested", "verified")} == {"stale"}
+    # What rested on those tests is not shown as tested any more, until they have run again.
+    shown = as_of_now(network.memory.specification.requirements, Ledger(network, engine.store).status())
+    assert {r.status.value for r in shown} == {"implemented"} and "Run them again" in shown[0].note
+    assert "implemented" in ask("What is the state of the project?", network.slug).summary
+    assert ask("Run all tests.", network.slug).status == "completed"
+    shown = as_of_now(network.memory.specification.requirements, Ledger(network, engine.store).status())
+    assert {r.status.value for r in shown} == {"tested"}
 
 
 def test_a_defect_is_reproduced_located_and_corrected(network, ask, engine):
@@ -76,6 +83,16 @@ def test_declining_a_correction_leaves_the_files_and_claims_nothing(network, ask
     job = ask("The tests fail. Find the cause and fix it.", network.slug, answer=False)
     assert job.status != "completed" and (network.repo / "c/src/network.c").read_text() == broken
     assert "ixed" not in job.summary
+
+
+def test_a_security_review_says_what_it_did_not_check(network, ask):
+    edit(network, "c/src/random.c", "\n", "\n/* strcpy(a, b); in a comment is harmless */\n")
+    job = ask("Run a security review.", network.slug)
+    assert "No findings in the code." in job.summary and "Dependencies not checked" in job.summary and "network" in job.summary
+    assert [s["state"] for s in job.result["steps"]] == ["done", "done", "warning"]
+    edit(network, "c/src/random.c", "\n", "\nvoid f(char *a, char *b) { strcpy(a, b); }\n")
+    job = ask("Run a security review.", network.slug)
+    assert "1 high finding in the code." in job.summary and job.result["security"]["findings"][0]["path"] == "c/src/random.c"
 
 
 def test_review_mode_never_writes(network, ask):

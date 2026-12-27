@@ -595,7 +595,7 @@ class Pipeline:
         self.run.result["evidence"] = self.run.ledger.status()
         where = self.run.result.get("culprit")
         if fixed:
-            self.job.summary = f"Fixed: {fixed}. The tests were run again: {_outcome(result)}."
+            self.job.summary = f"Fixed. Correction made: {fixed[0].lower()}{fixed[1:]}. The tests were run again: {_outcome(result)}."
             self._remember_spec()
             if result.green:
                 self.project.git.checkpoint(f"green|{self.job.id}")

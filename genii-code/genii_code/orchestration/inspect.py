@@ -16,6 +16,7 @@ from genii_code.nlp.parser import parse
 from genii_code.orchestration.run import NeedsInput
 from genii_code.project.workspace import WorkspaceError
 from genii_code.security.scan import audit_dependencies, scan_files
+from genii_code.testing.evidence import as_of_now
 
 if TYPE_CHECKING:
     from genii_code.orchestration.pipeline import Pipeline
@@ -129,11 +130,15 @@ class Inspections:
     def _security(self) -> None:
         with self.run.step("scan", "Search for credentials and dangerous code", "security") as step:
             findings = [f.model_dump() for f in scan_files(self.project.workspace)]
-            step["detail"] = f"{len(findings)} findings"
+            step["detail"] = count(len(findings), "finding")
+            if findings:
+                step["state"] = "warning"
         with self.run.step("audit", "Check dependencies for known vulnerabilities", "security") as step:
             audits = audit_dependencies(self.project, self.pipeline.builder)
             checked = [a for a in audits if a["status"] in ("clean", "vulnerable")]
             step["detail"] = f"{len(checked)} of {count(len(audits), 'component')} checked"
+            if len(checked) < len(audits) or any(a["status"] == "vulnerable" for a in checked):
+                step["state"] = "warning"
         report = {"at": now(), "findings": findings, "dependencies": audits, "scope": SCAN_SCOPE}
         self.run.result["security"] = report
         self.store.add_record("scan", self.project.slug, report)
@@ -141,9 +146,11 @@ class Inspections:
             self.run.bus.send("security", self._owner(finding["path"]), "finding", finding["title"], finding["advice"], [finding["path"]])
         vulnerable = sum(len(a.get("vulnerabilities", [])) for a in audits)
         ranked = Counter(f["severity"] for f in findings)
-        self.job.summary = (", ".join(f"{n} {s}" for s, n in ranked.items()) + " findings in the code. " if findings else "No findings in the code. ") + (
-            f"{vulnerable} known vulnerabilities in dependencies." if checked else "Dependencies were not checked, because no audit tool is installed."
-        ) + f" {SCAN_SCOPE}"  # fmt: skip
+        code = ", ".join(f"{n} {s}" for s, n in ranked.items()) + f" {'finding' if len(findings) == 1 else 'findings'} in the code." if findings else "No findings in the code."
+        known = f"{vulnerable or 'No'} known {'vulnerability' if vulnerable == 1 else 'vulnerabilities'} in the dependencies of {', '.join(a['component'] for a in checked)}." if checked else ""
+        skipped = [a["component"] for a in audits if a not in checked]
+        unknown = f"Dependencies not checked, because no audit tool is available or it failed: {', '.join(skipped)}." if skipped else ""
+        self.job.summary = " ".join(filter(None, (code, known, unknown, SCAN_SCOPE)))
 
     def _owner(self, path: str) -> str:
         component = self.project.component_of(path)
@@ -157,7 +164,7 @@ class Inspections:
             self.run.result["evidence"] = self.run.ledger.status()
             self.run.result["outstanding"], self.run.result["limitations"] = memory.outstanding, memory.limitations
             step["detail"] = f"{len(memory.history)} recorded jobs"
-        requirements = memory.specification.requirements if memory.specification else []
+        requirements = as_of_now(memory.specification.requirements, self.run.result["evidence"]) if memory.specification else []
         counts = Counter(r.status.value.replace("_", " ") for r in requirements)
         tested = [r["component"] for r in self.run.result["evidence"] if r["levels"]["tested"]["state"] == "proven"]
         self.job.summary = f"Requirements: {', '.join(f'{n} {s}' for s, n in counts.items()) or 'none recorded'}. Tests are green for the current sources of: {', '.join(tested) or 'no component'}." + (f" Open: {'; '.join(memory.outstanding)}" if memory.outstanding else "")

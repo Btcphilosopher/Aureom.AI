@@ -177,5 +177,6 @@ main.page { max-width: 760px; margin: 0 auto; }
 @media (max-width: 900px) {
   .home { grid-template-columns: minmax(0, 1fr); padding: 24px 16px; gap: 28px; } .home h1 { font-size: 24px; }
   .workspace { display: block; overflow: auto; } .conversation { height: 60vh; border-right: 0; border-bottom: 1px solid var(--line); } .stage { height: 100vh; }
+  .title { flex-wrap: wrap; row-gap: 4px; } .title h1 { flex: 1; } .title .views { order: 3; flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; } .title .views button { white-space: nowrap; }
   .code, .changes, .split { grid-template-columns: minmax(0, 1fr); grid-template-rows: 34% minmax(0, 1fr); } .explorer, .side, .runs { border-right: 0; border-bottom: 1px solid var(--line); }
 }

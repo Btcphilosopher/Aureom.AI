@@ -80,6 +80,19 @@ class Ledger:
         return found
 
 
+def as_of_now(requirements: list[Requirement], rows: list[dict]) -> list[Requirement]:
+    """What the recorded results still say about the files as they are. `rows` comes from `Ledger.status`."""
+    stale = {row["component"] for row in rows if row["levels"][Level.TESTED.value]["state"] == "stale"}
+    shown = []
+    for requirement in requirements:
+        touched = sorted({t.split(":", 1)[0] for t in requirement.tests} & stale)
+        if touched and requirement.status in (RequirementStatus.TESTED, RequirementStatus.FAILING):
+            before = "passed" if requirement.status is RequirementStatus.TESTED else "failed"
+            requirement = requirement.model_copy(update={"status": RequirementStatus.IMPLEMENTED, "note": f"Its tests {before} before {', '.join(touched)} changed. Run them again."})
+        shown.append(requirement)
+    return shown
+
+
 def evaluate(requirements: list[Requirement], reports: dict[str, TestReport], manifest: Manifest) -> None:
     """Set each requirement's status from the tests that were really executed."""
     present = {c.name for c in manifest.components}

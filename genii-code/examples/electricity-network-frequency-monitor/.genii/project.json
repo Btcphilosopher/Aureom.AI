@@ -1,0 +1,323 @@
+{
+  "specification": {
+    "title": "Electricity Network Frequency Monitor",
+    "slug": "electricity-network-frequency-monitor",
+    "objective": "Build an application for monitoring electricity network frequency. Use Python for the computational engine, Rust for high-performance data processing and Kotlin for the desktop dashboard. Include CSV ingestion, frequency filtering, FFT analysis, anomaly detection, historical charts and a reporting module.",
+    "application_type": "scientific",
+    "languages": [
+      "rust",
+      "python",
+      "r",
+      "kotlin"
+    ],
+    "components": [
+      {
+        "name": "kernel",
+        "role": "Numerical kernel",
+        "language": "rust",
+        "path": "rust",
+        "agent": "rust",
+        "description": ""
+      },
+      {
+        "name": "engine",
+        "role": "Computational engine and API",
+        "language": "python",
+        "path": "python",
+        "agent": "python",
+        "description": ""
+      },
+      {
+        "name": "statistics",
+        "role": "Statistical analysis",
+        "language": "r",
+        "path": "r",
+        "agent": "r",
+        "description": ""
+      },
+      {
+        "name": "dashboard",
+        "role": "Desktop dashboard",
+        "language": "kotlin",
+        "path": "kotlin",
+        "agent": "kotlin",
+        "description": ""
+      }
+    ],
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "Read frequency recordings from CSV files and keep them in a history",
+        "kind": "functional",
+        "feature": "csv",
+        "status": "tested",
+        "tests": [
+          "engine:test_ingest",
+          "engine:test_store"
+        ],
+        "note": "21 tests passed."
+      },
+      {
+        "id": "R2",
+        "text": "Remove measurement errors and smooth the signal",
+        "kind": "functional",
+        "feature": "filtering",
+        "status": "tested",
+        "tests": [
+          "engine:test_filtering"
+        ],
+        "note": "4 tests passed."
+      },
+      {
+        "id": "R3",
+        "text": "Spectral analysis with FFT, and detection of oscillations",
+        "kind": "functional",
+        "feature": "fft",
+        "status": "tested",
+        "tests": [
+          "engine:test_spectrum"
+        ],
+        "note": "8 tests passed."
+      },
+      {
+        "id": "R4",
+        "text": "Detect limit excursions, fast changes, oscillations, spikes and gaps",
+        "kind": "functional",
+        "feature": "anomaly",
+        "status": "tested",
+        "tests": [
+          "engine:test_anomaly"
+        ],
+        "note": "15 tests passed."
+      },
+      {
+        "id": "R5",
+        "text": "Desktop dashboard with charts of the history",
+        "kind": "functional",
+        "feature": "dashboard",
+        "status": "tested",
+        "tests": [
+          "dashboard:RenderTest",
+          "dashboard:ScaleTest",
+          "dashboard:DashboardTest"
+        ],
+        "note": "14 tests passed."
+      },
+      {
+        "id": "R6",
+        "text": "Reports as Markdown, HTML and JSON",
+        "kind": "functional",
+        "feature": "reporting",
+        "status": "tested",
+        "tests": [
+          "engine:test_report"
+        ],
+        "note": "6 tests passed."
+      },
+      {
+        "id": "R7",
+        "text": "HTTP interface between the engine and the dashboard, with a tested contract",
+        "kind": "functional",
+        "feature": "api",
+        "status": "tested",
+        "tests": [
+          "engine:test_api",
+          "dashboard:ContractTest"
+        ],
+        "note": "14 tests passed."
+      },
+      {
+        "id": "R8",
+        "text": "Rust kernel for the numerical work, equivalent to the NumPy reference",
+        "kind": "functional",
+        "feature": "native",
+        "status": "tested",
+        "tests": [
+          "kernel:",
+          "engine:test_kernels"
+        ],
+        "note": "26 tests passed."
+      },
+      {
+        "id": "R9",
+        "text": "Accept readings in real time, raise alarms as they happen and stream them to the dashboard",
+        "kind": "functional",
+        "feature": "realtime",
+        "status": "tested",
+        "tests": [
+          "engine:test_realtime",
+          "dashboard:LiveTest"
+        ],
+        "note": "12 tests passed."
+      },
+      {
+        "id": "R10",
+        "text": "Faster spectra: planned FFT, two segments per transform, several cores",
+        "kind": "functional",
+        "feature": "fft_plan",
+        "status": "tested",
+        "tests": [
+          "kernel:kernel",
+          "kernel:threads"
+        ],
+        "note": "11 tests passed."
+      },
+      {
+        "id": "R11",
+        "text": "Statistics of the deviations in R: tail risk, persistence, normality",
+        "kind": "functional",
+        "feature": "r_statistics",
+        "status": "tested",
+        "tests": [
+          "statistics:",
+          "engine:test_statistics_r"
+        ],
+        "note": "12 tests passed."
+      }
+    ],
+    "locales": [],
+    "databases": [],
+    "blueprint": "signal_monitor",
+    "features": [
+      "csv",
+      "filtering",
+      "fft",
+      "anomaly",
+      "dashboard",
+      "reporting",
+      "api",
+      "native",
+      "realtime",
+      "r_statistics",
+      "fft_plan"
+    ],
+    "parameters": {
+      "nominal": "50.0",
+      "operational": "0.2",
+      "statutory": "0.5",
+      "rocof_warning": "0.125",
+      "rocof_critical": "1.0"
+    },
+    "assumptions": [
+      "The nominal frequency is 50 Hz.",
+      "Alarm limits start at ±0.2 Hz (operational) and ±0.5 Hz (statutory). Confirm them against the applicable grid code.",
+      "Python calls the Rust kernel through a C interface, and falls back to NumPy when it is not built.",
+      "Devices send readings over HTTP. An alarm closes after the signal has stayed inside its limit for two seconds.",
+      "R runs as a separate process for each request, so the engine works without R when statistics are not used."
+    ],
+    "open_questions": [],
+    "analysed_by": "rules",
+    "version": 4
+  },
+  "decisions": [
+    "Assumed: The nominal frequency is 50 Hz.",
+    "Assumed: Alarm limits start at ±0.2 Hz (operational) and ±0.5 Hz (statutory). Confirm them against the applicable grid code.",
+    "Assumed: Python calls the Rust kernel through a C interface, and falls back to NumPy when it is not built.",
+    "Assumed: Devices send readings over HTTP. An alarm closes after the signal has stayed inside its limit for two seconds.",
+    "Accept readings in real time, raise alarms as they happen and stream them to the dashboard",
+    "Faster spectra: planned FFT, two segments per transform, several cores. welch day segment 8192: 168 ms before, 4.93 ms after (34.1 times as fast).",
+    "Assumed: R runs as a separate process for each request, so the engine works without R when statistics are not used.",
+    "Statistics of the deviations in R: tail risk, persistence, normality"
+  ],
+  "outstanding": [],
+  "limitations": [],
+  "history": [
+    {
+      "at": "2026-12-27T06:52:29.845+00:00",
+      "job": "job_74df49aa9931",
+      "instruction": "Build an application for monitoring electricity network frequency. Use Python for the computational engine, Rust for high-performance data processing and Kotlin for the desktop dashboard. Include CSV ingestion, frequency filtering, FFT analysis, anomaly detection, historical charts and a reporting module.",
+      "outcome": "106 tests passed. 8 of 8 requirements are proven by tests.",
+      "tests": {
+        "dashboard": {
+          "passed": 19,
+          "failed": 0,
+          "skipped": 0
+        },
+        "engine": {
+          "passed": 74,
+          "failed": 0,
+          "skipped": 0
+        },
+        "kernel": {
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0
+        }
+      }
+    },
+    {
+      "at": "2026-12-27T06:53:22.141+00:00",
+      "job": "job_96daba131570",
+      "instruction": "Add a real-time data ingestion interface.",
+      "outcome": "105 tests passed, kernel unchanged and not run again. 9 of 9 requirements are proven by tests.",
+      "tests": {
+        "dashboard": {
+          "passed": 23,
+          "failed": 0,
+          "skipped": 0
+        },
+        "engine": {
+          "passed": 82,
+          "failed": 0,
+          "skipped": 0
+        },
+        "kernel": {
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0
+        }
+      }
+    },
+    {
+      "at": "2026-12-27T06:54:16.584+00:00",
+      "job": "job_d75f11da6653",
+      "instruction": "Improve the FFT performance.",
+      "outcome": "119 tests passed. 10 of 10 requirements are proven by tests.",
+      "tests": {
+        "dashboard": {
+          "passed": 23,
+          "failed": 0,
+          "skipped": 0
+        },
+        "engine": {
+          "passed": 82,
+          "failed": 0,
+          "skipped": 0
+        },
+        "kernel": {
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        }
+      }
+    },
+    {
+      "at": "2026-12-27T06:55:05.694+00:00",
+      "job": "job_3a23566afa03",
+      "instruction": "Add an R statistical analysis module.",
+      "outcome": "117 tests passed, kernel unchanged and not run again. 11 of 11 requirements are proven by tests.",
+      "tests": {
+        "dashboard": {
+          "passed": 23,
+          "failed": 0,
+          "skipped": 0
+        },
+        "engine": {
+          "passed": 86,
+          "failed": 0,
+          "skipped": 0
+        },
+        "statistics": {
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "kernel": {
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        }
+      }
+    }
+  ]
+}

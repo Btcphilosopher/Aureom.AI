@@ -151,7 +151,7 @@ def projects() -> None:
 @app.command()
 def status(project: str) -> None:
     """Show what is proven about each component, and the state of each requirement."""
-    from genii_code.testing.evidence import Ledger
+    from genii_code.testing.evidence import Ledger, as_of_now
 
     engine = _engine()
     try:
@@ -160,14 +160,15 @@ def status(project: str) -> None:
         console.print(escape(str(exc)), style="red")
         raise typer.Exit(2) from exc
     table = Table("Component", "Generated", "Compiled", "Tested", "Benchmarked", "Verified")
-    for row in Ledger(opened, engine.store).status():
+    evidence = Ledger(opened, engine.store).status()
+    for row in evidence:
         cells = [STATE[level["state"]] + (f"\n[dim]{escape(level['summary'])}[/]" if level.get("summary") and level["state"] != "not_applicable" else "") for level in row["levels"].values()]
         table.add_row(row["component"], *cells)
     console.print(table)
     memory = opened.memory
     if memory.specification:
         table = Table("", "Requirement", "State", "Reason")
-        for r in memory.specification.requirements:
+        for r in as_of_now(memory.specification.requirements, evidence):
             table.add_row(r.id, escape(r.text), r.status.value.replace("_", " "), escape(r.note or ""))
         console.print(table)
     engine.close()
@@ -214,7 +215,7 @@ def version() -> None:
     from genii_code.llm import describe
 
     settings = Settings.load()
-    console.print(json.dumps({"version": __version__, "home": str(settings.home), "isolation": isolation_backend(settings), "model": describe(settings)}, indent=2))
+    print(json.dumps({"version": __version__, "home": str(settings.home), "isolation": isolation_backend(settings), "model": describe(settings)}, indent=2))
 
 
 def main() -> None:

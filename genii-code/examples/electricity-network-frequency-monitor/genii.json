@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "name": "electricity-network-frequency-monitor",
+  "title": "Electricity Network Frequency Monitor",
+  "objective": "Build an application for monitoring electricity network frequency. Use Python for the computational engine, Rust for high-performance data processing and Kotlin for the desktop dashboard. Include CSV ingestion, frequency filtering, FFT analysis, anomaly detection, historical charts and a reporting module.",
+  "components": [
+    {
+      "name": "kernel",
+      "language": "rust",
+      "path": "rust",
+      "agent": "rust",
+      "role": "Numerical kernel",
+      "commands": {
+        "resolve": [
+          "cargo fetch --manifest-path rust/Cargo.toml"
+        ],
+        "compile": [
+          "cargo build --release --offline --manifest-path rust/Cargo.toml"
+        ],
+        "test": [
+          "cargo test --offline --manifest-path rust/Cargo.toml"
+        ],
+        "bench": [
+          "cargo run --quiet --release --offline --manifest-path rust/Cargo.toml --bin bench"
+        ]
+      },
+      "results": {
+        "format": "cargo"
+      },
+      "depends_on": [],
+      "interface": {},
+      "verifies": [],
+      "requires": [
+        "cargo",
+        "rustc"
+      ]
+    },
+    {
+      "name": "engine",
+      "language": "python",
+      "path": "python",
+      "agent": "python",
+      "role": "Computational engine and API",
+      "commands": {
+        "resolve": [
+          "pip install --quiet -e \"python[dev]\""
+        ],
+        "compile": [
+          "python -m compileall -q python"
+        ],
+        "test": [
+          "python -m pytest python -q --junitxml=python/test-results.xml -p no:cacheprovider"
+        ],
+        "generate": [
+          "python -m gridfreq.contract contract"
+        ],
+        "lint": [
+          "ruff check python"
+        ],
+        "verify": [
+          "python -m gridfreq.verification"
+        ]
+      },
+      "results": {
+        "format": "junit",
+        "path": "python/test-results.xml"
+      },
+      "depends_on": [
+        "kernel",
+        "statistics"
+      ],
+      "interface": {
+        "kernel": "C interface (ctypes)",
+        "statistics": "Rscript process, JSON"
+      },
+      "verifies": [
+        "engine",
+        "kernel"
+      ],
+      "requires": [
+        "python3"
+      ]
+    },
+    {
+      "name": "dashboard",
+      "language": "kotlin",
+      "path": "kotlin",
+      "agent": "kotlin",
+      "role": "Desktop dashboard",
+      "commands": {
+        "resolve": [
+          "gradle -p kotlin --console=plain --no-daemon testClasses resolveDependencies"
+        ],
+        "compile": [
+          "gradle -p kotlin --console=plain --no-daemon --offline testClasses"
+        ],
+        "test": [
+          "gradle -p kotlin --console=plain --no-daemon --offline test --rerun"
+        ],
+        "preview": [
+          "gradle -p kotlin --console=plain --no-daemon --offline snapshot"
+        ]
+      },
+      "results": {
+        "format": "junit",
+        "path": "kotlin/build/test-results/test"
+      },
+      "depends_on": [
+        "engine"
+      ],
+      "interface": {
+        "engine": "HTTP and JSON, examples in contract/"
+      },
+      "verifies": [],
+      "requires": [
+        "java",
+        "gradle"
+      ]
+    },
+    {
+      "name": "statistics",
+      "language": "r",
+      "path": "r",
+      "agent": "r",
+      "role": "Statistical analysis",
+      "commands": {
+        "test": [
+          "Rscript r/run_tests.R"
+        ]
+      },
+      "results": {
+        "format": "testthat",
+        "path": "r/test-results.json"
+      },
+      "depends_on": [],
+      "interface": {},
+      "verifies": [],
+      "requires": [
+        "Rscript"
+      ]
+    }
+  ],
+  "blueprint": {
+    "id": "signal_monitor",
+    "title": "Network frequency monitor",
+    "version": "1.0.0",
+    "fingerprint": "1fc9c8a5bf59"
+  },
+  "toolchains": {
+    "python3": "Python 3.13.18",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "gradle": "Gradle 8.14.9",
+    "Rscript": "Rscript (R) version 4.3.3 (2024-02-29)"
+  },
+  "dependencies": {
+    "engine": [
+      "Pygments==2.21.1",
+      "annotated-doc==0.0.7",
+      "annotated-types==0.8.0",
+      "anyio==4.16.0",
+      "click==8.5.1",
+      "fastapi==0.168.5",
+      "h11==0.16.0",
+      "httpcore2==2.18.2",
+      "httpx2==2.18.2",
+      "idna==3.22",
+      "iniconfig==2.3.1",
+      "numpy==2.5.5",
+      "opentelemetry-api==1.46.2",
+      "packaging==26.4",
+      "pluggy==1.7.0",
+      "pydantic==2.14.4",
+      "pydantic_core==2.50.5",
+      "pytest==9.2.0",
+      "ruff==0.17.8",
+      "starlette==1.11.2",
+      "truststore==0.10.5",
+      "typing-inspection==0.4.5",
+      "typing_extensions==4.16.0",
+      "uvicorn==0.58.0"
+    ],
+    "dashboard": [
+      "jvm==2.1.21",
+      "org.jetbrains.compose==1.8.2",
+      "org.jetbrains.kotlin.plugin.compose==2.1.21",
+      "org.jetbrains.kotlinx:kotlinx-coroutines-swing==1.10.2",
+      "org.jetbrains.kotlinx:kotlinx-serialization-json==1.8.1",
+      "plugin.serialization==2.1.21"
+    ],
+    "statistics": [
+      "jsonlite==1.8.8",
+      "testthat==3.2.1"
+    ]
+  }
+}
