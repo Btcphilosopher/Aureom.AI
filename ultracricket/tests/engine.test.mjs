@@ -185,3 +185,25 @@ test('sector and line are mirrored for left-handers', () => {
   assert.equal(Geometry.SECTORS[Geometry.sector(100, 'R')], 'Point'); assert.equal(Geometry.SECTORS[Geometry.sector(260, 'L')], 'Point');
   assert.equal(Geometry.line(30, 'R'), 'Outside off'); assert.equal(Geometry.line(30, 'L'), 'Down leg');
 });
+test('nobody who bowled in the previous over may start the next, even as a mid-over replacement', () => {
+  const g = play(); g.start(); g.ball(); g.ball(); g.put({ t: 'bowler', p: 'B10' }); for (let i = 0; i < 4; i++) g.ball();
+  assert.match(g.api.check({ t: 'bowler', p: 'B11' }), /previous over/); assert.match(g.api.check({ t: 'bowler', p: 'B10' }), /previous over/); assert.equal(g.api.check({ t: 'bowler', p: 'B9' }), null);
+  assert.deepEqual([g.S.cur.bowling.get('B11').balls, g.S.cur.bowling.get('B10').balls], [2, 4]);
+});
+test('a bowler replaced before delivering a ball does not appear in the figures', () => {
+  const g = play(); g.start(); g.put({ t: 'bowler', p: 'B9' }); g.ball(); assert.equal(g.S.cur.bowling.has('B11'), false); assert.equal(g.S.cur.bowling.get('B9').balls, 1); reconciles(g.m);
+});
+test('rain resumes the same session; lunch ends it', () => {
+  const g = play(); g.put({ t: 'session', s: 'Morning', day: 1 }); g.start(); g.ball({ r: 4, bd: 4 }); g.put({ t: 'break', k: 'Rain' }); assert.equal(g.S.onBreak, 'Rain');
+  g.put({ t: 'session', s: 'Morning', day: 1 }); g.ball({ r: 1 }); assert.equal(g.S.onBreak, null); assert.deepEqual([g.S.sessions.length, g.S.sessions[0].runs, g.S.sessions[0].balls], [1, 5, 2]);
+  g.put({ t: 'break', k: 'Lunch' }); g.put({ t: 'session', s: 'Afternoon', day: 1 }); g.ball({ r: 2 }); assert.deepEqual(g.S.sessions.map(x => x.runs), [5, 2]);
+});
+test('penalty runs keep their place through a ball CSV', () => {
+  const g = play('T20'); g.start(); g.ball({ r: 1 }); g.put({ t: 'pen', to: 'AAA', runs: 5 }); g.ball({ r: 2 }); g.put({ t: 'pen', to: 'AAA', runs: 5 }); g.ball();
+  const D = reconciles(g.m), back = Adapters.parse(Adapters.ballsCsv(D)); assert.deepEqual(back.problems, []); const E = Engine.derive(back.match);
+  assert.deepEqual([E.innings[0].runs, E.innings[0].extras.pen, E.innings[0].balls], [13, 10, 3]);
+});
+test('penalties before the first ball survive a ball CSV', () => {
+  const g = play('T20'); g.start(); g.put({ t: 'pen', to: 'AAA', runs: 5 }); g.ball({ r: 1 });
+  const back = Adapters.parse(Adapters.ballsCsv(reconciles(g.m))); assert.deepEqual(back.problems, []); assert.equal(Engine.derive(back.match).innings[0].runs, 6);
+});

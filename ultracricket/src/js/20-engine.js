@@ -300,6 +300,7 @@ const Engine = (() => {
 
     function applyBall(ev) {
       const inn = S.cur, t = Calc.tally(ev), sess = ensureSession();
+      S.onBreak = null;
       if (!S.over) {
         S.over = { no: inn.overs.length, bowler: S.bowler, bowlers: [S.bowler], balls: [], legal: 0, runs: 0, charged: 0, wkts: 0, inn: inn.no,
           day: S.day, sess: sess.key, start: S.pendingStart ?? null, startScore: inn.runs, startWkts: inn.wkts, complete: false, maiden: false };
@@ -489,7 +490,7 @@ const Engine = (() => {
     if (!S.cur) return 'Match not started';
     if (S.result) return Results.text(S.result, name);
     const c = S.cur;
-    if (c.target !== null) return `${name(c.bat)} need ${Fmt.plural(pos.required, 'run')} with ${Fmt.plural(pos.wicketsLeft, 'wicket')} remaining${pos.ballsLeft !== undefined ? ` from ${Fmt.plural(pos.ballsLeft, 'ball')}` : ''}`;
+    if (c.target !== null) return `${name(c.bat)} need ${Fmt.plural(pos.required, 'run')}${pos.ballsLeft !== undefined ? ` from ${Fmt.plural(pos.ballsLeft, 'ball')}` : ''} with ${Fmt.plural(pos.wicketsLeft, 'wicket')} remaining`;
     if (S.innings.length === 1) return c.closed ? `${name(c.bat)} ${c.declared ? 'declared' : 'all out'} for ${c.runs}` : `${name(c.bat)} are batting first`;
     if (pos.lead === 0) return 'Scores are level';
     return pos.lead > 0 ? `${name(c.bat)} lead by ${Fmt.plural(pos.lead, 'run')}` : `${name(c.bat)} trail by ${Fmt.plural(-pos.lead, 'run')}`;

@@ -213,7 +213,11 @@ const Adapters = (() => {
   }
 
   /* ---------- Native JSON ---------- */
-  const toJson = match => JSON.stringify({ schema: SCHEMA, version: 1, exportedAt: new Date().toISOString(), match: { ...match, checkpoints: undefined, full: undefined } }, null, 1);
+  /* One event per line: compact, and still readable in a diff. */
+  const toJson = match => {
+    const { events, checkpoints, full, ...rest } = match, head = JSON.stringify({ schema: SCHEMA, version: 1, exportedAt: new Date().toISOString(), match: rest });
+    return `${head.slice(0, -2)}${Object.keys(rest).length ? ',' : ''}"events":[\n${events.map(e => JSON.stringify(e)).join(',\n')}\n]}}`;
+  };
   function fromNative(json) {
     const m = json.match, problems = [];
     const need = (ok, msg) => { if (!ok) problems.push(msg); };

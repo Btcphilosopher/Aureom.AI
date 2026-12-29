@@ -45,7 +45,7 @@ const Simulate = (() => {
     if (res === 'wd') offLine = r() < 0.55 ? 75 + r() * 25 : -50 - r() * 30;
     if (res === 'lb') offLine = r.normal(-6, 8);
     const hand = striker.bat === 'LHB' ? 'L' : 'R', toAbs = x => Math.round(hand === 'L' ? -x : x);
-    ev.sp = Math.round(clamp(r.normal(rating(bowler, 'speed', kind === 'pace' ? 132 : 84), kind === 'pace' ? 3.2 : 3.6) - (slower ? 22 : 0), 60, 154));
+    ev.sp = Math.round(clamp(r.normal(rating(bowler, 'speed', kind === 'pace' ? 132 : 84), kind === 'pace' ? 3.2 : 3.6) - (slower ? (kind === 'pace' ? 22 : 8) : 0), 60, 154));
 
     const shot = (zone, lo, hi) => { ev.an = Math.round(hand === 'L' ? (360 - zone + 360) % 360 : (zone + 360) % 360); ev.di = Math.round(lo + r() * (hi - lo)); };
     const zoneFor = () => {

@@ -28,7 +28,10 @@ const Charts = (() => {
   const dot = (x, y, r, fill, extra = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#fff" stroke-width="2" ${extra}/>`;
   function column(x, y, w, base, fill, extra = '') { const h = base - y, r = Math.min(4, w / 2, h); return h <= 0 ? '' : `<path d="M${r1(x)} ${base}V${r1(y + r)}Q${r1(x)} ${r1(y)} ${r1(x + r)} ${r1(y)}H${r1(x + w - r)}Q${r1(x + w)} ${r1(y)} ${r1(x + w)} ${r1(y + r)}V${base}Z" fill="${fill}" ${extra}/>`; }
   /** Pushes end labels apart so none overlap. */
-  function spread(labels, gap, lo, hi) { labels.sort((a, b) => a.y - b.y); for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i - 1].y < gap) labels[i].y = labels[i - 1].y + gap; const over = labels.length ? labels[labels.length - 1].y - hi : 0; if (over > 0) for (let i = labels.length - 1, y = hi; i >= 0; i--, y -= gap) labels[i].y = Math.min(labels[i].y, y); return labels; }
+  function spread(labels, gap, lo, hi) {
+    // Labels only give way to others that share their part of the width.
+    labels.sort((a, b) => a.y - b.y); for (let i = 1; i < labels.length; i++) for (let k = 0; k < i; k++) if (Math.abs(labels[i].x - labels[k].x) < 64 && labels[i].y - labels[k].y < gap && labels[i].y - labels[k].y > -gap) labels[i].y = labels[k].y + gap;
+    const over = labels.length ? labels[labels.length - 1].y - hi : 0; if (over > 0) for (let i = labels.length - 1, y = hi; i >= 0; i--, y -= gap) labels[i].y = Math.min(labels[i].y, y); return labels; }
   function axes(m, W, H, xs, ys, x, y, xName, yName) {
     return ys.map(v => L(m.l, y(v), W - m.r, y(v), v === 0 ? 'ax' : 'g') + T(m.l - 7, y(v) + 4, v, 'end')).join('') + xs.map(v => T(x(v), H - m.b + 17, v, 'middle')).join('') + T(W - m.r, H - 2, xName, 'end') + T(0, 11, yName);
   }
@@ -105,7 +108,8 @@ const Charts = (() => {
       let s = `<defs><clipPath id="${id}a"><rect x="0" y="0" width="${W}" height="${zero}"/></clipPath><clipPath id="${id}b"><rect x="0" y="${zero}" width="${W}" height="${H}"/></clipPath></defs>`;
       for (let v = Math.ceil(lo * 1.08 / step) * step; v <= hi * 1.08; v += step) s += L(m.l, y(v), W - m.r, y(v), v === 0 ? 'ax' : 'g') + T(m.l - 7, y(v) + 4, Math.abs(v), 'end');
       for (const [k, c] of [['a', ca], ['b', cb]]) s += `<g clip-path="url(#${id}${k})"><path d="${area}" fill="${c}" fill-opacity=".13"/><path d="M${line}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/></g>`;
-      marks.forEach((k, i) => { if (i) s += L(x(k.x), m.t - 8, x(k.x), H - m.b, 'g'); const wide = (i + 1 < marks.length ? x(marks[i + 1].x) : W - m.r) - x(k.x); if (wide > 58) s += T(x(k.x) + (i ? 5 : 0), m.t - 11, inningsLabel(D, k.inn, wide > 170)); });
+      const room = i => (i + 1 < marks.length ? x(marks[i + 1].x) : W - m.r) - x(marks[i].x), long = marks.every((k, i) => i === marks.length - 1 ? W - x(k.x) > 150 : room(i) > 150);
+      marks.forEach((k, i) => { if (i) s += L(x(k.x), m.t - 8, x(k.x), H - m.b, 'g'); if (room(i) > 58) s += T(x(k.x) + (i ? 5 : 0), m.t - 11, inningsLabel(D, k.inn, long)); });
       s += overTicks(overs).map(v => T(x(v), H - m.b + 17, v, 'middle')).join('') + T(W - m.r, H - 2, 'Match overs', 'end');
       const last = pts[pts.length - 1]; s += dot(x(last.x), y(last.v), 5, last.v >= 0 ? ca : cb);
       const say = v => v === 0 ? 'Level' : `${D.team(v > 0 ? A : B).name} by ${Math.abs(v)}`;
@@ -127,7 +131,7 @@ const Charts = (() => {
     },
 
     wagon(D, o, W) {
-      const balls = Pick.balls(D, o).filter(b => b.ev.an !== undefined && (b.bat > 0 || (o.dots && b.w))), size = Math.min(W, 620), cx = W / 2, cy = size / 2, R = size / 2 - 52, hands = new Set(balls.map(b => b.hand)), mirror = hands.size > 1, left = !mirror && hands.has('L');
+      const balls = Pick.balls(D, o).filter(b => b.ev.an !== undefined && (b.bat > 0 || (o.dots && b.w))), size = Math.min(W, 620), cx = W / 2, cy = size / 2, R = size / 2 - (W < 480 ? 56 : 66), hands = new Set(balls.map(b => b.hand)), mirror = hands.size > 1, left = !mirror && hands.has('L');
       const ang = b => (mirror ? Geometry.relative(b.ev.an, b.hand) : b.ev.an) * Math.PI / 180, pos = (a, d) => [r1(cx + Math.sin(a) * d), r1(cy - Math.cos(a) * d)];
       let s = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#E8F0EA" stroke="#8FB39D" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="${r1(R * 0.42)}" fill="#F0F5F1" stroke="#C6D8CC" stroke-width="1"/><rect x="${cx - 5}" y="${r1(cy - R * 0.29)}" width="10" height="${r1(R * 0.29)}" fill="#DCCFA8"/>`;
       const zones = Geometry.SECTORS.map(() => ({ runs: 0, n: 0, four: 0, six: 0 })), total = sum(balls, b => b.bat);
@@ -135,21 +139,21 @@ const Charts = (() => {
       for (let i = 0; i < 8; i++) { const [x, y] = pos(i * Math.PI / 4, R); s += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#D3E0D7"/>`; }
       const near = [], order = b => b.six ? 2 : b.four ? 1 : 0;
       for (const b of [...balls].sort((a, c) => order(a) - order(c))) {
-        const d = b.six ? Math.min(b.ev.di, 92) / 70 * R : b.four ? R : Math.min(b.ev.di, 64) / 70 * R, [x, y] = pos(ang(b), d), col = b.w ? COLOR.red : b.six ? COLOR.gold : b.four ? COLOR.blue : '#7F98AC';
+        const d = b.six ? Math.min(b.ev.di, 84) / 70 * R : b.four ? R : Math.min(b.ev.di, 64) / 70 * R, [x, y] = pos(ang(b), d), col = b.w ? COLOR.red : b.six ? COLOR.gold : b.four ? COLOR.blue : '#7F98AC';
         s += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${col}" stroke-width="${b.four || b.six ? 1.8 : 1.1}" stroke-opacity="${b.four || b.six ? 0.9 : 0.6}"/>`; if (b.four || b.six) s += dot(x, y, 4.5, col, 'style="stroke-width:1.2"');
         near.push({ x, y, ball: b.id, tip: ballTip(D, b) });
       }
-      zones.forEach((z, i) => { const k = left ? 7 - i : i, a = (k + 0.5) * Math.PI / 4, [x, y] = pos(a, R + 24), anchor = Math.abs(Math.sin(a)) < 0.5 ? 'middle' : Math.sin(a) > 0 ? 'start' : 'end', nx = Math.sin(a) > 0 ? Math.min(x, W - 66) : Math.max(x, 66); s += T(W < 480 ? nx : x, y, Geometry.SECTORS[i], anchor) + T(W < 480 ? nx : x, y + 14, `${z.runs} (${Fmt.pct(Calc.percentage(z.runs, total))})`, anchor, 'strong'); });
+      zones.forEach((z, i) => { const k = left ? 7 - i : i, a = (k + 0.5) * Math.PI / 4, [x, y] = pos(a, R + 40), anchor = Math.abs(Math.sin(a)) < 0.5 ? 'middle' : Math.sin(a) > 0 ? 'start' : 'end', nx = Math.sin(a) > 0 ? Math.min(x, W - 66) : Math.max(x, 66); s += T(W < 480 ? nx : x, y, Geometry.SECTORS[i], anchor) + T(W < 480 ? nx : x, y + 14, `${z.runs} (${Fmt.pct(Calc.percentage(z.runs, total))})`, anchor, 'strong'); });
       s += `<circle cx="${cx}" cy="${cy}" r="4" fill="${COLOR.ink}"/>`;
       return { H: size + 14, svg: s, near, legend: [['#7F98AC', 'One, two or three', 'line'], [COLOR.blue, 'Four', 'dt'], [COLOR.gold, 'Six', 'dt']], label: `Wagon wheel of ${balls.length} scoring shots worth ${total} runs`, none: !balls.length && 'No scoring shots with a recorded direction match these filters.', foot: mirror ? 'Left-handers are mirrored, so every shot reads as for a right-hander.' : left ? 'Shown for a left-hander: the off side is on the left.' : 'The bowler runs in from the top. The off side is on the right.',
         table: { head: ['Area', 'Runs', 'Share', 'Shots', 'Fours', 'Sixes'], rows: zones.map((z, i) => [Geometry.SECTORS[i], z.runs, Fmt.pct(Calc.percentage(z.runs, total)), z.n, z.four, z.six]) } };
     },
 
     pitch(D, o, W) {
-      const balls = Pick.balls(D, o).filter(b => b.ev.le !== undefined), H = 520, pw = Math.min(W - 128, 300), cx = Math.min(W / 2, W - 24 - pw / 2 - 20), top = 34, maxL = 14, kinds = new Set(balls.map(b => b.kind)), kind = kinds.size === 1 ? [...kinds][0] : 'pace', hands = new Set(balls.map(b => b.hand)), mirror = hands.size > 1;
-      const y = v => r1(top + Math.min(v, maxL) / maxL * (H - top - 30)), sx = pw / 305, x = b => r1(cx - clamp(mirror && b.hand === 'L' ? -b.ev.ln : b.ev.ln, -150, 150) * sx), left = !mirror && hands.has('L');
+      const balls = Pick.balls(D, o).filter(b => b.ev.le !== undefined), H = 520, pw = Math.min(W - 140, 320), cx = W / 2 + (W < 400 ? 14 : 28), top = 34, maxL = 14, kinds = new Set(balls.map(b => b.kind)), kind = kinds.size === 1 ? [...kinds][0] : 'pace', hands = new Set(balls.map(b => b.hand)), mirror = hands.size > 1;
+      const y = v => r1(top + Math.min(v, maxL) / maxL * (H - top - 30)), sx = pw / 230, x = b => r1(cx - clamp(mirror && b.hand === 'L' ? -b.ev.ln : b.ev.ln, -112, 112) * sx), left = !mirror && hands.has('L');
       let s = `<rect x="${r1(cx - pw / 2)}" y="${top - 14}" width="${r1(pw)}" height="${H - top - 8}" fill="#F3ECD8" rx="2"/>`;
-      Geometry.LENGTHS[kind].forEach(([n, a, b], i) => { if (i % 2 === 0) s += `<rect x="${r1(cx - pw / 2)}" y="${y(a)}" width="${r1(pw)}" height="${r1(y(b) - y(a))}" fill="#EADFC2"/>`; s += T(cx - pw / 2 - 8, (y(a) + y(Math.min(b, maxL))) / 2 + 4, W < 480 ? n.replace('Back of a length', 'Back of') : n, 'end'); });
+      Geometry.LENGTHS[kind].forEach(([n, a, b], i) => { if (i % 2 === 0) s += `<rect x="${r1(cx - pw / 2)}" y="${y(a)}" width="${r1(pw)}" height="${r1(y(b) - y(a))}" fill="#EADFC2"/>`; s += T(cx - pw / 2 - 8, (y(a) + y(Math.min(b, maxL))) / 2 + 4, n.replace('Back of a length', W < 400 ? 'Back of' : 'Back of length'), 'end'); });
       s += `<line x1="${r1(cx - pw / 2)}" x2="${r1(cx + pw / 2)}" y1="${y(1.22)}" y2="${y(1.22)}" stroke="#fff" stroke-width="2.5"/><rect x="${r1(cx - 11.4 * sx)}" y="${top}" width="${r1(22.8 * sx)}" height="${H - top - 30}" fill="#fff" fill-opacity=".38"/>` + [-11, 0, 11].map(v => `<rect x="${r1(cx + v * sx - 2)}" y="${top - 12}" width="4" height="14" rx="1" fill="${COLOR.ink}"/>`).join('');
       const near = []; const rank = b => b.w ? 2 : b.four || b.six ? 1 : 0;
       for (const b of [...balls].sort((a, c) => rank(a) - rank(c))) { const px = x(b), py = y(b.ev.le); near.push({ x: px, y: py, ball: b.id, tip: ballTip(D, b) });
@@ -161,7 +165,7 @@ const Charts = (() => {
     },
 
     speeds(D, o, W) {
-      const balls = Pick.balls(D, o).filter(b => b.ev.sp), H = o.h || 240, m = { l: 34, r: 12, t: 38, b: 38 }, v = balls.map(b => b.ev.sp), step = 4, lo = Math.floor(Math.min(...v) / step) * step, hi = Math.ceil((Math.max(...v) + 1) / step) * step;
+      const balls = Pick.balls(D, o).filter(b => b.ev.sp), H = o.h || 240, m = { l: 34, r: 12, t: 38, b: 38 }, v = balls.map(b => b.ev.sp), step = v.length && Math.max(...v) - Math.min(...v) <= 24 ? 2 : 4, lo = Math.floor(Math.min(...v) / step) * step, hi = Math.ceil((Math.max(...v) + 1) / step) * step;
       if (!balls.length) return { H: 40, svg: '', none: 'No deliveries with a recorded speed match these filters.', table: { head: [], rows: [] }, label: 'Bowling speeds' };
       const bins = []; for (let a = lo; a < hi; a += step) bins.push({ a, n: v.filter(k => k >= a && k < a + step).length });
       const maxY = Math.max(...bins.map(b => b.n)) * 1.05, x = scale(lo, hi, m.l, W - m.r), y = scale(0, maxY, H - m.b, m.t), avg = sum(v) / v.length, max = Math.max(...v), w = Math.min(24, (W - m.l - m.r) / bins.length - 2), tips = [];
@@ -172,11 +176,11 @@ const Charts = (() => {
     },
 
     sessions(D, o, W) {
-      const list = D.sessions.filter(s => s.balls), H = 290, m = { l: 34, r: 8, t: 30, b: 46 }, maxY = Math.max(40, ...list.map(s => s.runs)) * 1.12, y = scale(0, maxY, H - m.b, m.t), slot = (W - m.l - m.r) / list.length, w = Math.min(24, slot * 0.5), tips = [];
+      const list = D.sessions.filter(s => s.balls), H = 290, m = { l: 34, r: 8, t: 30, b: 46 }, maxY = Math.max(40, ...list.map(s => s.runs)) * (W < 480 ? 1.2 : 1.12), y = scale(0, maxY, H - m.b, m.t), slot = (W - m.l - m.r) / list.length, w = Math.min(24, slot * 0.5), tips = [];
       let s = ticks(maxY, 4).map(t => L(m.l, y(t), W - m.r, y(t), t ? 'g' : 'ax') + T(m.l - 6, y(t) + 4, t, 'end')).join('') + T(0, 11, 'Runs');
       list.forEach((q, i) => { const cx = m.l + slot * (i + 0.5); let acc = 0;
         q.per.forEach((p, k) => { const y0 = y(acc), y1 = y(acc + p.runs), last = k === q.per.length - 1; s += last ? column(cx - w / 2, y1, w, y0 - (k ? 2 : 0), teamColor(D, p.bat)) : `<rect x="${r1(cx - w / 2)}" y="${y1}" width="${w}" height="${Math.max(0, r1(y0 - y1))}" fill="${teamColor(D, p.bat)}"/>`; acc += p.runs; });
-        for (let k = 0; k < q.wkts; k++) s += dot(r1(cx + (k % 5 - (Math.min(q.wkts - Math.floor(k / 5) * 5, 5) - 1) / 2) * 10), y(q.runs) - 9 - Math.floor(k / 5) * 10, 4, COLOR.red, 'style="stroke-width:1.2"');
+        const per = clamp(Math.floor(slot / 10), 2, 5); for (let k = 0; k < q.wkts; k++) s += dot(r1(cx + (k % per - (Math.min(q.wkts - Math.floor(k / per) * per, per) - 1) / 2) * 10), y(q.runs) - 9 - Math.floor(k / per) * 10, 4, COLOR.red, 'style="stroke-width:1.2"');
         s += T(cx, H - m.b + 16, W < 560 ? q.name.slice(0, 1) : q.name, 'middle'); if (!i || list[i - 1].day !== q.day) s += T(cx - (W < 560 ? 0 : slot / 2) + (W < 560 ? 0 : 6), H - 8, W < 560 ? `D${q.day}` : `Day ${q.day}`, W < 560 ? 'middle' : 'start', 'strong');
         tips.push({ t: `Day ${q.day}, ${q.name.toLowerCase()}`, rows: [...q.per.map(p => [teamColor(D, p.bat), `${p.runs}/${p.wkts}`, `${D.team(p.bat).name}, ${Calc.oversShort(p.balls)} overs`]), [null, Fmt.num(Calc.runRate(q.runs, q.balls), 2), 'an over']] });
         s += `<rect x="${r1(cx - slot / 2)}" y="${m.t}" width="${r1(slot)}" height="${H - m.t - m.b}" fill="transparent" data-tip="${i}"/>`; });
@@ -186,7 +190,7 @@ const Charts = (() => {
     form(D, o, W) {
       const c = Careers.of(D, o.pid, o.format), bowl = o.kind === 'bowl', list = (bowl ? c.bowl : c.bat).slice(-14), H = 190, m = { l: 4, r: 4, t: 24, b: 24 }, val = e => bowl ? e.wkts : e.runs, max = Math.max(bowl ? 4 : 40, ...list.map(val)), slot = (W - 8) / Math.max(list.length, 1), w = Math.min(24, slot - 4), y = scale(0, max, H - m.b, m.t), tips = [];
       if (!list.length) return { H: 40, svg: '', none: 'No innings recorded.', table: { head: [], rows: [] }, label: 'Recent form' };
-      const s = L(0, H - m.b, W, H - m.b, 'ax') + list.map((e, i) => { const cx = m.l + slot * (i + 0.5); tips.push({ t: `${e.opp}, ${e.year || ''}${e.live ? ' (loaded match)' : ''}`, rows: bowl ? [[COLOR.steel, `${e.wkts}/${e.runs}`, `${Calc.overs(e.balls)} overs`]] : [[COLOR.steel, `${e.runs}${e.out ? '' : '*'}`, `off ${e.balls} balls`]] }); return column(cx - w / 2, y(val(e)), w, H - m.b, e.live ? COLOR.blue : COLOR.steel, e.live ? '' : 'fill-opacity=".55"') + T(cx, y(val(e)) - 6, val(e) + (bowl || e.out ? '' : '*'), 'middle', 'strong') + T(cx, H - 7, e.opp.slice(0, 3).toUpperCase(), 'middle') + `<rect x="${r1(cx - slot / 2)}" y="0" width="${r1(slot)}" height="${H}" fill="transparent" data-tip="${i}"/>`; }).join('');
+      const s = L(0, H - m.b, W, H - m.b, 'ax') + list.map((e, i) => { const cx = m.l + slot * (i + 0.5); tips.push({ t: `${e.opp}, ${e.year || ''}${e.live ? ' (loaded match)' : ''}`, rows: bowl ? [[COLOR.steel, `${e.wkts}/${e.runs}`, `${Calc.overs(e.balls)} overs`]] : [[COLOR.steel, `${e.runs}${e.out ? '' : '*'}`, `off ${e.balls} balls`]] }); return column(cx - w / 2, y(val(e)), w, H - m.b, e.live ? COLOR.blue : COLOR.steel, e.live ? '' : 'fill-opacity=".55"') + T(cx, y(val(e)) - 6, val(e) + (bowl || e.out ? '' : '*'), 'middle', 'strong') + T(cx, H - 7, oppCode(e.opp), 'middle') + `<rect x="${r1(cx - slot / 2)}" y="0" width="${r1(slot)}" height="${H}" fill="transparent" data-tip="${i}"/>`; }).join('');
       return { H, svg: s, tips, legend: list.some(e => e.live) && list.some(e => !e.live) ? [[COLOR.blue, 'Loaded matches', 'sq'], [COLOR.steel, 'Career log', 'sq', 0.55]] : [], label: `Last ${list.length} innings`, table: { head: ['Opponent', 'Year', bowl ? 'Figures' : 'Runs', bowl ? 'Overs' : 'Balls'], rows: list.map(e => bowl ? [e.opp, e.year || '', `${e.wkts}/${e.runs}`, Calc.overs(e.balls)] : [e.opp, e.year || '', e.runs + (e.out ? '' : '*'), e.balls]), left: 1 } };
     },
 
@@ -199,6 +203,7 @@ const Charts = (() => {
     },
   };
 
+  const oppCode = n => ({ 'West Indies': 'WI', 'New Zealand': 'NZ', 'South Africa': 'SA', 'Sri Lanka': 'SL' })[n] || n.slice(0, 3).toUpperCase();
   const ballTip = (D, b) => ({ t: `${b.label}  ${D.player(b.bowler).short} to ${D.player(b.striker).short}`, rows: [[b.w ? COLOR.red : b.six ? COLOR.gold : b.four ? COLOR.blue : COLOR.grey, Commentary.outcome(b), b.ev.sp ? `${b.ev.sp} km/h` : ''], ...(b.ev.le !== undefined ? [[null, `${b.ev.le} m`, Commentary.delivery(b)]] : [])] });
 
   /* ---------- Shared component and interaction layer ---------- */

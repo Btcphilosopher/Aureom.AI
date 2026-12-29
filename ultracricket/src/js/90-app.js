@@ -39,6 +39,7 @@ const App = {
   },
   /** Focus, scroll positions, open sections and unsaved text survive a redraw. */
   snapshot(main) {
+    main.querySelectorAll('details[data-act-toggle]').forEach(x => UI.set(x.dataset.actToggle, x.open ? '1' : ''));      // the toggle event can arrive after this redraw
     const a = document.activeElement, inside = main.contains(a) ? a : null, d = inside?.dataset || {};
     return { id: inside?.id, match: inside && !inside.id && d.act ? [d.act, d.arg, d.key, d.val] : null, sel: inside && 'selectionStart' in inside ? (() => { try { return [inside.selectionStart, inside.selectionEnd]; } catch { return null; } })() : null,
       scroll: [...main.querySelectorAll('.scroll, .seg, [style*="overflow"]')].map(x => [x.scrollLeft, x.scrollTop]), open: [...main.querySelectorAll('details')].map(x => x.open),
@@ -299,6 +300,8 @@ function listen() {
   });
   document.addEventListener('input', e => { const { bind, live } = e.target.dataset; if (bind && live) { UI.set(bind, e.target.value); App.render(); } });
   document.addEventListener('toggle', e => { const k = e.target.dataset?.actToggle; if (k) UI.set(k, e.target.open ? '1' : ''); }, true);
+  // Browsers insert thousands of pasted lines one at a time, which can freeze the page for a minute. Set large pastes in one step.
+  document.addEventListener('paste', e => { const t = e.target, text = e.clipboardData?.getData('text/plain') ?? ''; if (t.tagName === 'TEXTAREA' && text.length > 4000) { e.preventDefault(); t.setRangeText(text, t.selectionStart, t.selectionEnd, 'end'); } });
   document.addEventListener('dragover', e => { const d = e.target.closest?.('#drop'); if (d) { e.preventDefault(); d.classList.add('over'); } });
   document.addEventListener('dragleave', e => e.target.closest?.('#drop')?.classList.remove('over'));
   document.addEventListener('drop', e => { if (e.target.closest?.('#drop')) { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) Intake.file({ file: f }); } });

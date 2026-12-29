@@ -58,7 +58,7 @@ const Commentary = (() => {
     const line = { 'Wide of off': 'wide of off stump', 'Outside off': 'outside off', 'On the stumps': 'at the stumps', 'Down leg': 'drifting down leg' }[Geometry.line(ev.ln, hand)];
     return `${len} ${line}`;
   }
-  const speed = ev => ev.sp ? ` at ${ev.sp}km/h` : '';
+  const speed = ev => ev.sp ? ` at ${ev.sp}\u00a0km/h` : '';
 
   function ball(D, b) {
     if (b.ev.txt) return b.ev.txt;

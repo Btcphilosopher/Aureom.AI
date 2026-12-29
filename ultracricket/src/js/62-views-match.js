@@ -70,7 +70,7 @@ Views['match-centre'] = D => {
   return html`${replayBar(D)}${heroView(D)}
     <div class="grid">${creasePanel(D, 'c5')}<div class="c7 stack">${hasBalls ? panel('Recent overs', html`<div class="overs" style="grid-template-columns:minmax(0,1fr)">${lastOvers(D, 4).map(o => overRow(D, o))}</div>`, { flush: true, end: btn('go', 'All overs', { arg: 'ball-by-ball', cls: 'small' }) }) : ''}</div></div>
     ${hasBalls ? html`<div class="grid">${D.pos.isTest ? Charts.panel('lead', {}, { title: 'How the lead has moved', sub: firstInningsText(D), cls: 'c8' }) : Charts.panel('worm', {}, { title: 'Worm', sub: 'Runs against overs', cls: 'c8' })}
-      ${panel('Latest commentary', html`<ul class="feed">${D.feed.filter(f => f.kind === 'ball' || f.kind === 'milestone').slice(-6).reverse().map(f => feedItem(D, f))}</ul>`, { flush: true, cls: 'c4', end: btn('go', 'All', { arg: 'commentary', cls: 'small' }) })}</div>` : ''}
+      ${panel('Latest commentary', html`<ul class="feed">${D.feed.filter(f => f.kind === 'ball' || f.kind === 'milestone').slice(-4).reverse().map(f => feedItem(D, f))}</ul>`, { flush: true, cls: 'c4', end: btn('go', 'All', { arg: 'commentary', cls: 'small' }) })}</div>` : ''}
     <div class="grid">${D.innings.map(i => briefCard(D, i))}</div>
     <div class="grid">${infoPanel(D, sess.length > 1 ? 'c6' : 'c12')}${sess.length > 1 ? panel('Sessions', table(['Session', 'Runs', 'Wkts', 'Overs', 'Rate'], sess.slice(-7).map(s => [`Day ${s.day}, ${s.name.toLowerCase()}`, s.runs, s.wkts, Calc.overs(s.balls), Fmt.num(Calc.runRate(s.runs, s.balls), 2)])), { flush: true, cls: 'c6', end: btn('go', 'Session analysis', { arg: 'session-analysis', cls: 'small' }) }) : ''}</div>`;
 };
@@ -118,9 +118,10 @@ Views['full-scorecard'] = D => {
 };
 
 /* ---------- Commentary ---------- */
+const wk = (D, b) => { const x = D.innings[b.inn - 1].batting.get(b.w.out); return `${x.runs} off ${Fmt.plural(x.balls, 'ball')}`; };
 function feedItem(D, f) {
-  if (f.kind === 'ball') { const b = f.ball, P = D.player.bind(D); return html`<li><span class="ov">${b.label}</span>${chip(b)}<div><span class="who">${P(b.bowler).short} to ${P(b.striker).short}</span><span class="out">, ${Commentary.outcome(b).toLowerCase()}</span><br>${Commentary.ball(D, b)}</div></li>`; }
-  if (f.kind === 'over') { const o = f.ref, last = o.balls[o.balls.length - 1], inn = D.innings[o.inn - 1]; if (!last) return ''; return html`<li class="mark"><div class="sum"><b>End of over ${o.no + 1}</b><span>${D.team(inn.bat).code} ${last.scoreAfter}/${last.wktsAfter}</span><span>${o.maiden ? 'Maiden' : Fmt.plural(o.runs, 'run')}${o.wkts ? `, ${Fmt.plural(o.wkts, 'wicket')}` : ''}</span><span class="muted">${D.player(o.bowler).short} ${Calc.oversShort(last.bowlerAfter.balls)} overs, ${last.bowlerAfter.wkts}/${last.bowlerAfter.runs}</span></div></li>`; }
+  if (f.kind === 'ball') { const b = f.ball, P = D.player.bind(D); return html`<li><span class="ov">${b.label}</span>${chip(b)}<div><span class="who">${P(b.bowler).short} to ${P(b.striker).short}</span><span class="out">, ${Commentary.outcome(b).toLowerCase()}</span><br>${b.w ? html`<strong>${P(b.w.out).name}</strong> ${Commentary.dismissal(D.match, D.innings[b.inn - 1].batting.get(b.w.out)?.out)}, ${wk(D, b)}` : Commentary.ball(D, b)}</div></li>`; }
+  if (f.kind === 'over') { const o = f.ref, last = o.balls[o.balls.length - 1], inn = D.innings[o.inn - 1]; if (!last) return ''; return html`<li class="mark"><div class="sum"><b>End of over ${o.no + 1}</b><span>${D.team(inn.bat).code} ${last.scoreAfter}/${last.wktsAfter}</span><span>${o.maiden ? 'Maiden' : Fmt.plural(o.runs, 'run')}${o.wkts ? `, ${Fmt.plural(o.wkts, 'wicket')}` : ''}</span><span class="muted">${D.player(o.bowler).short} ${last.bowlerAfter.wkts}/${last.bowlerAfter.runs} from ${Calc.oversShort(last.bowlerAfter.balls)}</span></div></li>`; }
   const title = { wicket: 'Wicket', milestone: 'Milestone', review: 'Review', session: f.title, innings: 'Innings', note: f.auto ? 'Match observation' : 'Analyst’s note', result: 'Result' }[f.kind];
   return html`<li class="mark ${f.kind}"><b>${title}</b><span class="${f.kind === 'wicket' || f.kind === 'milestone' ? '' : 'muted'}">${f.text}</span></li>`;
 }

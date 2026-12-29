@@ -27,7 +27,7 @@ const Fmt = {
   num: (v, dp = 0) => (v === null || v === undefined || !Number.isFinite(v)) ? '–' : v.toFixed(dp),
   int: v => (v === null || v === undefined || !Number.isFinite(v)) ? '–' : Math.round(v).toLocaleString('en-GB'),
   pct: (v, dp = 0) => (v === null || v === undefined || !Number.isFinite(v)) ? '–' : v.toFixed(dp) + '%',
-  signed: v => v > 0 ? '+' + v : String(v),
+  signed: v => v > 0 ? '+' + v : String(v).replace('-', '−'),
   plural: (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`,
   ordinal: n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); },
   clock: m => m === null || m === undefined ? '' : `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`,

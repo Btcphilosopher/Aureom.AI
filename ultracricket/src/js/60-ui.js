@@ -85,9 +85,9 @@ function stripView(D) {
   if (!D.cur) return html`<div class="team"><b>${D.match.meta.teams.map(t => D.team(t).code).join(' v ')}</b></div><div class="state">Match not started</div>`;
   const c = D.cur, S = D.S, live = !c.closed && !D.result;
   const line = t => { const inns = D.innings.filter(i => i.bat === t), T = D.team(t); return html`<div class="team">${flag(T, 27)}<i>${T.code}</i>${inns.length ? inns.map((i, k) => html`${k ? html`<i>&amp;</i>` : ''}<b>${score(i)}</b>`) : html`<i>Yet to bat</i>`}${inns.includes(c) && !c.closed ? html`<i>(${Calc.overs(c.balls)})</i>` : ''}</div>`; };
-  const b = p => { const x = p && c.batting.get(p); return x ? html`<b>${D.player(p).short}</b> ${x.runs} (${x.balls})` : ''; };
+  const b = p => { const x = p && c.batting.get(p); return x ? html`<b>${D.player(p).short}${p === S.ends.s ? '*' : ''}</b> ${x.runs} (${x.balls})` : ''; };
   const bw = S.bowler || S.lastOverBowler, w = bw && c.bowling.get(bw), recent = c.ballsList.slice(-6);
   return html`${D.match.meta.teams.map(line)}<div class="state">${D.headline}</div>
-    ${live && S.ends.s && S.ends.n ? html`<div class="who">${b(S.ends.s)}*</div><div class="who">${b(S.ends.n)}</div>` : ''}${live && w ? html`<div class="who"><b>${D.player(bw).short}</b> ${bowlFig(w)}</div>` : ''}
+    ${live && S.ends.s && S.ends.n ? html`<div class="who">${b(S.ends.s)}</div><div class="who">${b(S.ends.n)}</div>` : ''}${live && w ? html`<div class="who"><b>${D.player(bw).short}</b> ${bowlFig(w)}</div>` : ''}
     ${recent.length && live ? html`<div class="balls">${recent.map(x => { const [k, t] = chipParts(x); return html`<span class="ball ${k}">${t}</span>`; })}</div>` : ''}`;
 }

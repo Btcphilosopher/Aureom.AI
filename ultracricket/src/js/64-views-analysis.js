@@ -60,6 +60,7 @@ Views['bowling-analysis'] = D => {
 
 /* ---------- Shared filters for tracked views ---------- */
 function trackFilters(D, ns, { hand = false } = {}) {
+  if (UI.get(`${ns}.inn`) === undefined) UI.set(`${ns}.inn`, innFor(`${ns}.inn`, D, true)?.no ?? '');      // open on the current innings
   const g = (k, d = '') => UI.get(`${ns}.${k}`, d), o = { inn: g('inn'), batter: g('batter'), bowler: g('bowler'), kind: g('kind'), result: g('result'), hand: g('hand') };
   const inns = D.innings.filter(i => i.ballsList.length && (!o.inn || i.no === +o.inn)), bats = [...new Set(inns.flatMap(i => i.order))], bowls = [...new Set(inns.flatMap(i => [...i.bowling.keys()]))];
   if (o.batter && !bats.includes(o.batter)) o.batter = ''; if (o.bowler && !bowls.includes(o.bowler)) o.bowler = '';
@@ -80,10 +81,10 @@ Views['wagon-wheels'] = D => {
 Views['pitch-maps'] = D => {
   if (!D.tracked) return html`${head('Pitch maps')}${D.allBalls.length ? empty('No pitching points recorded', 'Tap the pitch while scoring to record where each ball lands.', btn('go', 'Open Score entry', { arg: 'score-entry' })) : noBalls(D)}`;
   const { o, ui } = trackFilters(D, 'pm', { hand: true }), balls = Pick.balls(D, o).filter(b => b.ev.le !== undefined), max = Math.max(1, ...Geometry.LENGTHS.pace.flatMap(([n]) => Geometry.LINES.map(l => balls.filter(b => Geometry.length(b.ev.le, b.kind) === n && Geometry.line(b.ev.ln, b.hand) === l).length)));
-  const cell = (n, l) => { const g = balls.filter(b => Geometry.length(b.ev.le, b.kind) === n && Geometry.line(b.ev.ln, b.hand) === l), k = g.length / max, w = g.filter(b => b.w && BOWLER_WICKETS.includes(b.w.k)).length; return html`<td style="text-align:center;padding:9px 6px;background:rgba(66,103,131,${(k * 0.78).toFixed(2)});color:${k > 0.55 ? '#fff' : 'inherit'}">${g.length ? html`<strong>${g.length}</strong><br><span style="font-size:12px">${sum(g, b => b.charged)} runs${w ? `, ${w}w` : ''}</span>` : '–'}</td>`; };
+  const cell = (n, l) => { const g = balls.filter(b => Geometry.length(b.ev.le, b.kind) === n && Geometry.line(b.ev.ln, b.hand) === l), k = g.length / max, w = g.filter(b => b.w && BOWLER_WICKETS.includes(b.w.k)).length; return html`<td style="text-align:center;padding:9px 6px;background:rgba(66,103,131,${(k * 0.78).toFixed(2)});color:${k > 0.82 ? '#fff' : 'inherit'}">${g.length ? html`<strong>${g.length}</strong><br><span style="font-size:12px">${Fmt.plural(sum(g, b => b.charged), 'run')}${w ? `, ${w}w` : ''}</span>` : '–'}</td>`; };
   return html`${head('Pitch maps', 'Line and length for every tracked delivery. Choose a point to open the ball.')}${ui}
     <div class="grid">${Charts.panel('pitch', o, { title: o.bowler ? D.player(o.bowler).name : 'All bowlers', sub: `${balls.length} deliveries`, cls: 'c5' })}<div class="c7 stack">${panel('Line against length', html`<div class="scroll"><table class="t"><thead><tr><th>Length</th>${Geometry.LINES.map(l => html`<th style="text-align:center">${l}</th>`)}</tr></thead><tbody>${Geometry.LENGTHS.pace.map(([n]) => html`<tr><td>${n}</td>${Geometry.LINES.map(l => cell(n, l))}</tr>`)}</tbody></table></div>`, { flush: true, sub: 'Darker cells hold more deliveries' })}${Charts.panel('speeds', o, { title: 'Bowling speeds', sub: 'Every matching delivery' })}
-      ${panel('Length bands', html`<p class="note">Metres from the batter’s stumps. Pace: ${Geometry.LENGTHS.pace.map(([n, a, b]) => `${n.toLowerCase()} ${a}–${b > 14 ? '' : b}`).join(', ')}. Spin: ${Geometry.LENGTHS.spin.map(([n, a, b]) => `${n.toLowerCase()} ${a}–${b > 14 ? '' : b}`).join(', ')}.</p>`)}</div></div>`;
+      ${panel('Length bands', html`<p class="note">Metres from the batter’s stumps. Pace: ${Geometry.LENGTHS.pace.map(([n, a, b]) => `${n.toLowerCase()} ${b > 14 ? `beyond ${a}` : `${a}–${b}`}`).join(', ')}. Spin: ${Geometry.LENGTHS.spin.map(([n, a, b]) => `${n.toLowerCase()} ${b > 14 ? `beyond ${a}` : `${a}–${b}`}`).join(', ')}.</p>`)}</div></div>`;
 };
 
 /* ---------- Sessions ---------- */
@@ -97,7 +98,7 @@ Views['session-analysis'] = D => {
   const prog = list.map(s => { const last = D.allBalls.filter(b => b.sess === s.key).pop(), inn = D.innings[last.inn - 1]; return [name(s), s.per.map(p => `${D.team(p.bat).code} ${p.runs}/${p.wkts}`).join(', '), Calc.overs(s.balls), Fmt.num(Calc.runRate(s.runs, s.balls), 2), Fmt.pct(Calc.percentage(s.dots, s.balls)), s.boundaries, `${inningsLabel(D, inn)} ${last.scoreAfter}/${last.wktsAfter}`, last.inn === 1 ? '–' : last.lead === 0 ? 'Level' : `${last.lead > 0 ? D.team(inn.bat).code : D.team(inn.bowl).code} +${Math.abs(last.lead)}`]; });
   return html`${head('Session analysis', 'Runs, wickets and control in each two-hour session.', btn('go', 'Test match desk', { arg: 'test-match-desk' }))}
     ${kpis([['Most runs', run.runs, name(run)], ['Most wickets', wk.wkts, name(wk)], ['Slowest', Fmt.num(Calc.runRate(slow.runs, slow.balls), 2), name(slow)], ['Sessions played', list.length]])}
-    <div class="grid">${Charts.panel('sessions', {}, { title: 'Runs and wickets by session', cls: 'c8' })}<div class="c4 stack">${panel('Time of day', table(['', 'No.', 'Runs', 'Wkts', 'Overs', 'Rate', 'Runs/wkt'], byName), { flush: true })}${panel('Day totals', table(['Day', 'Runs', 'Wkts', 'Overs', 'Rate'], days.map(([d, l]) => [`Day ${d}`, sum(l, s => s.runs), sum(l, s => s.wkts), Calc.overs(sum(l, s => s.balls)), Fmt.num(Calc.runRate(sum(l, s => s.runs), sum(l, s => s.balls)), 2)])), { flush: true })}</div></div>
+    <div class="grid">${Charts.panel('sessions', {}, { title: 'Runs and wickets by session', cls: 'c7' })}<div class="c5 stack">${panel('Time of day', table(['', 'No.', 'Runs', 'Wkts', 'Overs', 'Rate', 'Runs/wkt'], byName), { flush: true })}${panel('Day totals', table(['Day', 'Runs', 'Wkts', 'Overs', 'Rate'], days.map(([d, l]) => [`Day ${d}`, sum(l, s => s.runs), sum(l, s => s.wkts), Calc.overs(sum(l, s => s.balls)), Fmt.num(Calc.runRate(sum(l, s => s.runs), sum(l, s => s.balls)), 2)])), { flush: true })}</div></div>
     ${panel('Session by session', table(['Session', 'Scored', 'Overs', 'Rate', 'Dot balls', 'Boundaries', 'Score at close', 'Lead at close'], prog, { left: 2 }), { flush: true })}`;
 };
 
@@ -108,11 +109,11 @@ Views['match-graphs'] = D => {
   return html`${head('Match graphs', 'All graphs redraw from the live match state as each ball is scored.')}
     <div class="filters"><div class="seg" role="group" aria-label="Innings shown">${have.map(n => html`<button data-act="graph-inn" data-arg="${n}" aria-pressed="${inns.includes(n) ? 'true' : 'false'}">${inningsLabel(D, D.innings[n - 1], true)}</button>`)}</div></div>
     <div class="grid">${Charts.panel('worm', o, { title: 'Worm', sub: 'Cumulative runs; red points are wickets', cls: 'c12' })}</div>
-    <div class="grid">${Charts.panel('manhattan', o, { title: 'Manhattan', sub: 'Runs in each over', cls: 'c7' })}<div class="c5 stack">${Charts.panel('runrate', o, { title: 'Run rate', sub: D.pos.requiredRate !== undefined ? 'With the rate required' : 'Runs per over through each innings' })}${D.pos.isTest ? Charts.panel('lead', {}, { title: 'Lead', sub: 'Across the whole match' }) : ''}${panel('Score at each stage', stageTable(D, inns), { flush: true })}</div></div>`;
+    <div class="grid"><div class="c7 stack">${Charts.panel('manhattan', o, { title: 'Manhattan', sub: 'Runs in each over' })}${panel('Score at each stage', stageTable(D, inns), { flush: true })}</div><div class="c5 stack">${Charts.panel('runrate', o, { title: 'Run rate', sub: D.pos.requiredRate !== undefined ? 'With the rate required' : 'Runs per over through each innings' })}${D.pos.isTest ? Charts.panel('lead', {}, { title: 'Lead', sub: 'Across the whole match' }) : ''}</div></div>`;
 };
 function stageTable(D, inns) {
   const step = D.S.oversLimit ? (D.S.oversLimit <= 20 ? 5 : 10) : 20, list = inns.map(n => D.innings[n - 1]), max = Math.max(...list.map(i => i.balls)), rows = [];
-  for (let b = step * 6; b < max + step * 6; b += step * 6) rows.push([`${b / 6} overs`, ...list.map(i => { if (i.balls <= b - step * 6) return ''; let n = 0, last = null; for (const x of i.ballsList) { if (x.legal) n++; if (n > b) break; last = x; } return last ? `${last.scoreAfter}/${last.wktsAfter}` : ''; })]);
+  for (let b = step * 6; b < max + step * 6; b += step * 6) rows.push([`${b / 6} overs`, ...list.map(i => { if (i.balls <= b - step * 6 || (!i.closed && i.balls < b)) return ''; let n = 0, last = null; for (const x of i.ballsList) { if (x.legal) n++; if (n > b) break; last = x; } return last ? Fmt.score(last.scoreAfter, last.wktsAfter) : ''; })]);
   return table(['After', ...list.map(i => inningsLabel(D, i))], rows);
 }
 
