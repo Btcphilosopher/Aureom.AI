@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UltraCricket – Match Centre</title>
+<meta name="description" content="Cricket scoreboard, match centre and statistical analysis for Test, one-day and T20 cricket.">
+<meta name="claude:search" content="UltraCricket: cricket scoreboard, scorecard, ball-by-ball commentary, wagon wheels, pitch maps, score entry, Test, ODI and T20 match centre with England v South Africa demonstration match">
+<meta name="theme-color" content="#101B2B">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23101B2B'/%3E%3Cpath d='M9 7v18M16 7v18M23 7v18' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='M8 6h7M17 6h7' stroke='%23D8AD55' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+/*{{FONT}}*/
+/*{{CSS}}*/
+</style>
+</head>
+<body>
+<a class="skip" href="#view" onclick="document.getElementById('view').focus();return false">Skip to content</a>
+<div class="shell">
+  <aside class="side" id="side">
+    <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 8v20M16 8v20M25 8v20" stroke="#fff" stroke-width="3.4"/><path d="M6 5.5h9M17 5.5h9" stroke="#D8AD55" stroke-width="3"/></svg><span>UltraCricket<small>Scoring and match analysis</small></span></div>
+    <nav id="nav" aria-label="Main"></nav>
+  </aside>
+  <div class="scrim" data-act="menu-close"></div>
+  <div class="stage">
+    <header class="top">
+      <div class="bar">
+        <button class="menu" id="menu-btn" data-act="menu" aria-label="Menu" aria-controls="side" aria-expanded="false"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M0 2h20M0 8h20M0 14h20" stroke="currentColor" stroke-width="2"/></svg></button>
+        <label for="match-select">Match</label><select id="match-select" aria-label="Choose a match"></select>
+        <div class="source" id="source"></div>
+      </div>
+      <div class="strip" id="strip" role="region" aria-label="Current score" tabindex="0"></div>
+    </header>
+    <main id="view" tabindex="-1"></main>
+    <footer class="foot">UltraCricket <span id="version"></span>. The demonstration matches, players, grounds and officials are invented. No live data is shown unless you connect a feed. Not affiliated with any board, broadcaster or data provider.</footer>
+  </div>
+</div>
+<nav class="tabs-m" aria-label="Quick links">
+  <a href="#match-centre" data-nav="match-centre"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="1.5"/><path d="M2 8h16M10 8v9"/></svg>Centre</a>
+  <a href="#full-scorecard" data-nav="full-scorecard"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h14M3 8h14M3 12h14M3 16h8"/></svg>Scorecard</a>
+  <a href="#commentary" data-nav="commentary"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h14v10H9l-4 3v-3H3z"/></svg>Commentary</a>
+  <a href="#score-entry" data-nav="score-entry"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 16l1-4 8-8 3 3-8 8zM11 6l3 3"/></svg>Score</a>
+  <button data-act="menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>All pages</button>
+</nav>
+<dialog id="dlg" aria-labelledby="dlg-title"></dialog>
+<div id="tip" role="status" aria-live="polite"></div>
+<div id="toast" role="status"></div>
+<div id="live" class="sr" aria-live="polite"></div>
+<noscript><p style="padding:24px">UltraCricket needs JavaScript to run.</p></noscript>
+<script>
+'use strict';
+/*{{JS}}*/
+</script>
+</body>
+</html>
