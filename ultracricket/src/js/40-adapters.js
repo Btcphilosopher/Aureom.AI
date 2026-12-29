@@ -285,7 +285,7 @@ const Adapters = (() => {
         return await res.text();
       } catch (e) {
         if (e.name === 'AbortError') throw new Error(`No answer within ${timeout / 1000} seconds.`);
-        if (e instanceof TypeError) throw new Error('The feed could not be reached. Check the address, your connection, and that the provider allows browser access (CORS).');
+        if (e instanceof TypeError) throw new Error(globalThis.claude?.use ? 'This viewer blocks requests to other sites. To use a feed, open the UltraCricket file directly in a browser.' : 'The feed could not be reached. Check the address, your connection, and that the provider allows browser access (CORS).');
         throw e;
       } finally { clearTimeout(timer); }
     }

@@ -227,3 +227,13 @@ test('a feed refreshes by itself; clearing removes everything saved', async () =
   const opts = await p.locator('#data-every option').evaluateAll(o => o.map(x => +x.value)); assert.ok(opts.some(x => x > 0)); await p.selectOption('#data-every', String(Math.min(...opts.filter(x => x > 0)))); await p.clock.install(); await u.act('feed-load'); await p.waitForFunction(() => Store.match.source === 'provider'); await p.clock.runFor(Math.min(...opts.filter(x => x > 0)) * 1000 + 500); await p.waitForTimeout(300); assert.ok(hits >= 2, `refreshed ${hits} times`);
   await u.act('wipe'); await u.ok('dlg-ok'); await p.clock.runFor(1000); assert.equal(await p.evaluate(() => Store.list().length), 5); assert.equal((await u.state()).runs, 184); await u.close();
 });
+
+test('exports use the host when the page runs in a viewer that manages downloads', async () => {
+  for (const [mode, expect] of [['ok', /saved$/], ['declined', /^Not saved$/], ['none', null]]) {
+    const u = await open(), p = u.page; await p.addInitScript(m => { window.saved = []; window.claude = { use: async () => m === 'none' ? null : { save: async r => { if (m === 'declined') throw { code: 'declined' }; window.saved.push(r); return { status: 'saved' }; } } }; }, mode);
+    await p.goto(URL_ + '#data-integration'); await p.reload(); await p.waitForSelector('#view > *'); await u.act('export', 'json');
+    if (!expect) { assert.equal(await p.locator('[data-act="export-save"]').count(), 0); assert.match(await u.text('#dlg'), /copy the text instead/); }
+    else { await u.ok('export-save'); assert.match(await u.text('#toast'), expect); assert.equal(await p.evaluate(() => window.saved.length), mode === 'ok' ? 1 : 0); }
+    await u.close();
+  }
+});

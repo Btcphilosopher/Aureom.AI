@@ -177,9 +177,20 @@ const Export = {
   open(kind) {
     const D = Store.D, m = D.match, base = `${m.teams[m.meta.teams[0]].code}-${m.teams[m.meta.teams[1]].code}-${m.meta.matchNo}`.toLowerCase().replace(/[^a-z0-9]+/g, '-'), [name, type, text] = { json: [`${base}.json`, 'application/json', () => Adapters.toJson(m)], balls: [`${base}-deliveries.csv`, 'text/csv', () => Adapters.ballsCsv(D)], card: [`${base}-scorecard.csv`, 'text/csv', () => Adapters.scorecardCsv(D)] }[kind];
     Export.file = { name, type, text: text() }; const kb = Export.file.text.length / 1024;
-    App.dialog({ title: `Export ${name}`, body: html`<p class="muted" style="margin-bottom:8px">${Export.file.text.split('\n').length.toLocaleString('en-GB')} lines, ${kb < 1024 ? `${Math.ceil(kb)} KB` : `${(kb / 1024).toFixed(1)} MB`}. If downloads are blocked where you are viewing this, copy the text instead.</p><label class="field"><span class="sr">File contents</span><textarea id="export-text" readonly style="min-height:260px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;white-space:pre">${Export.file.text}</textarea></label>`, foot: html`${btn('export-copy', 'Copy')}${btn('export-save', 'Download', { cls: 'primary' })}` });
+    App.dialog({ title: `Export ${name}`, body: html`<p class="muted" style="margin-bottom:8px">${Export.file.text.split('\n').length.toLocaleString('en-GB')} lines, ${kb < 1024 ? `${Math.ceil(kb)} KB` : `${(kb / 1024).toFixed(1)} MB`}.${Export.blocked ? ' Files cannot be saved here, so copy the text instead.' : ''}</p><label class="field"><span class="sr">File contents</span><textarea id="export-text" readonly style="min-height:260px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;white-space:pre">${Export.file.text}</textarea></label>`, foot: html`${btn('export-copy', 'Copy')}${Export.blocked ? '' : btn('export-save', 'Download', { cls: 'primary' })}` });
   },
-  save() { const f = Export.file, a = document.createElement('a'), url = URL.createObjectURL(new Blob([f.type === 'text/csv' ? '\ufeff' + f.text : f.text], { type: f.type + ';charset=utf-8' })); a.href = url; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); App.toast(`${f.name} sent to your downloads`); },
+  /** In the claude.ai viewer, files are saved through the host; `null` means it cannot save them. Elsewhere this stays undefined. */
+  host: undefined,
+  async connect() { if (!window.claude?.use) return; Export.host = window.claude.use('downloads').catch(() => null); if (!await Export.host) { Export.blocked = true; $('dlg').querySelector('[data-act="export-save"]')?.remove(); } },
+  async save() {
+    const f = Export.file, text = f.type === 'text/csv' ? '\ufeff' + f.text : f.text;
+    if (Export.host) {
+      const h = await Export.host; if (!h) return App.toast('Files cannot be saved here. Copy the text instead.', true);
+      try { await h.save({ filename: f.name, data: text }); App.toast(`${f.name} saved`); } catch (e) { App.toast(e?.code === 'declined' ? 'Not saved' : 'The file could not be saved here. Copy the text instead.', true); }
+      return;
+    }
+    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: f.type + ';charset=utf-8' })); a.href = url; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); App.toast(`${f.name} sent to your downloads`);
+  },
   async copy() { const t = $('export-text'); try { await navigator.clipboard.writeText(Export.file.text); } catch { t.focus(); t.select(); if (!document.execCommand('copy')) return App.toast('Press Ctrl or ⌘ and C to copy the selected text', true); } App.toast('Copied'); },
 };
 
@@ -319,7 +330,7 @@ function listen() {
 function boot() {
   $('nav').innerHTML = NAV.map(([group, list]) => html`<h2>${group}</h2>${list.map(([id, name]) => html`<a href="#${id}" data-nav="${id}">${name}</a>`)}`).join('');
   $('version').textContent = APP_VERSION;
-  Store.load(); listen();
+  Store.load(); listen(); Export.connect();
   Store.onChange(reason => { if (reason === 'saved') { if (UI.view === 'data-integration') App.render(); } else App.render(); });
   UI.view = Views[location.hash.slice(1)] ? location.hash.slice(1) : 'match-centre';
   App.draw();
